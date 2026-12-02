@@ -18,6 +18,910 @@
     "avarice:iridium_paxel",
     "avarice:mythril_paxel",
     "avarice:arcanium_paxel",
-    "avarice:prismatic_steel_paxel"
+    "avarice:prismatic_steel_paxel",
+    {
+      "required": false,
+      "id": "#arsenal:amethyst_arrow"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:arcanium_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:astrite_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_arrow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:copper_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:coral_skewer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_arrow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:diamond_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:dual_crossbow"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:elixrite_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:glacier_trident"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_arrow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:heavy_crossbow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:hellfork"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:ignite_machete"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:iridium_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_arrow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:iron_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:long_bow"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:lunarium_machete"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mana_steel_machete"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:mythril_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_arrow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:netherite_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:platinum_spear"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_dagger"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_glaive"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_hammer"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_longsword"
+    },
+    {
+      "required": false,
+      "id": "#avarice:prismatic_steel_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:rose_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:scatter_crossbow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:short_bow"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:staff"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:steel_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stick_bit"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:stone_spear"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_battleaxe"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_broadsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_cleaver"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_dagger"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_gaundao"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_glaive"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_hammer"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_javelin"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_longsword"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_machete"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_pitchfork"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_rapier"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_sickle"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:wooden_spear"
+    }
   ]
 }

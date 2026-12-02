@@ -12,15 +12,24 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "2";
+    public static final String PROTOCOL_VERSION = "4";
 
     private Network() { }
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(DaylightPayload.TYPE, DaylightPayload.CODEC, (payload, context) ->
+                        context.enqueueWork(() -> ClientDaylight.apply(payload)))
                 .playToClient(ItemDefinitionsPayload.TYPE, ItemDefinitionsPayload.STREAM_CODEC, Network::handleItemDefinitions)
                 .playToClient(PlayerDataPayload.TYPE, PlayerDataPayload.STREAM_CODEC, Network::handlePlayerData)
                 .playToServer(ItemDefinitionsRequestPayload.TYPE, ItemDefinitionsRequestPayload.STREAM_CODEC, Network::handleItemDefinitionsRequest)
+                .playToServer(StashSearch.TYPE, StashSearch.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player
+                            && player.containerMenu instanceof com.revilodev.avarice.stash.StashMenu menu
+                            && menu.containerId == payload.menuId()) {
+                        menu.search(player, payload.query());
+                    }
+                }))
                 .playToServer(OpenAvariceInventoryPayload.TYPE, OpenAvariceInventoryPayload.STREAM_CODEC, Network::handleOpenInventory);
     }
 

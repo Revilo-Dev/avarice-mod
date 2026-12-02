@@ -21,6 +21,13 @@ public final class AvariceItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Avarice.MODID);
     public static final DeferredHolder<Item, ReloadableDefinitionItem> DEV_RELIC = ITEMS.register("dev_relic", id -> new ReloadableDefinitionItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
     public static final DeferredItem<BlockItem> DUNGEON_GATEWAY = ITEMS.register("dungeon_gateway", id -> new BlockItem(AvariceBlocks.DUNGEON_GATEWAY.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
+    public static final DeferredItem<BlockItem> STASH = ITEMS.registerSimpleBlockItem(AvariceBlocks.STASH);
+    public static final DeferredItem<BlockItem> ARCHIVE = ITEMS.registerSimpleBlockItem(AvariceBlocks.ARCHIVE);
+    public static final DeferredItem<BlockItem> DAYLIGHT = ITEMS.registerSimpleBlockItem(AvariceBlocks.DAYLIGHT);
+    public static final DeferredItem<com.revilodev.avarice.item.Pouch> POUCH =
+            ITEMS.registerItem("pouch", com.revilodev.avarice.item.Pouch::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<com.revilodev.avarice.knowledge.KnowledgeBook> KNOWLEDGE_BOOK =
+            ITEMS.registerItem("knowledge_book", com.revilodev.avarice.knowledge.KnowledgeBook::new);
     public static final DeferredItem<BlockItem> COIN_PILE = ITEMS.register("coin_pile", id -> new BlockItem(AvariceBlocks.COIN_PILE.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
 
     public static final DeferredItem<TierItem> MANA_STEEL_SWORD = sword("mana_steel_sword", 8.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");
@@ -132,6 +139,24 @@ public final class AvariceItems {
             SAMURAI_HELMET, SAMURAI_CHESTPLATE, SAMURAI_LEGGINGS, SAMURAI_BOOTS, SPELLBLADE_HELMET, SPELLBLADE_CHESTPLATE, SPELLBLADE_LEGGINGS, SPELLBLADE_BOOTS,
             VANGUARD_HELMET, VANGUARD_CHESTPLATE, VANGUARD_LEGGINGS, VANGUARD_BOOTS, WARLOCK_HELMET, WARLOCK_CHESTPLATE, WARLOCK_LEGGINGS, WARLOCK_BOOTS
     );
+
+    public static final DeferredItem<Item> ARCANE_ESSENCE = ITEMS.registerSimpleItem("arcane_essence");
+    public static final DeferredItem<Item> DARK_ESSENCE = ITEMS.registerSimpleItem("dark_essence");
+    public static final DeferredItem<Item> HARDENED_FLESH = ITEMS.registerSimpleItem("hardened_flesh");
+    public static final DeferredItem<Item> OPAL = ITEMS.registerSimpleItem("opal");
+    public static final DeferredItem<Item> RUBY = ITEMS.registerSimpleItem("ruby");
+    public static final DeferredItem<Item> RUSTY_COIN = ITEMS.registerSimpleItem("rusty_coin");
+    public static final DeferredItem<Item> SAPHIRE = ITEMS.registerSimpleItem("saphire");
+    public static final DeferredItem<Item> SHATTERED_BONES = ITEMS.registerSimpleItem("shattered_bones");
+    public static final DeferredItem<Item> SILK_SPOOL = ITEMS.registerSimpleItem("silk_spool");
+    public static final DeferredItem<Item> SOLAR_SHARD = ITEMS.registerSimpleItem("solar_shard");
+    public static final DeferredItem<Item> PRISMATIC_SHARD = ITEMS.registerSimpleItem("prismatic_shard");
+    public static final DeferredItem<Item> PRISMATIC_CORE = ITEMS.registerSimpleItem("prismatic_core");
+    public static final DeferredItem<Item> PRISMATIC_DIAMOND = ITEMS.registerSimpleItem("prismatic_diamond");
+    public static final DeferredItem<Item> METAL_INGOT = ITEMS.registerSimpleItem("metal_ingot");
+    public static final DeferredItem<Item> SCRAP_METAL = ITEMS.registerSimpleItem("scrap_metal");
+
+    public static final List<DeferredItem<Item>> MATERIALS = List.of(ARCANE_ESSENCE, DARK_ESSENCE, HARDENED_FLESH, OPAL, RUBY, RUSTY_COIN, SAPHIRE, SHATTERED_BONES, SILK_SPOOL, SOLAR_SHARD, PRISMATIC_SHARD, PRISMATIC_CORE, PRISMATIC_DIAMOND, METAL_INGOT, SCRAP_METAL);
 
     public static final List<DeferredItem<? extends Item>> CONTENT = List.of(
             MANA_STEEL_SWORD, ELIXRITE_SWORD, ASTRITE_SWORD, LUNARIUM_SWORD, IGNITE_SWORD, IRIDIUM_SWORD, MYTHRIL_SWORD, ARCANIUM_SWORD, PRISMATIC_STEEL_SWORD,

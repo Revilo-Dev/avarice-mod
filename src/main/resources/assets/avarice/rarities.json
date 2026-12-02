@@ -1,0 +1,64 @@
+{
+  "tiers": {
+    "common": {
+      "label": "Common",
+      "color": "#AAAAAA"
+    },
+    "uncommon": {
+      "label": "Uncommon",
+      "color": "#55FF55"
+    },
+    "rare": {
+      "label": "Rare",
+      "color": "#5599FF"
+    },
+    "epic": {
+      "label": "Epic",
+      "color": "#B96CFF"
+    },
+    "legendary": {
+      "label": "Legendary",
+      "color": "#D8A000"
+    }
+  },
+  "items": {
+    "avarice:arcane_essence": "uncommon",
+    "avarice:dark_essence": "rare",
+    "avarice:hardened_flesh": "common",
+    "avarice:opal": "epic",
+    "avarice:ruby": "rare",
+    "avarice:rusty_coin": "common",
+    "avarice:saphire": "rare",
+    "avarice:shattered_bones": "common",
+    "avarice:silk_spool": "uncommon",
+    "avarice:solar_shard": "rare",
+    "avarice:prismatic_shard": "legendary",
+    "avarice:prismatic_core": "legendary",
+    "avarice:prismatic_diamond": "legendary",
+    "avarice:metal_ingot": "common",
+    "avarice:scrap_metal": "common",
+    "avarice:prismatic_steel_sword": "legendary",
+    "avarice:prismatic_steel_paxel": "legendary",
+    "avarice:prismatic_steel_magnet": "legendary",
+    "avarice:mana_steel_ingot": "common",
+    "avarice:mana_steel_scrap": "common",
+    "avarice:magnetite_ingot": "uncommon",
+    "avarice:magnetite_scrap": "uncommon",
+    "avarice:elixrite_ingot": "uncommon",
+    "avarice:elixrite_scrap": "uncommon",
+    "avarice:astrite_ingot": "uncommon",
+    "avarice:astrite_scrap": "uncommon",
+    "avarice:lunarium_ingot": "rare",
+    "avarice:lunarium_scrap": "rare",
+    "avarice:ignium_ingot": "rare",
+    "avarice:ignium_scrap": "rare",
+    "avarice:iridium_ingot": "epic",
+    "avarice:iridium_scrap": "epic",
+    "avarice:mythril_ingot": "epic",
+    "avarice:mythril_scrap": "epic",
+    "avarice:arcanium_ingot": "legendary",
+    "avarice:arcanium_scrap": "legendary",
+    "avarice:prismatic_steel_ingot": "legendary",
+    "avarice:prismatic_steel_scrap": "legendary"
+  }
+}

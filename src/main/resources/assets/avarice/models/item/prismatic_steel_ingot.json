@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "avarice:item/metal/prismatic-steel_ingot"
+    "layer0": "avarice:item/loot/prismatic-steel_ingot"
   }
 }

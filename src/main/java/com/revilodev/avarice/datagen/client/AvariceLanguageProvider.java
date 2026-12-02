@@ -12,6 +12,14 @@ public final class AvariceLanguageProvider extends LanguageProvider {
     @Override protected void addTranslations() {
         add(AvariceItems.DEV_RELIC.get(), "Developer Relic");
         add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Dungeon Gateway");
+        add(AvariceBlocks.STASH.get(), "Stash");
+        add(AvariceBlocks.ARCHIVE.get(), "Archive Keeper");
+        add(AvariceBlocks.DAYLIGHT.get(), "Daylight Generator");
+        add("message.avarice.daylight.abyss_only", "The Daylight Generator only works in The Abyss.");
+        add("message.avarice.daylight.busy", "Wait for the sky to settle or use the active generator.");
+        add(AvariceItems.POUCH.get(), "Pouch");
+        AvariceItems.MATERIALS.forEach(item -> add(item.get(), title(item.getId().getPath())));
+        add(AvariceItems.KNOWLEDGE_BOOK.get(), "Knowledge Point Book");
         add(AvariceBlocks.COIN_PILE.get(), "Coin Pile");
         AvariceItems.ARMOR.forEach(item -> add(item.get(), title(item.getId().getPath())));
         add(AvariceItems.MANA_STEEL_SWORD.get(), "Mana Steel Sword");

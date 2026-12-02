@@ -42,6 +42,14 @@ public final class AbyssManager {
             data.markAbyssEnvironmentSanitized();
         }
         repairArrival(level);
+        BlockPos archive = AvariceDimensions.ABYSS_SPAWN.offset(-3, 0, -2);
+        if (level.isEmptyBlock(archive)) {
+            level.setBlock(archive, AvariceBlocks.ARCHIVE.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
+        BlockPos stash = AvariceDimensions.ABYSS_SPAWN.offset(3, 0, -2);
+        if (level.isEmptyBlock(stash)) {
+            level.setBlock(stash, AvariceBlocks.STASH.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
         level.setBlock(AvariceDimensions.ABYSS_GATEWAY, AvariceBlocks.DUNGEON_GATEWAY.get().defaultBlockState(), Block.UPDATE_ALL);
         return true;
     }

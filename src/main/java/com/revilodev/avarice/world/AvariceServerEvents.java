@@ -9,6 +9,7 @@ import com.revilodev.avarice.currency.Coins;
 import com.revilodev.avarice.dungeon.DungeonOperationResult;
 import com.revilodev.avarice.dungeon.DungeonRunManager;
 import com.revilodev.avarice.inventory.AvariceInventoryMenu;
+import com.revilodev.avarice.inventory.AvariceInventorySlots;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -90,8 +91,18 @@ public final class AvariceServerEvents {
     public static void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             DungeonRunManager.get(player.level().getServer()).reconcile(player);
+            syncDaylight(player);
             com.revilodev.avarice.network.Network.sendPlayerData(player, com.revilodev.avarice.persistence.PlayerDataStore.get(player.level().getServer()).getOrCreate(player.getUUID()));
         }
+    }
+
+    @SubscribeEvent
+    public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) syncDaylight(player);
+    }
+
+    private static void syncDaylight(ServerPlayer player) {
+        if (player.level().dimension().equals(AvariceDimensions.ABYSS)) Daylight.get(player.level()).sync(player);
     }
 
     @SubscribeEvent
@@ -116,7 +127,9 @@ public final class AvariceServerEvents {
     @SubscribeEvent
     public static void removeHunger(PlayerTickEvent.Post event) {
         if (event.getEntity().level().isClientSide()) return;
-        event.getEntity().getFoodData().setFoodLevel(20);
+        var player = event.getEntity();
+        AvariceInventorySlots.updateWeaponModifiers(player, player.getInventory().getSelectedSlot());
+        player.getFoodData().setFoodLevel(20);
         event.getEntity().getFoodData().setSaturation(20.0F);
     }
 

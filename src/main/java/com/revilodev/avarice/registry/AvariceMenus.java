@@ -12,5 +12,11 @@ public final class AvariceMenus {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Avarice.MODID);
     public static final DeferredHolder<MenuType<?>, MenuType<AvariceInventoryMenu>> INVENTORY = MENUS.register("inventory", () -> new MenuType<>(AvariceInventoryMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.revilodev.avarice.stash.StashMenu>> STASH =
+            MENUS.register("stash", () -> new MenuType<>(com.revilodev.avarice.stash.StashMenu::new, FeatureFlags.DEFAULT_FLAGS));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<com.revilodev.avarice.knowledge.ArchiveMenu>> ARCHIVE =
+            MENUS.register("archive", () -> new MenuType<>(com.revilodev.avarice.knowledge.ArchiveMenu::new, FeatureFlags.DEFAULT_FLAGS));
+
     private AvariceMenus() { }
 }

@@ -18,7 +18,13 @@ public final class AvariceCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(AvariceItems.DUNGEON_GATEWAY.get());
                         output.accept(AvariceItems.COIN_PILE.get());
-                        AvariceItems.CONTENT.forEach(item -> output.accept(item.get()));
+                        output.accept(AvariceItems.STASH.get());
+                        output.accept(AvariceItems.ARCHIVE.get());
+                        output.accept(AvariceItems.DAYLIGHT.get());
+                        output.accept(AvariceItems.POUCH.get());
+                        output.accept(AvariceItems.KNOWLEDGE_BOOK.get());
+                        AvariceItems.MATERIALS.forEach(item -> output.accept(item.get()));
+                        AvariceItems.CONTENT.stream().filter(item -> !isGear(item.getId().getPath())).forEach(item -> output.accept(item.get()));
                         output.accept(AvariceItems.DEV_RELIC.get());
                     })
                     .build()
@@ -31,11 +37,15 @@ public final class AvariceCreativeTabs {
                     .displayItems((parameters, output) -> {
                         AvariceItems.ARMOR.forEach(item -> output.accept(item.get()));
                         AvariceItems.CONTENT.stream()
-                                .filter(item -> item.getId().getPath().endsWith("_sword") || item.getId().getPath().endsWith("_paxel") || item.getId().getPath().endsWith("_magnet"))
+                                .filter(item -> isGear(item.getId().getPath()))
                                 .forEach(item -> output.accept(item.get()));
                     })
                     .build()
     );
+
+    private static boolean isGear(String path) {
+        return path.endsWith("_sword") || path.endsWith("_paxel") || path.endsWith("_magnet");
+    }
 
     private AvariceCreativeTabs() { }
 }

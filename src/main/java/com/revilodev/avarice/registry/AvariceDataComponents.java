@@ -10,5 +10,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class AvariceDataComponents {
     public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Avarice.MODID);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> DEFINITION_ID = COMPONENTS.registerComponentType("definition_id", builder -> builder.persistent(Codec.STRING));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> KNOWLEDGE_ID =
+            COMPONENTS.registerComponentType("knowledge_id", builder -> builder.persistent(Codec.STRING));
     private AvariceDataComponents() { }
 }

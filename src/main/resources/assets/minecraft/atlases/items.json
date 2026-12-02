@@ -1,0 +1,7 @@
+{
+  "sources": [
+    { "type": "minecraft:directory", "source": "weapon", "prefix": "weapon/" },
+    { "type": "minecraft:directory", "source": "gear/paxel", "prefix": "gear/paxel/" },
+    { "type": "minecraft:directory", "source": "gear/magnet", "prefix": "gear/magnet/" }
+  ]
+}

@@ -1,0 +1,132 @@
+package com.revilodev.avarice.client.ui;
+
+import com.revilodev.avarice.network.StashSearch;
+import com.revilodev.avarice.stash.StashMenu;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+public final class StashScreen extends AbstractContainerScreen<StashMenu> {
+    private static final Identifier BACKGROUND = texture("stash");
+    private static final Identifier INPUT = texture("stash-input");
+    private static final Identifier INPUT_HOVER = texture("stash-input-hover");
+    private static final Identifier INPUT_DISABLED = texture("stash-input-disabled");
+    private static final int INPUT_X = 72;
+    private static final int INPUT_Y = 128;
+    private static final int INPUT_WIDTH = 31;
+    private static final int INPUT_HEIGHT = 12;
+    private int lastDeposit;
+    private long feedbackStart;
+    private String feedback = "";
+    private String query = "";
+
+    public StashScreen(StashMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, 177, 222);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        EditBox search = new EditBox(font, leftPos + 39, topPos + 5, 109, 11, Component.literal("Search stash"));
+        search.setBordered(false);
+        search.setMaxLength(80);
+        search.setValue(query);
+        search.setResponder(value -> {
+            query = value;
+            ClientPacketDistributor.sendToServer(new StashSearch(menu.containerId, value));
+        });
+        addRenderableWidget(search);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        if (scrollY != 0 && isHovering(StashMenu.X, StashMenu.Y, 162, 108, x, y)) {
+            sendButton(scrollY > 0 ? StashMenu.PREVIOUS : StashMenu.NEXT);
+            return true;
+        }
+        return super.mouseScrolled(x, y, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && isHovering(INPUT_X, INPUT_Y, INPUT_WIDTH, INPUT_HEIGHT, event.x(), event.y())) {
+            if (menu.canDeposit()) sendButton(StashMenu.DEPOSIT);
+            return true;
+        }
+        if (event.button() == 0 && menu.getCarried().isEmpty()) {
+            for (int index = 0; index < StashMenu.SIZE; index++) {
+                var slot = menu.getSlot(index);
+                if (slot.hasItem() && isHovering(slot.x, slot.y, 16, 16, event.x(), event.y())) {
+                    sendButton(index);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        long now = System.nanoTime();
+        int deposited = menu.deposited();
+        if (deposited != lastDeposit) {
+            feedback = "+" + compactCount((deposited - lastDeposit) & 0xffff);
+            feedbackStart = now;
+            lastDeposit = deposited;
+        }
+        if (feedback.isEmpty()) return;
+        double progress = (now - feedbackStart) / 1_150_000_000.0;
+        if (progress >= 1) return;
+        int alpha = Math.max(4, (int) (255 * (1 - progress * progress)));
+        int rise = (int) (19 * (1 - Math.pow(1 - progress, 2)));
+        graphics.text(font, feedback, leftPos + INPUT_X + (INPUT_WIDTH - font.width(feedback)) / 2,
+                topPos + INPUT_Y - 9 - rise, (alpha << 24) | 0x55ff55, true);
+    }
+
+    private static String compactCount(int count) {
+        if (count < 1000) return Integer.toString(count);
+        int tenths = Math.round(count / 100.0F);
+        return tenths / 10 + (tenths % 10 == 0 ? "" : "." + tenths % 10) + "k";
+    }
+
+    private void sendButton(int id) {
+        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        var tooltip = new ArrayList<>(super.getTooltipFromContainerItem(stack));
+        var slot = getHoveredSlot();
+        if (slot != null && slot.index < StashMenu.SIZE) {
+            tooltip.add(Component.literal("Stored: " + menu.count(slot.index)));
+        }
+        return tooltip;
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) { }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
+        boolean hovered = isHovering(INPUT_X, INPUT_Y, INPUT_WIDTH, INPUT_HEIGHT, mouseX, mouseY);
+        Identifier input = !menu.canDeposit() ? INPUT_DISABLED : hovered ? INPUT_HOVER : INPUT;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, input, leftPos + INPUT_X, topPos + INPUT_Y,
+                0, 0, INPUT_WIDTH, INPUT_HEIGHT, INPUT_WIDTH, INPUT_HEIGHT);
+    }
+
+    private static Identifier texture(String name) {
+        return Identifier.fromNamespaceAndPath("avarice", "textures/gui/" + name + ".png");
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:gold_ingot",
+    "minecraft:copper_ingot",
+    "minecraft:iron_ingot",
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "minecraft:rotten_flesh",
+    "minecraft:bone",
+    "avarice:arcane_essence",
+    "avarice:dark_essence",
+    "avarice:hardened_flesh",
+    "avarice:opal",
+    "avarice:ruby",
+    "avarice:rusty_coin",
+    "avarice:saphire",
+    "avarice:shattered_bones",
+    "avarice:silk_spool",
+    "avarice:solar_shard",
+    "avarice:prismatic_shard",
+    "avarice:prismatic_core",
+    "avarice:prismatic_diamond"
+  ]
+}

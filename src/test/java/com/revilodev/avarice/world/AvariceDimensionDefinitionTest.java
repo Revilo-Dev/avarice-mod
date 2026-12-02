@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class AvariceDimensionDefinitionTest {
     @Test
-    void dimensionsUseTheAvariceVoidType() {
-        assertEquals("avarice:void", resource("data/avarice/dimension/abyss.json").get("type").getAsString());
+    void dimensionsUseTheirAssignedTypes() {
+        assertEquals("avarice:abyss", resource("data/avarice/dimension/abyss.json").get("type").getAsString());
         assertEquals("avarice:void", resource("data/avarice/dimension/dungeon.json").get("type").getAsString());
     }
 

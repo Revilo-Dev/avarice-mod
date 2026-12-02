@@ -1,0 +1,105 @@
+package com.revilodev.avarice.stash;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.revilodev.avarice.Avarice;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+public final class Stash extends SavedData {
+    private static final TagKey<Item> LOOT = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "loot"));
+    private static final Codec<Map<UUID, List<Entry>>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Entry.CODEC.listOf());
+    private static final SavedDataType<Stash> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(Avarice.MODID, "stash"), () -> new Stash(Map.of()),
+            CODEC.xmap(Stash::new, stash -> stash.players));
+
+    private final Map<UUID, List<Entry>> players = new HashMap<>();
+
+    private Stash(Map<UUID, List<Entry>> entries) {
+        entries.forEach((id, contents) -> players.put(id, new ArrayList<>(contents)));
+    }
+
+    public static Stash get(ServerPlayer player) {
+        return player.level().getServer().getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    public List<Entry> entries(ServerPlayer player) {
+        return List.copyOf(players.getOrDefault(player.getUUID(), List.of()));
+    }
+
+    public static boolean isLoot(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(LOOT);
+    }
+
+    public int collect(ServerPlayer player) {
+        int collected = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!isLoot(stack)) continue;
+            var entries = players.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
+            int index = 0;
+            while (index < entries.size() && !ItemStack.isSameItemSameComponents(entries.get(index).item(), stack)) index++;
+            if (index == entries.size()) {
+                entries.add(new Entry(stack.copyWithCount(1), stack.getCount()));
+            } else {
+                Entry old = entries.get(index);
+                if (Long.MAX_VALUE - old.count() < stack.getCount()) continue;
+                entries.set(index, new Entry(old.item(), old.count() + stack.getCount()));
+            }
+            collected += stack.getCount();
+            inventory.setItem(slot, ItemStack.EMPTY);
+            setDirty();
+        }
+        return collected;
+    }
+
+    public void withdraw(ServerPlayer player, Entry entry) {
+        var contents = players.get(player.getUUID());
+        if (contents == null) return;
+        int index = contents.indexOf(entry);
+        if (index < 0) return;
+        int amount = (int) Math.min(entry.count(), entry.item().getMaxStackSize());
+        ItemStack stack = entry.item().copyWithCount(amount);
+        var inventory = player.getInventory();
+        while (!stack.isEmpty()) {
+            int slot = inventory.getSlotWithRemainingSpace(stack);
+            if (slot < 0) slot = inventory.getFreeSlot();
+            if (slot < 0) break;
+            ItemStack current = inventory.getItem(slot);
+            int limit = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize());
+            int transfer = Math.min(stack.getCount(), limit - current.getCount());
+            if (transfer <= 0) break;
+            if (current.isEmpty()) inventory.setItem(slot, stack.split(transfer));
+            else {
+                current.grow(transfer);
+                stack.shrink(transfer);
+            }
+        }
+        long remaining = entry.count() - (amount - stack.getCount());
+        if (remaining == entry.count()) return;
+        if (remaining == 0) contents.remove(index);
+        else contents.set(index, new Entry(entry.item(), remaining));
+        if (contents.isEmpty()) players.remove(player.getUUID());
+        setDirty();
+    }
+
+    public record Entry(ItemStack item, long count) {
+        private static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ItemStack.CODEC.fieldOf("item").forGetter(Entry::item),
+                Codec.LONG.validate(count -> count > 0 ? com.mojang.serialization.DataResult.success(count) : com.mojang.serialization.DataResult.error(() -> "invalid stash count")).fieldOf("count").forGetter(Entry::count)
+        ).apply(instance, Entry::new));
+    }
+}

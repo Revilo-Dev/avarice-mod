@@ -30,7 +30,7 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     private float mouseY;
 
     public InventoryOverrideScreen(AvariceInventoryMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 166);
+        super(menu, inventory, title, 200, 166);
     }
 
     @Override
@@ -46,7 +46,11 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, 176, imageHeight, 256, 256);
+        drawTrash(graphics, "trash-slot", AvariceInventoryMenu.TRASH_X - 3, AvariceInventoryMenu.TRASH_Y - 5, 23, 29);
+        if (!menu.getSlot(menu.trashIndex()).hasItem()) {
+            drawTrash(graphics, "trash-slot-icon", AvariceInventoryMenu.TRASH_X, AvariceInventoryMenu.TRASH_Y, 16, 16);
+        }
         InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, leftPos + 26, topPos + 8, leftPos + 75, topPos + 75, 30, 0.0625F, this.mouseX, this.mouseY, minecraft.player);
         drawEmptySlotSprite(graphics, HELMET, 0, 8, 8);
         drawEmptySlotSprite(graphics, CHESTPLATE, 1, 8, 26);
@@ -54,9 +58,9 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         drawEmptySlotSprite(graphics, BOOTS, 3, 8, 62);
         drawSlotIcon(graphics, OFFHAND, 41);
         drawSlotIcon(graphics, MAGNET, 40);
+        drawEmptySlotSprite(graphics, SWORD, 33, AvariceInventoryMenu.hotbarSlotX(2), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, SWORD, 34, AvariceInventoryMenu.hotbarSlotX(3), AvariceInventoryMenu.HOTBAR_SLOT_Y);
-        drawEmptySlotSprite(graphics, SWORD, 35, AvariceInventoryMenu.hotbarSlotX(4), AvariceInventoryMenu.HOTBAR_SLOT_Y);
-        drawEmptySlotSprite(graphics, ARTIFACT, 36, AvariceInventoryMenu.hotbarSlotX(5), AvariceInventoryMenu.HOTBAR_SLOT_Y);
+        drawEmptySlotSprite(graphics, ARTIFACT, 35, AvariceInventoryMenu.hotbarSlotX(4), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         extractCoins(graphics);
         extractRoleTooltip(graphics);
         extractInvalidWeaponFeedback(graphics);
@@ -94,9 +98,10 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         Slot slot = getSlotAt(mouseX, mouseY);
         if (slot == null || !slot.getItem().isEmpty()) return;
         String message = switch (slot.index) {
-            case 31 -> "Secondary weapon";
-            case 32 -> "Primary weapon";
-            case 33 -> "Artifact";
+            case 33 -> "Secondary weapon";
+            case 34 -> "Primary weapon";
+            case 35 -> "Trinket or utility";
+            case 42 -> "Sell for 10% (discards unpriced items)";
             default -> null;
         };
         if (message == null) return;
@@ -104,6 +109,16 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         int y = (int) mouseY - 12;
         graphics.fill(x - 3, y - 3, x + font.width(message) + 3, y + 11, 0xE0101010);
         graphics.text(font, message, x, y, 0xFFFFFFFF, false);
+    }
+
+    @Override
+    protected java.util.List<Component> getTooltipFromContainerItem(net.minecraft.world.item.ItemStack stack) {
+        var tooltip = new java.util.ArrayList<>(super.getTooltipFromContainerItem(stack));
+        Slot slot = getSlotAt(mouseX, mouseY);
+        if (slot != null && slot.index == 33 && stack.is(AvariceInventorySlots.WEAPONS)) {
+            tooltip.add(Component.literal("Secondary weapon: -2% attack speed, -1% attack damage"));
+        }
+        return tooltip;
     }
 
     private Slot getSlotAt(double mouseX, double mouseY) {
@@ -125,11 +140,16 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     }
 
     private static boolean isWeaponSlot(int index) {
-        return index == 31 || index == 32;
+        return index == 33 || index == 34;
     }
 
     private static AvariceInventorySlots.Role weaponRole(int index) {
-        return index == 31 ? AvariceInventorySlots.Role.SECONDARY : AvariceInventorySlots.Role.PRIMARY;
+        return index == 33 ? AvariceInventorySlots.Role.SECONDARY : AvariceInventorySlots.Role.PRIMARY;
+    }
+
+    private void drawTrash(GuiGraphicsExtractor graphics, String name, int x, int y, int width, int height) {
+        var texture = Identifier.fromNamespaceAndPath("avarice", "textures/gui/components/trash/" + name + ".png");
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, leftPos + x, topPos + y, 0, 0, width, height, width, height);
     }
 
     private void drawSprite(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y) {
@@ -142,7 +162,7 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
 
     private void drawSlotIcon(GuiGraphicsExtractor graphics, Identifier sprite, int slotIndex) {
         Slot slot = menu.getSlot(slotIndex);
-        if (slot.getItem().isEmpty()) drawSprite(graphics, sprite, slot.x - 1, slot.y);
+        if (slot.getItem().isEmpty()) drawSprite(graphics, sprite, 80, slot.y);
     }
 
     private static Identifier sprite(String name) {

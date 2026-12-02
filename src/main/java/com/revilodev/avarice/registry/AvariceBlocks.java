@@ -16,5 +16,17 @@ public final class AvariceBlocks {
     );
     public static final DeferredBlock<Block> COIN_PILE = BLOCKS.registerBlock("coin_pile", Block::new, properties -> properties.strength(0.2F).sound(SoundType.METAL).noLootTable());
 
+    public static final DeferredBlock<com.revilodev.avarice.world.block.StashBlock> STASH = BLOCKS.registerBlock(
+            "stash", com.revilodev.avarice.world.block.StashBlock::new,
+            properties -> properties.strength(-1.0F, 3_600_000.0F).noLootTable());
+
+    public static final DeferredBlock<com.revilodev.avarice.world.block.ArchiveBlock> ARCHIVE = BLOCKS.registerBlock(
+            "archive", com.revilodev.avarice.world.block.ArchiveBlock::new,
+            properties -> properties.strength(-1.0F, 3_600_000.0F).noLootTable());
+
+    public static final DeferredBlock<com.revilodev.avarice.world.block.DaylightGenerator> DAYLIGHT = BLOCKS.registerBlock(
+            "daylight_generator", com.revilodev.avarice.world.block.DaylightGenerator::new,
+            properties -> properties.strength(3.5F).sound(SoundType.METAL).lightLevel(state -> 8));
+
     private AvariceBlocks() { }
 }

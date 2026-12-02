@@ -1,0 +1,21 @@
+{
+  "values": [
+    {
+      "required": false,
+      "id": "#arsenal:amethyst_bomb"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:bomb"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:golden_bomb"
+    },
+    {
+      "required": false,
+      "id": "#arsenal:poison_bomb"
+    }
+  ],
+  "replace": false
+}

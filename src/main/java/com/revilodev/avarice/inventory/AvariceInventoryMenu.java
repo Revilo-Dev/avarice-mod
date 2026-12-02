@@ -3,11 +3,7 @@ package com.revilodev.avarice.inventory;
 import com.revilodev.avarice.registry.AvariceMenus;
 import com.revilodev.avarice.persistence.PlayerDataStore;
 import java.util.Objects;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -17,9 +13,10 @@ import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class AvariceInventoryMenu extends AbstractContainerMenu {
-    private static final Identifier PRIMARY_ATTACK_SPEED = Identifier.fromNamespaceAndPath("avarice", "primary_weapon_attack_speed");
-    private static final AttributeModifier PRIMARY_ATTACK_SPEED_MODIFIER = new AttributeModifier(PRIMARY_ATTACK_SPEED, 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+    public static final int TRASH_X = 179;
+    public static final int TRASH_Y = 141;
     public static final int HOTBAR_SLOT_Y = 142;
+    private final net.minecraft.world.SimpleContainer trash = new net.minecraft.world.SimpleContainer(1);
     private final Player player;
 
     public AvariceInventoryMenu(int containerId, Inventory inventory) {
@@ -28,13 +25,40 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         addArmorSlots(inventory);
         addMainInventorySlots(inventory);
         addHotbarSlots(inventory);
-        addSlot(new Slot(new MagnetSlotContainer(player), 0, 81, 44) {
+        addSlot(new Slot(new MagnetSlotContainer(player), 0, 80, 44) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(AvariceInventorySlots.MAGNETS); }
             @Override public int getMaxStackSize() { return 1; }
         });
-        addSlot(new Slot(inventory, 40, 81, 62) {
+        addSlot(new Slot(inventory, 40, 80, 62) {
             @Override public void setByPlayer(ItemStack itemStack, ItemStack previous) { player.onEquipItem(EquipmentSlot.OFFHAND, previous, itemStack); super.setByPlayer(itemStack, previous); }
         });
+        addSlot(new Slot(trash, 0, TRASH_X, TRASH_Y) {
+            @Override public boolean mayPickup(Player player) { return false; }
+        });
+    }
+
+    public int trashIndex() { return slots.size() - 1; }
+
+    @Override
+    public void broadcastChanges() {
+        sellTrash();
+        super.broadcastChanges();
+    }
+
+    @Override
+    public void removed(Player player) {
+        sellTrash();
+        super.removed(player);
+    }
+
+    private void sellTrash() {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+        ItemStack stack = trash.getItem(0);
+        if (stack.isEmpty()) return;
+        long payout = com.revilodev.avarice.currency.LootValue.value(stack) / 10;
+        long balance = com.revilodev.avarice.currency.Coins.balance(serverPlayer);
+        com.revilodev.avarice.currency.Coins.add(serverPlayer, Math.min(payout, Long.MAX_VALUE - balance));
+        trash.setItem(0, ItemStack.EMPTY);
     }
 
     private void addArmorSlots(Inventory inventory) {
@@ -54,7 +78,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     private void addHotbarSlots(Inventory inventory) {
         for (int index = 0; index < 9; index++) {
-            AvariceInventorySlots.Role role = switch (index) { case 3 -> AvariceInventorySlots.Role.SECONDARY; case 4 -> AvariceInventorySlots.Role.PRIMARY; case 5 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
+            AvariceInventorySlots.Role role = switch (index) { case 2 -> AvariceInventorySlots.Role.SECONDARY; case 3 -> AvariceInventorySlots.Role.PRIMARY; case 4 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
             addSlot(new RestrictedSlot(inventory, index, hotbarSlotX(index), HOTBAR_SLOT_Y, player, role));
         }
     }
@@ -63,18 +87,8 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         return 8 + index * 18;
     }
 
-    @Override public void broadcastChanges() { super.broadcastChanges(); updatePrimaryAttackSpeed(); }
     @Override public boolean stillValid(Player player) { return Objects.equals(this.player, player); }
     @Override public ItemStack quickMoveStack(Player player, int slotIndex) { return ItemStack.EMPTY; }
-    @Override public void removed(Player player) { removePrimaryAttackSpeed(); super.removed(player); }
-
-    private void updatePrimaryAttackSpeed() {
-        AttributeInstance attribute = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (attribute == null) return;
-        attribute.removeModifier(PRIMARY_ATTACK_SPEED);
-        if (!getSlot(34).getItem().isEmpty() && getSlot(34).getItem().is(AvariceInventorySlots.WEAPONS)) attribute.addTransientModifier(PRIMARY_ATTACK_SPEED_MODIFIER);
-    }
-    private void removePrimaryAttackSpeed() { AttributeInstance attribute = player.getAttribute(Attributes.ATTACK_SPEED); if (attribute != null) attribute.removeModifier(PRIMARY_ATTACK_SPEED); }
 
     private static final class RestrictedSlot extends Slot {
         private final Player player;

@@ -10,5 +10,5 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 @EventBusSubscriber(modid = Avarice.MODID, value = Dist.CLIENT)
 public final class AvariceMenuScreens {
     private AvariceMenuScreens() { }
-    @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(AvariceMenus.INVENTORY.get(), InventoryOverrideScreen::new); }
+    @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(AvariceMenus.INVENTORY.get(), InventoryOverrideScreen::new); event.register(AvariceMenus.STASH.get(), StashScreen::new); event.register(AvariceMenus.ARCHIVE.get(), ArchiveScreen::new); }
 }
