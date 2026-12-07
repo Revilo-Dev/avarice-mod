@@ -1,0 +1,14 @@
+{
+  "theme": "archive",
+  "sequence": [
+    "entry",
+    "hallway",
+    "common",
+    "corridor",
+    "common",
+    "special",
+    "treasure",
+    "exit"
+  ],
+  "attempts": 4000
+}

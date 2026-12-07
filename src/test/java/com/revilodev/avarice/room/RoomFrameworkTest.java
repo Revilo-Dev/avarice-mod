@@ -60,6 +60,72 @@ class RoomFrameworkTest {
                 List.of("minecraft:stone"), List.of(), List.of(RoomRotation.NONE), List.of(), 1));
     }
 
+    @Test
+    void bundledDefinitionsAssembleDeterministicallyThroughSavedConnections() throws Exception {
+        var root = java.nio.file.Path.of("src/main/resources/data/avarice/structures");
+        while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
+        var rooms = new java.util.ArrayList<RoomSnapshot>();
+        try (var files = Files.walk(root)) {
+            for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
+                try (var reader = Files.newBufferedReader(file)) {
+                    var room = RoomStore.readJson(reader);
+                    assertEquals(RoomLibrary.key(room) + ".json", root.relativize(file).toString().replace('\\', '/'));
+                    rooms.add(room);
+                }
+            }
+        }
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.HALLWAY, RoomType.ROOM,
+                RoomType.CORRIDOR, RoomType.ROOM, RoomType.SPECIAL_ROOM, RoomType.TREASURE_ROOM, RoomType.EXIT_ROOM), 4000);
+        var limits = new Selection(new BlockPos(-120, -8, -120), new BlockPos(120, 96, 120));
+        for (long seed = 0; seed < 32; seed++) {
+            var floor = RoomAssembler.plan(rooms, rules, BlockPos.ZERO, seed, limits);
+            assertEquals(floor, RoomAssembler.plan(rooms, rules, BlockPos.ZERO, seed, limits));
+            assertEquals(8, floor.rooms().size());
+            assertEquals(7, floor.links().size());
+            for (int a = 0; a < floor.rooms().size(); a++) {
+                for (int b = a + 1; b < floor.rooms().size(); b++) {
+                    assertFalse(RoomAssembler.overlaps(floor.rooms().get(a), floor.rooms().get(b)));
+                }
+            }
+            for (var link : floor.links()) {
+                var delta = link.path().getFirst().subtract(link.path().getLast());
+                assertEquals(1, Math.abs(delta.getX()) + Math.abs(delta.getZ()));
+                assertEquals(0, delta.getY());
+            }
+        }
+    }
+
+    @Test
+    void markerAndAuthoredIdentitySurviveCompressedSave() throws Exception {
+        var root = Files.createTempDirectory("avarice-structure");
+        var marker = new RoomMarker(RoomMarkerType.CONNECTION, 0, 1, 1, "west", "minecraft:stone", "door", 3, 2);
+        var def = new RoomDefinition(1, "unused", RoomType.HALLWAY, 4, 4, 3, 0, 0, 0, List.of("minecraft:stone"),
+                List.of(marker), List.of(RoomRotation.NONE, RoomRotation.CLOCKWISE_90), List.of("test"), 2)
+                .named("test", "wide-hall", "01");
+        var room = new RoomSnapshot(def, List.of(new RoomBlock(0, 0, 0, 0, "")));
+        var store = new RoomStore(root);
+        store.save(room);
+        assertTrue(Files.isRegularFile(root.resolve("hallway/test-wide-hall-01.room.gz")));
+        assertEquals(room, store.load(def.id()));
+        assertThrows(IllegalArgumentException.class, () -> store.load("../escape"));
+    }
+
+    @Test
+    void cyclicSubstructureReferencesAreRejected() {
+        var a = linked("first", "common/test-second-01");
+        var b = linked("second", "common/test-first-01");
+        var library = java.util.Map.of(RoomLibrary.key(a), a, RoomLibrary.key(b), b);
+        var error = assertThrows(IllegalArgumentException.class, () -> RoomAssembler.validateSubstructures(library));
+        assertTrue(error.getMessage().contains("cycle"));
+    }
+
+    private static RoomSnapshot linked(String name, String reference) {
+        var marker = new RoomMarker(RoomMarkerType.SUBSTRUCTURE_SPAWN, 0, 0, 0, "north", reference, "", 1, 1);
+        var definition = new RoomDefinition(1, "unused", RoomType.ROOM, 1, 1, 1, 0, 0, 0,
+                List.of("minecraft:air"), List.of(marker), List.of(RoomRotation.NONE), List.of(), 1).named("test", name, "01");
+        return new RoomSnapshot(definition, List.of());
+    }
+
     private static RoomSnapshot snapshot(String id, RoomType type) {
         RoomDefinition definition = new RoomDefinition(1, id, type, 2, 1, 1, 0, 0, 0,
                 List.of("minecraft:stone"), List.of(), List.of(RoomRotation.NONE), List.of(), 1);

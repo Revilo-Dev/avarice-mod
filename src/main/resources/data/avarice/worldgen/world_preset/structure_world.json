@@ -1,0 +1,42 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "avarice:structure_world",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:plains",
+          "features": false,
+          "lakes": false,
+          "layers": [
+            {
+              "height": 1,
+              "block": "minecraft:bedrock"
+            },
+            {
+              "height": 2,
+              "block": "minecraft:dirt"
+            },
+            {
+              "height": 1,
+              "block": "minecraft:grass_block"
+            }
+          ],
+          "structure_overrides": []
+        }
+      }
+    },
+    "avarice:dungeon": {
+      "type": "avarice:void",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:the_void",
+          "features": false,
+          "lakes": false,
+          "layers": []
+        }
+      }
+    }
+  }
+}

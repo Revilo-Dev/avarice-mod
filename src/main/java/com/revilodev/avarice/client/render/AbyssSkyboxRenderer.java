@@ -35,7 +35,7 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
 
     @Override
     public boolean renderSky(LevelRenderState levelRenderState, SkyRenderState skyRenderState, Matrix4fc modelViewMatrix, GpuBufferSlice skyFog) {
-        if (inAbyss(Minecraft.getInstance())) {
+        if (usesMist(Minecraft.getInstance())) {
             skyRenderState.shouldRenderDarkDisc = false;
         }
         return false;
@@ -43,17 +43,18 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
 
     static void shade(LevelRenderState levelRenderState, Matrix4fc modelViewMatrix) {
         var client = Minecraft.getInstance();
-        if (!inAbyss(client)) return;
+        if (!usesMist(client)) return;
         var daylight = ClientDaylight.current();
         float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        float phase = daylight.phase(client.level.getGameTime(), partial);
+        boolean abyss = client.level.dimension().equals(AvariceDimensions.ABYSS);
+        float phase = abyss ? daylight.phase(client.level.getGameTime(), partial) : 0.0F;
         var target = client.gameRenderer.mainRenderTarget();
         var camera = levelRenderState.cameraRenderState;
         var projection = camera.projectionMatrix;
         float seconds = (float) ((System.nanoTime() - STARTED) * 1.0e-9);
         // use the camera projection before movement bob is applied
         var atmosphere = new Vector4f(1.0F / projection.m00(), 1.0F / projection.m11(), phase, seconds);
-        var source = daylight.source();
+        var source = abyss ? daylight.source() : net.minecraft.core.BlockPos.ZERO;
         var beam = new Vector3f((float) (source.getX() + 0.5 - camera.pos.x),
                 (float) Math.max(28, source.getY() + 82 - camera.pos.y),
                 (float) (source.getZ() + 0.5 - camera.pos.z)).normalize();
@@ -69,8 +70,9 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
         }
     }
 
-    private static boolean inAbyss(Minecraft client) {
-        return client.level != null && client.level.dimension().equals(AvariceDimensions.ABYSS);
+    private static boolean usesMist(Minecraft client) {
+        return client.level != null && (client.level.dimension().equals(AvariceDimensions.ABYSS)
+                || client.level.dimension().equals(AvariceDimensions.DUNGEON));
     }
 
     private static Identifier id(String path) {

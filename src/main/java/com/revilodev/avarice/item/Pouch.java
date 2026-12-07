@@ -91,7 +91,7 @@ public final class Pouch extends Item {
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
         var bundle = contents(stack).stream().map(ItemStackTemplate::fromNonEmptyStack).toList();
-        return Optional.of(new BundleTooltip(new net.minecraft.world.item.component.BundleContents(bundle)));
+        return Optional.of(new PouchTooltip(new net.minecraft.world.item.component.BundleContents(bundle)));
     }
 
     @Override

@@ -50,20 +50,28 @@ public final class AvariceModelProvider extends ModelProvider {
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/command_block")))));
         blockModels.createTrivialBlock(AvariceBlocks.ROOM_MARKER.get(), TexturedModel.CUBE.updateTexture(
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/magenta_glazed_terracotta")))));
+        blockModels.createTrivialBlock(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get(), TexturedModel.CUBE.updateTexture(
+                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/chiseled_bookshelf_occupied")))));
+        blockModels.createTrivialBlock(AvariceBlocks.LOOT_CRATE.get(), TexturedModel.CUBE.updateTexture(
+                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/chest")))));
         blockModels.createTrivialBlock(
                 AvariceBlocks.DUNGEON_GATEWAY.get(),
                 TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, GATEWAY_TEXTURE))
+        );
+        blockModels.createTrivialBlock(
+                AvariceBlocks.DUNGEON_EXIT.get(),
+                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/respawn_anchor_side"))))
         );
     }
 
     @Override
     protected Stream<? extends Holder<Block>> getKnownBlocks() {
-        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER);
+        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.KNOWLEDGE_BOOK_BLOCK, AvariceBlocks.LOOT_CRATE);
     }
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
-        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH,
-                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER));
+        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH,
+                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER));
     }
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "avarice:block/test_crafter"
+    }
+  }
+}

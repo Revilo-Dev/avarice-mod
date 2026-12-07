@@ -54,6 +54,7 @@ public final class DungeonReturn {
         }
         for (ServerPlayer participant : moved) com.revilodev.avarice.stash.Stash.get(participant).collect(participant);
         data.put(terminal);
+        com.revilodev.avarice.room.RoomTasks.cancel(server, run.runId());
         String message = outcome == DungeonRunStatus.COMPLETED
                 ? "message.avarice.run.completed"
                 : outcome == DungeonRunStatus.FAILED ? "message.avarice.run.failed" : "message.avarice.run.returned";
@@ -65,7 +66,7 @@ public final class DungeonReturn {
         ServerLevel level = server.getLevel(AvariceDimensions.DUNGEON);
         if (level == null) return;
         DungeonArea area = allocator.area(run.allocationSlot());
-        floors.ensureFloor(level, area, run.currentFloor());
+        if (!floors.ready(level, area, run.currentFloor(), run.runId())) return;
         DungeonLocation location = DungeonLocation.at(AvariceDimensions.DUNGEON, area.floorSpawn(run.currentFloor()), 180.0F);
         for (ServerPlayer player : moved) AvariceTeleporter.teleport(player, level, location);
     }

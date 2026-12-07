@@ -23,6 +23,21 @@ public record Selection(BlockPos first, BlockPos second) {
         return (long) max().getZ() - min().getZ() + 1;
     }
 
+    public boolean contains(BlockPos pos) {
+        var min = min();
+        var max = max();
+        return pos.getX() >= min.getX() && pos.getX() <= max.getX()
+                && pos.getY() >= min.getY() && pos.getY() <= max.getY()
+                && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
+    }
+
+    public BlockPos at(long index) {
+        long width = widthLong();
+        long depth = depthLong();
+        return min().offset(Math.toIntExact(index % width), Math.toIntExact(index / width / depth),
+                Math.toIntExact(index / width % depth));
+    }
+
     public long volume() {
         return Math.multiplyExact(Math.multiplyExact(widthLong(), heightLong()), depthLong());
     }

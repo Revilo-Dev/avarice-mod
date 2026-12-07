@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +30,7 @@ public final class StashMenu extends AbstractContainerMenu {
     private final SimpleContainer preview = new SimpleContainer(SIZE);
     private final DataSlot[][] counts = new DataSlot[SIZE][4];
     private final DataSlot deposited = addDataSlot(DataSlot.standalone());
+    private final DataSlot depositAttempt = addDataSlot(DataSlot.standalone());
     private final ContainerLevelAccess access;
     private List<Stash.Entry> visible = List.of();
     private String query = "";
@@ -56,6 +58,8 @@ public final class StashMenu extends AbstractContainerMenu {
         if (inventory.player instanceof ServerPlayer player) refresh(player);
     }
 
+    public int depositAttempt() { return depositAttempt.get() & 0xffff; }
+
     public int deposited() { return deposited.get() & 0xffff; }
 
     public long count(int row) {
@@ -77,13 +81,21 @@ public final class StashMenu extends AbstractContainerMenu {
         if (id == PREVIOUS) firstRow = Math.max(0, firstRow - 1);
         else if (id == NEXT) firstRow++;
         else if (id == DEPOSIT) {
-            int added = Stash.get(serverPlayer).collect(serverPlayer);
-            deposited.set((short) (deposited() + added));
+            depositAll(serverPlayer);
+            return true;
         }
         else if (id >= 0 && id < visible.size()) Stash.get(serverPlayer).withdraw(serverPlayer, visible.get(id));
         else return false;
         refresh(serverPlayer);
         return true;
+    }
+
+    private void depositAll(ServerPlayer player) {
+        int added = Stash.get(player).collect(player);
+        deposited.set((short) (deposited() + added));
+        depositAttempt.set((short) (depositAttempt() + 1));
+        player.getInventory().setChanged();
+        refresh(player);
     }
 
     private void refresh(ServerPlayer player) {
@@ -106,24 +118,34 @@ public final class StashMenu extends AbstractContainerMenu {
     @Override
     public void clicked(int slot, int button, net.minecraft.world.inventory.ContainerInput type, Player player) {
         if (slot >= 0 && slot < SIZE) {
-            if (player instanceof ServerPlayer serverPlayer && !getCarried().isEmpty()) {
-                int deposited = Stash.get(serverPlayer).deposit(serverPlayer, getCarried());
-                if (deposited > 0) getCarried().shrink(deposited);
-                refresh(serverPlayer);
-            } else if (player instanceof ServerPlayer serverPlayer && slot < visible.size()) {
-                Stash.get(serverPlayer).withdraw(serverPlayer, visible.get(slot));
-                refresh(serverPlayer);
+            if (!(player instanceof ServerPlayer serverPlayer)) return;
+            Stash.Entry entry = slot < visible.size() ? visible.get(slot) : null;
+            if (entry == null && getCarried().isEmpty()) return;
+            if (type == ContainerInput.QUICK_MOVE) {
+                if (entry != null) Stash.get(serverPlayer).withdraw(serverPlayer, entry);
+            } else if (type == ContainerInput.PICKUP) {
+                handlePickup(serverPlayer, entry, button == 1);
             }
+            refresh(serverPlayer);
             return;
         }
         super.clicked(slot, button, type, player);
     }
 
-    public boolean canDeposit() {
-        for (int index = SIZE; index < slots.size(); index++) {
-            if (Stash.isLoot(getSlot(index).getItem())) return true;
+    private void handlePickup(ServerPlayer player, Stash.Entry entry, boolean one) {
+        ItemStack carried = getCarried();
+        if (carried.isEmpty()) {
+            if (entry == null) return;
+            int amount = (int) Math.min(entry.count(), entry.item().getMaxStackSize());
+            if (one) amount = Math.max(1, (amount + 1) / 2);
+            setCarried(Stash.get(player).take(entry, amount, player));
+            return;
         }
-        return false;
+        if (!Stash.isLoot(carried) || (entry != null && !ItemStack.isSameItemSameComponents(carried, entry.item()))) return;
+        int amount = one ? 1 : carried.getCount();
+        ItemStack deposit = carried.copyWithCount(amount);
+        int moved = Stash.get(player).deposit(player, deposit);
+        if (moved > 0) carried.shrink(moved);
     }
 
     @Override

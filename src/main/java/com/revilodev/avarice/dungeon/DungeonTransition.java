@@ -56,7 +56,7 @@ public final class DungeonTransition {
         ServerLevel level = server.getLevel(AvariceDimensions.DUNGEON);
         if (level == null) return false;
         DungeonArea area = allocator.area(run.allocationSlot());
-        floors.ensureFloor(level, area, run.currentFloor());
+        if (!floors.ready(level, area, run.currentFloor(), run.runId())) return false;
         return AvariceTeleporter.teleport(player, level, floorLocation(area, run.currentFloor()));
     }
 
@@ -67,9 +67,38 @@ public final class DungeonTransition {
         DungeonArea area = allocator.area(transitioning.allocationSlot());
         List<ServerPlayer> participants = onlineParticipants(transitioning);
         if (participants.isEmpty()) return recover(transitioning, "message.avarice.run.no_online_participants");
+        if (floors.ready(targetLevel, area, transitioning.transitionTargetFloor(), transitioning.runId())) {
+            return enterPrepared(transitioning, targetLevel, area, participants);
+        }
+        try {
+            floors.prepare(targetLevel, area, transitioning.transitionTargetFloor(), transitioning.runId(), () -> {
+                var current = data.get(transitioning.runId()).orElse(null);
+                if (current == null || current.status() != DungeonRunStatus.TRANSITIONING) return;
+                var online = onlineParticipants(current);
+                if (online.isEmpty()) return;
+                var result = enterPrepared(current, targetLevel, area, online);
+                for (var participant : online) participant.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        result.messageKey(), result.run().currentFloor()));
+            }, failure -> {
+                var current = data.get(transitioning.runId()).orElse(null);
+                if (current != null && current.status() == DungeonRunStatus.TRANSITIONING) {
+                    var result = recover(current, "message.avarice.run.teleport_failed");
+                    for (var player : onlineParticipants(current)) player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Dungeon preparation failed: " + failure));
+                    if (result.run().currentFloor() == 0) data.put(result.run().terminate(DungeonRunStatus.FAILED, tick()));
+                }
+                Avarice.LOGGER.error("Dungeon preparation failed for {}: {}", transitioning.runId(), failure);
+            });
+            return DungeonOperationResult.success("message.avarice.run.transitioning", transitioning);
+        } catch (RuntimeException e) {
+            Avarice.LOGGER.error("Dungeon preparation failed for {}", transitioning.runId(), e);
+            for (var participant : participants) participant.sendSystemMessage(net.minecraft.network.chat.Component.literal("Dungeon preparation failed: " + e.getMessage()));
+            return recover(transitioning, "message.avarice.run.teleport_failed");
+        }
+    }
+
+    private DungeonOperationResult enterPrepared(DungeonRun transitioning, ServerLevel targetLevel, DungeonArea area, List<ServerPlayer> participants) {
         List<ServerPlayer> moved = new ArrayList<>();
         try {
-            floors.ensureFloor(targetLevel, area, transitioning.transitionTargetFloor());
             DungeonLocation destination = floorLocation(area, transitioning.transitionTargetFloor());
             for (ServerPlayer participant : participants) {
                 if (!AvariceTeleporter.teleport(participant, targetLevel, destination)) {
@@ -108,7 +137,7 @@ public final class DungeonTransition {
         DungeonLocation location = run.currentFloor() > 0 ? floorLocation(area, run.currentFloor()) : run.startLocation();
         ServerLevel level = server.getLevel(location.dimension());
         if (level == null) return;
-        if (run.currentFloor() > 0) floors.ensureFloor(level, area, run.currentFloor());
+        if (run.currentFloor() > 0 && !floors.ready(level, area, run.currentFloor(), run.runId())) return;
         for (ServerPlayer player : moved) AvariceTeleporter.teleport(player, level, location);
     }
 

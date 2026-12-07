@@ -17,7 +17,10 @@ public final class AvariceCreativeTabs {
                     .icon(() -> new ItemStack(AvariceItems.DUNGEON_GATEWAY.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(AvariceItems.DUNGEON_GATEWAY.get());
+                        output.accept(AvariceItems.DUNGEON_EXIT.get());
                         output.accept(AvariceItems.COIN_PILE.get());
+                        output.accept(AvariceItems.KNOWLEDGE_BOOK_BLOCK.get());
+                        output.accept(AvariceItems.LOOT_CRATE.get());
                         output.accept(AvariceItems.STASH.get());
                         output.accept(AvariceItems.ARCHIVE.get());
                         output.accept(AvariceItems.DAYLIGHT.get());

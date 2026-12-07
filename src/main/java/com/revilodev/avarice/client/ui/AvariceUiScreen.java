@@ -18,8 +18,8 @@ public final class AvariceUiScreen extends Screen {
     protected void init() {
         int panelX = width / 2 - 140;
         int panelY = height / 2 - 60;
-        addRenderableWidget(Button.builder(Component.literal("Reload UI"), button -> reloadUi()).bounds(panelX + 12, panelY + 42, 112, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Close"), button -> onClose()).bounds(panelX + 136, panelY + 42, 112, 20).build());
+        addRenderableWidget(new SliceButton(panelX + 12, panelY + 42, 112, 20, Component.literal("Reload UI"), button -> reloadUi()));
+        addRenderableWidget(new SliceButton(panelX + 136, panelY + 42, 112, 20, Component.literal("Close"), button -> onClose()));
     }
 
     public void toggleInspector() {
@@ -38,7 +38,7 @@ public final class AvariceUiScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int panelX = width / 2 - 140;
         int panelY = height / 2 - 60;
-        graphics.fill(panelX, panelY, panelX + 280, panelY + 120, 0xEE232936);
+        UiTextures.panel(graphics, panelX, panelY, 280, 120);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         graphics.text(font, title, panelX + 12, panelY + 12, 0xFFFFFFFF, false);
         graphics.text(font, status, panelX + 12, panelY + 28, 0xFFA78BFA, false);

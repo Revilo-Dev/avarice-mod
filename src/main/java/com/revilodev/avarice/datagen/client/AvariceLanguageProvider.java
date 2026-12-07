@@ -12,11 +12,12 @@ public final class AvariceLanguageProvider extends LanguageProvider {
     @Override protected void addTranslations() {
         add(AvariceItems.DEV_RELIC.get(), "Developer Relic");
         add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Dungeon Gateway");
+        add(AvariceBlocks.DUNGEON_EXIT.get(), "Dungeon Exit");
         add(AvariceBlocks.STASH.get(), "Stash");
         add(AvariceBlocks.ARCHIVE.get(), "Archive Keeper");
         add(AvariceBlocks.DAYLIGHT.get(), "Daylight Generator");
         add(AvariceBlocks.TEST_CRAFTER.get(), "Test Crafter");
-        add(AvariceBlocks.ROOM_CONTROLLER.get(), "Room Controller");
+        add(AvariceBlocks.ROOM_CONTROLLER.get(), "Dungeon Structure");
         add(AvariceBlocks.ROOM_MARKER.get(), "Room Marker");
         add("message.avarice.daylight.abyss_only", "The Daylight Generator only works in The Abyss.");
         add("message.avarice.daylight.busy", "Wait for the sky to settle or use the active generator.");
@@ -24,6 +25,8 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         AvariceItems.MATERIALS.forEach(item -> add(item.get(), title(item.getId().getPath())));
         add(AvariceItems.KNOWLEDGE_BOOK.get(), "Knowledge Point Book");
         add(AvariceBlocks.COIN_PILE.get(), "Coin Pile");
+        add(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get(), "Knowledge Book");
+        add(AvariceBlocks.LOOT_CRATE.get(), "Loot Crate");
         AvariceItems.ARMOR.forEach(item -> add(item.get(), title(item.getId().getPath())));
         add(AvariceItems.MANA_STEEL_SWORD.get(), "Mana Steel Sword");
         add(AvariceItems.ELIXRITE_SWORD.get(), "Elixrite Sword");
@@ -106,6 +109,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add("message.avarice.status.persistence", "Persistence dirty: %s, retained runs: %s");
         add("message.avarice.status.run", "Run: %s, status: %s, floor: %s");
         add("message.avarice.status.transition", "Transitioning: %s, target floor: %s");
+        add("generator.avarice.structure_world", "Avarice Structure World");
     }
 
     private static String title(String id) {

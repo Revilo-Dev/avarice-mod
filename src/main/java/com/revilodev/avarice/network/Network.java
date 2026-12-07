@@ -1,6 +1,14 @@
 package com.revilodev.avarice.network;
 
 import com.revilodev.avarice.Avarice;
+import com.google.gson.Gson;
+import com.revilodev.avarice.room.RoomAuthoring;
+import com.revilodev.avarice.room.RoomLibrary;
+import com.revilodev.avarice.room.RoomMarker;
+import com.revilodev.avarice.registry.AvariceBlocks;
+import com.revilodev.avarice.world.StructureWorld;
+import com.revilodev.avarice.world.block.RoomEditData;
+import net.minecraft.server.level.ServerLevel;
 import com.revilodev.avarice.devtools.items.ItemDefs;
 import com.revilodev.avarice.devtools.Profiler;
 import com.revilodev.avarice.persistence.PlayerData;
@@ -12,7 +20,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "4";
+    public static final String PROTOCOL_VERSION = "6";
+
+    private static final Gson GSON = new Gson();
 
     private Network() { }
 
@@ -22,8 +32,7 @@ public final class Network {
                         context.enqueueWork(() -> ClientDaylight.apply(payload)))
                 .playToClient(ItemDefinitionsPayload.TYPE, ItemDefinitionsPayload.STREAM_CODEC, Network::handleItemDefinitions)
                 .playToClient(PlayerDataPayload.TYPE, PlayerDataPayload.STREAM_CODEC, Network::handlePlayerData)
-                .playToClient(RoomSelectionPayload.TYPE, RoomSelectionPayload.CODEC, (payload, context) ->
-                        context.enqueueWork(() -> ClientRoomSelection.apply(payload)))
+                .playToClient(RoomAuthoringPayload.TYPE, RoomAuthoringPayload.CODEC, (payload, context) -> context.enqueueWork(() -> openClientRoomEditor(payload)))
                 .playToServer(ItemDefinitionsRequestPayload.TYPE, ItemDefinitionsRequestPayload.STREAM_CODEC, Network::handleItemDefinitionsRequest)
                 .playToServer(StashSearch.TYPE, StashSearch.CODEC, (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player
@@ -32,7 +41,9 @@ public final class Network {
                         menu.search(player, payload.query());
                     }
                 }))
-                .playToServer(OpenAvariceInventoryPayload.TYPE, OpenAvariceInventoryPayload.STREAM_CODEC, Network::handleOpenInventory);
+                .playToServer(OpenAvariceInventoryPayload.TYPE, OpenAvariceInventoryPayload.STREAM_CODEC, Network::handleOpenInventory)
+                .playToServer(RoomAuthoringRequestPayload.TYPE, RoomAuthoringRequestPayload.CODEC, Network::handleRoomAuthoring);
+
     }
 
     public static void sendItemDefinitions(ServerPlayer player) {
@@ -45,6 +56,35 @@ public final class Network {
 
     public static void sendPlayerData(ServerPlayer player, PlayerData data) {
         PacketDistributor.sendToPlayer(player, new PlayerDataPayload(data.playerId(), data.revision(), data.coins()));
+    }
+
+    public static void openRoomAuthoring(ServerPlayer player, RoomEditData editor, int mode) {
+        var marker = editor.marker() == null ? new RoomMarker(com.revilodev.avarice.room.RoomMarkerType.CONNECTION,
+                0, 0, 0, "north", "", "floor_one", 3, 4) : editor.marker();
+        var connections = mode == 0 ? java.util.List.<String>of() : connectionIds((ServerLevel) player.level(), editor);
+        PacketDistributor.sendToPlayer(player, new RoomAuthoringPayload(editor.getBlockPos(), mode,
+                GSON.toJson(mode == 0 ? editor.controller() : marker), java.util.Optional.ofNullable(editor.first()),
+                java.util.Optional.ofNullable(editor.second()), editor.editing(), connections));
+    }
+
+    private static java.util.List<String> connectionIds(ServerLevel level, RoomEditData editor) {
+        var ids = new java.util.TreeSet<String>();
+        ids.add("floor_one");
+        try {
+            for (var room : RoomLibrary.rooms(level.getServer())) {
+                for (var marker : room.definition().markers()) {
+                    if (marker.type() == com.revilodev.avarice.room.RoomMarkerType.CONNECTION) ids.add(marker.connectionId());
+                }
+            }
+        } catch (RuntimeException | java.io.IOException e) {
+            Avarice.LOGGER.warn("Could not read the structure library for connection IDs: {}", e.getMessage());
+        }
+        for (var nearby : RoomEditData.nearby(level, editor.getBlockPos(), RoomAuthoring.AXE_RANGE)) {
+            if (nearby.marker() != null && nearby.marker().type() == com.revilodev.avarice.room.RoomMarkerType.CONNECTION) {
+                ids.add(nearby.marker().connectionId());
+            }
+        }
+        return ids.stream().filter(id -> !id.isBlank() && id.length() <= 64).limit(128).toList();
     }
 
     private static void handleItemDefinitions(ItemDefinitionsPayload payload, net.neoforged.neoforge.network.handling.IPayloadContext context) {
@@ -85,5 +125,82 @@ public final class Network {
                 player.openMenu(new net.minecraft.world.SimpleMenuProvider((containerId, inventory, ignored) -> new AvariceInventoryMenu(containerId, inventory), Component.literal("Avarice Inventory")));
             }
         });
+    }
+
+    private static void handleRoomAuthoring(RoomAuthoringRequestPayload payload, net.neoforged.neoforge.network.handling.IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player) || !RoomAuthoring.enabled(player)
+                    || !player.blockPosition().closerThan(payload.pos(), 8.0D)) return;
+            var level = (ServerLevel) player.level();
+            if (!level.hasChunkAt(payload.pos()) || !(level.getBlockEntity(payload.pos()) instanceof RoomEditData editor)) return;
+            var state = editor.getBlockState();
+            try {
+                if (payload.mode() == 1 && state.is(AvariceBlocks.ROOM_MARKER.get()) && payload.action().equals("apply")) {
+                    var marker = GSON.fromJson(payload.form(), RoomMarker.class);
+                    if (marker == null) throw new IllegalArgumentException("Marker settings are required.");
+                    if (marker.type() == com.revilodev.avarice.room.RoomMarkerType.CONNECTION
+                            && (marker.connectionId().isBlank() || marker.connectionId().length() > 64)) {
+                        throw new IllegalArgumentException("Enter a connection ID with 1 to 64 characters.");
+                    }
+                    editor.setMarker(marker);
+                    RoomAuthoring.message(player, "Marker updated at " + payload.pos().toShortString());
+                } else if (payload.mode() == 0 && state.is(AvariceBlocks.ROOM_CONTROLLER.get())) {
+                    if (payload.action().equals("refresh")) {
+                        if (StructureWorld.isGallery(level)) StructureWorld.refresh(level, player, false);
+                        else {
+                            RoomLibrary.refresh(level.getServer());
+                            RoomAuthoring.message(player, "Structure library refreshed");
+                        }
+                        return;
+                    }
+                    if (payload.action().equals("rebuild")) {
+                        StructureWorld.refresh(level, player, true);
+                        return;
+                    }
+                    if (payload.action().equals("edit_off")) {
+                        RoomAuthoring.editMode(player, editor, false);
+                        return;
+                    }
+                    var settings = GSON.fromJson(payload.form(), RoomEditData.Controller.class);
+                    com.revilodev.avarice.room.RoomDefinition.id(settings.theme(), settings.name(), settings.variant());
+                    var bounds = editor.selection();
+                    if (!editor.editing()) {
+                        boolean first = payload.first().isPresent();
+                        boolean second = payload.second().isPresent();
+                        if (first != second) throw new IllegalArgumentException("Enter both corners or leave both blank.");
+                        if (first) bounds = new com.revilodev.avarice.room.Selection(payload.first().get(), payload.second().get());
+                    }
+                    if (bounds != null) RoomAuthoring.checkBounds(level, bounds);
+                    switch (payload.action()) {
+                        case "edit_on" -> {
+                            if (!editor.editing()) {
+                                if (bounds != null || editor.first() == null && editor.second() == null) editor.setController(settings, bounds);
+                                RoomAuthoring.editMode(player, editor, true);
+                            }
+                        }
+                        case "corners" -> RoomAuthoring.applyCorners(player, editor, settings,
+                                payload.first().isPresent() && payload.second().isPresent() ? bounds : null);
+                        case "load" -> RoomAuthoring.load(player, editor, settings, bounds);
+                        case "save", "save_as", "validate" -> {
+                            if (bounds == null) throw new IllegalArgumentException("Set both structure corners first.");
+                            RoomAuthoring.save(player, editor, settings, bounds, payload.action().equals("validate"), payload.action().equals("save_as"));
+                        }
+                        default -> throw new IllegalArgumentException("Unknown structure action.");
+                    }
+                }
+            } catch (RuntimeException | java.io.IOException exception) {
+                RoomAuthoring.message(player, "Structure operation failed: " + exception.getMessage());
+            }
+        });
+    }
+
+    private static void openClientRoomEditor(RoomAuthoringPayload payload) {
+        try {
+            Class.forName("com.revilodev.avarice.client.ui.ClientRoomAuthoring")
+                    .getMethod("open", RoomAuthoringPayload.class)
+                    .invoke(null, payload);
+        } catch (ReflectiveOperationException exception) {
+            Avarice.LOGGER.warn("Could not open room authoring screen", exception);
+        }
     }
 }

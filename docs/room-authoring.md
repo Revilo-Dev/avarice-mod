@@ -1,28 +1,45 @@
-# room authoring
+# Dungeon structure authoring
 
-Room authoring is a development-only proof of the data-driven room pipeline. It is available when `avarice.devtools` is enabled and the player has the game-master permission.
+Enable Avarice development tools with `-Davarice.devtools=true` and use the local world owner or a game master account. Turn on commands in the world settings to use the developer commands. The standard development client already sets the property.
 
-## workflow
+1. Create a world with the **Avarice Structure World** world type. It opens as creative with a grass surface, outlined plots, and floating names over the structure blocks. Start a fresh gallery world if an older preset already generated empty chunks.
+2. Open or place a **Dungeon Structure** block. With edit mode off, enter the two absolute corner coordinates as `x y z` and select **Apply Corners**. Select **Enable Axe Edit Mode** to set the first corner with left click and the second with right click. The closest controller in edit mode to the clicked block receives the change. The outline follows its current bounds. Reopen the controller and disable edit mode to use the coordinate fields again.
+3. Place **Room Marker** blocks and right click them with an empty hand to edit their type and settings. For door markers, choose a connection ID from the dropdown or choose **New connection ID** to enter one. Use the same ID on doors that can connect. An unconfigured marker prevents saving. Controllers should sit outside the geometry you want to export.
+4. Click **Validate**, then **Save** to update the current ID. Use **Save As** with a new ID to create a separate variant. **Load** places a library structure into an empty area at the selection minimum or, without a selection, two blocks east of the controller.
+5. **Refresh Library** rescans the files and adds missing plots. **Rebuild Gallery** puts updated or interrupted revisions on fresh plots. Both retain older plots and their edits. Removed files leave their old plots in the world.
+6. Use the normal Abyss gateway in a gameplay world to generate a dungeon. Each floor uses the rules in `data/avarice/dungeon_rules/default.json`. Editing the rules requires a datapack reload. The catalogue refreshes with the authoring refresh action or on server restart.
 
-1. Use a wooden axe: left-click the first corner and right-click the opposite corner.
-2. Place and right-click a room controller, then optionally configure it with `/avarice dev room controller set <id> <type>`.
-3. Place and right-click marker blocks. Configure the selected marker with `/avarice dev room marker set <type> <data-id> [connection-id]`.
-4. Save with `/avarice dev room save <id> <type>`.
-5. Load with `/avarice dev room load <id>`.
-6. Generate the fixture floor with `/avarice dev room generate [seed]`.
+## Preview changes in the dungeon
 
-The valid room types are `hallway`, `corridor`, `room`, `special_room`, `boss_room`, `spawn_room`, and `treasure_room`. Marker types are `connection`, `point_of_interest`, `chest_spawn`, `mob_spawn`, and `substructure_spawn`.
+After the controller reports **Saved**, use these commands from the gallery or the Abyss.
 
-## storage
+- `/avarice debug dungeon enter` reloads the structure library, builds a preview, and takes you into it.
+- `/avarice debug dungeon reset` reloads the library and rebuilds the preview with the same seed. While you are inside, it moves you to the gallery or Abyss during the rebuild and brings you back when the floor is ready.
+- `/avarice debug dungeon exit` returns you to the source world. The dungeon exit block does the same during a preview.
+- `/avarice dev room generate <seed>` enters a preview with a chosen seed.
 
-Saved rooms live under the world save at `config/avarice-dev/rooms`. The editable `<id>.json` file contains versioned metadata, dimensions, local origin, palette, markers, rotations, tags, selection weight, and the name of the compressed `<id>.payload.gz` block payload. The payload is binary and GZIP-compressed so large rooms do not become a single JSON document.
+The preview uses saved definitions. Save in-world edits with the controller before testing them. An invalid library edit reports an error before the preview is cleared.
 
-Saves validate before replacing the previous files and use temporary files with atomic moves where the filesystem supports them. IDs are restricted to safe single-path names.
+## Structure library
 
-Air is captured as palette data and is skipped during placement. Fluids are captured as their block states. Block entity data is serialized into the payload, but block entity restoration is not implemented in this proof. Entities and scheduled ticks are not captured. Marker blocks and controller blocks are replaced with air; marker metadata is stored separately in room metadata. Missing marker references fail generation rather than silently spawning nothing.
+The game or dedicated server directory contains `avarice/structures/<type>/<theme>-<name>-<variant>.room.gz`. Types are `common`, `treasure`, `entry`, `hallway`, `corridor`, `special`, `boss`, `spawn`, and `exit`. The type and complete filename stem form the structure key. Fields use lowercase letters, numbers, underscores and hyphens. Captured files are a single compressed revision with a versioned JSON metadata header and sparse block records. Each save atomically replaces one file.
 
-Captures reject unloaded chunks and expose cancellation and progress callbacks. The command currently performs the capture synchronously; large authoring jobs should be run only on bounded development selections until an asynchronous job runner is added.
+Bundled or datapack JSON files live under `data/avarice/structures/<type>/`. Local JSON file copies can also live in the writable library. Captured files override local JSON, and both override the datapack definition with the same key. Use `/avarice dev room export <type> <theme-name-variant>` for a portable JSON copy under `avarice/exports/data/avarice/structures`. Exports require a new output file. Use `/avarice dev room migrate` to import legacy files from the open world's `config/avarice-dev/rooms` folder. The command keeps the originals and prefixes the imported IDs with `legacy-`. Resolve diagnostics if a legacy marker or block reference is invalid.
 
-## fixture floor
+## Runtime markers
 
-The classpath fixtures contain one two-block-high concrete plane for every room category. Hallway and corridor remain separate data categories. The spawn room has a zombie marker and the treasure room has a coin-pile point-of-interest marker. The assembler lays the seven rooms in order, aligns their `floor_one` connection markers, rejects overlapping bounds, and processes the marker definitions server-side.
+| Marker | Configuration |
+| --- | --- |
+| Connection | Outward horizontal facing on the boundary, compatibility ID, odd opening width, and height. The optional reference is a block state used to close unused openings. |
+| POI | A registered block state. An exit structure uses an `avarice:dungeon_exit` POI. |
+| Chest | Loot table ID and chest facing. |
+| Mob | Entity type ID and facing. |
+| Substructure | Another structure key such as `common/archive-column-01`. The child aligns its local origin with the marker. Its facing determines its rotation relative to the parent. |
+
+The entry structure's local origin is the player's feet position. Give it two open blocks above a solid floor. Editor placements restore markers without running their effects. Runtime placements use marker metadata and exclude controller and marker blocks.
+
+## Practical bounds
+
+Capture is sparse and walks the selected volume over server ticks. The default capture limit is 32 million scanned positions and four million stored blocks. The scan budget can be changed with `-Davarice.captureVolume=<positions>`. Saved structures are still constrained by Minecraft's world border and build height. Very large structures can fit the gallery while exceeding the existing dungeon floor allocation.
+
+Block states and block entity data are captured. Block states use Minecraft's rotation rules. Arbitrary mod-specific coordinates and directions stored inside block entity data, free entities, and scheduled ticks are outside the format. Air is implicit in captured structures. Place editor copies in empty space. Avoid editing a selection during capture. Cancel a capture or load with `/avarice dev room cancel`. A cancelled capture leaves the last file intact. Cancelling a load can leave placed blocks in its target area.

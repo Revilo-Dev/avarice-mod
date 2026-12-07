@@ -16,6 +16,7 @@ public record RoomMarker(
         if (dataId == null) dataId = "";
         if (connectionId == null) connectionId = "";
         if (facing == null) facing = "north";
+        if (!java.util.Set.of("north", "south", "east", "west").contains(facing)) throw new IllegalArgumentException("Invalid marker facing");
         if (openingWidth < 1 || openingHeight < 1) throw new IllegalArgumentException("marker opening must be positive");
     }
 }

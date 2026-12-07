@@ -12,5 +12,9 @@ public final class AvariceBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DaylightEmitter>> DAYLIGHT =
             TYPES.register("daylight_generator", () -> new BlockEntityType<>(DaylightEmitter::new, AvariceBlocks.DAYLIGHT.get()));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.revilodev.avarice.world.block.RoomEditData>> ROOM_EDIT =
+            TYPES.register("room_edit", () -> new BlockEntityType<>(com.revilodev.avarice.world.block.RoomEditData::new,
+                    AvariceBlocks.ROOM_CONTROLLER.get(), AvariceBlocks.ROOM_MARKER.get()));
+
     private AvariceBlockEntities() { }
 }

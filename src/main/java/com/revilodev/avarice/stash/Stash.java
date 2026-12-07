@@ -129,6 +129,22 @@ public final class Stash extends SavedData {
         setDirty();
     }
 
+    public ItemStack take(Entry entry, int amount, ServerPlayer player) {
+        var contents = players.get(player.getUUID());
+        if (contents == null) return ItemStack.EMPTY;
+        int index = contents.indexOf(entry);
+        if (index < 0) return ItemStack.EMPTY;
+        Entry current = contents.get(index);
+        int taken = (int) Math.min(Math.min((long) amount, current.count()), current.item().getMaxStackSize());
+        ItemStack result = current.item().copyWithCount(taken);
+        long remaining = current.count() - taken;
+        if (remaining == 0) contents.remove(index);
+        else contents.set(index, new Entry(current.item(), remaining));
+        if (contents.isEmpty()) players.remove(player.getUUID());
+        setDirty();
+        return result;
+    }
+
     public record Entry(ItemStack item, long count) {
         private static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ItemStack.CODEC.fieldOf("item").forGetter(Entry::item),

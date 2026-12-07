@@ -16,7 +16,10 @@ public record RoomDefinition(
         List<RoomMarker> markers,
         List<RoomRotation> allowedRotations,
         List<String> tags,
-        int selectionWeight
+        int selectionWeight,
+        String theme,
+        String name,
+        String variant
 ) {
     public static final int FORMAT_VERSION = 1;
 
@@ -27,7 +30,41 @@ public record RoomDefinition(
         if (width < 1 || height < 1 || depth < 1) throw new IllegalArgumentException("room dimensions must be positive");
         if (palette == null || palette.isEmpty()) throw new IllegalArgumentException("room palette is required");
         if (markers == null || allowedRotations == null || tags == null) throw new IllegalArgumentException("room collections are required");
+        palette = List.copyOf(palette);
+        markers = List.copyOf(markers);
+        allowedRotations = List.copyOf(allowedRotations);
+        tags = List.copyOf(tags);
+        if (allowedRotations.isEmpty()) throw new IllegalArgumentException("At least one rotation is required");
+        if (!contains(originX, originY, originZ, width, height, depth)) throw new IllegalArgumentException("Origin is outside the structure");
         if (selectionWeight < 1) throw new IllegalArgumentException("selection weight must be positive");
+    }
+
+    public RoomDefinition(int version, String id, RoomType type, int width, int height, int depth,
+                          int originX, int originY, int originZ, List<String> palette, List<RoomMarker> markers,
+                          List<RoomRotation> rotations, List<String> tags, int weight) {
+        this(version, id, type, width, height, depth, originX, originY, originZ, palette, markers, rotations, tags, weight, null, null, null);
+    }
+
+    public static String id(String theme, String name, String variant) {
+        for (String part : new String[]{theme, name, variant}) {
+            if (part == null || !part.matches("[a-z0-9][a-z0-9_-]{0,30}")) {
+                throw new IllegalArgumentException("Use lowercase letters, numbers, underscores or hyphens for theme, name and variant");
+            }
+        }
+        return theme + "-" + name + "-" + variant;
+    }
+
+    public RoomDefinition named(String theme, String name, String variant) {
+        return new RoomDefinition(formatVersion, id(theme, name, variant), type, width, height, depth,
+                originX, originY, originZ, palette, markers, allowedRotations, tags, selectionWeight, theme, name, variant);
+    }
+
+    public boolean contains(int x, int y, int z) {
+        return contains(x, y, z, width, height, depth);
+    }
+
+    private static boolean contains(int x, int y, int z, int width, int height, int depth) {
+        return x >= 0 && x < width && y >= 0 && y < height && z >= 0 && z < depth;
     }
 
     public long volume() {

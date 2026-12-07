@@ -32,6 +32,9 @@ public final class AvariceItems {
     public static final DeferredItem<com.revilodev.avarice.knowledge.KnowledgeBook> KNOWLEDGE_BOOK =
             ITEMS.registerItem("knowledge_book", com.revilodev.avarice.knowledge.KnowledgeBook::new);
     public static final DeferredItem<BlockItem> COIN_PILE = ITEMS.register("coin_pile", id -> new BlockItem(AvariceBlocks.COIN_PILE.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
+    public static final DeferredItem<BlockItem> KNOWLEDGE_BOOK_BLOCK = ITEMS.registerSimpleBlockItem(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK);
+    public static final DeferredItem<BlockItem> LOOT_CRATE = ITEMS.registerSimpleBlockItem(AvariceBlocks.LOOT_CRATE);
+    public static final DeferredItem<BlockItem> DUNGEON_EXIT = ITEMS.registerSimpleBlockItem(AvariceBlocks.DUNGEON_EXIT);
 
     public static final DeferredItem<TierItem> MANA_STEEL_SWORD = sword("mana_steel_sword", 8.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");
     public static final DeferredItem<TierItem> ELIXRITE_SWORD = sword("elixrite_sword", 9.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");

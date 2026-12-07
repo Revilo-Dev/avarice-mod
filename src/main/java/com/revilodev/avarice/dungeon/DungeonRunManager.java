@@ -61,7 +61,8 @@ public final class DungeonRunManager {
             data.put(failed);
             return DungeonOperationResult.failure(result.messageKey(), failed);
         }
-        return DungeonOperationResult.success("message.avarice.run.started", result.run());
+        return result.run().status() == DungeonRunStatus.TRANSITIONING ? result
+                : DungeonOperationResult.success("message.avarice.run.started", result.run());
     }
 
     public DungeonOperationResult advanceFloor(ServerPlayer player) {
@@ -79,6 +80,15 @@ public final class DungeonRunManager {
         if (run.status() != DungeonRunStatus.ACTIVE || run.currentFloor() != FloorBuilder.MAX_FLOOR) {
             return reject(run, "message.avarice.run.not_complete");
         }
+        return returns.returnRun(run, DungeonRunStatus.COMPLETED);
+    }
+
+    public DungeonOperationResult exitDungeon(ServerPlayer player) {
+        if (!player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
+            return DungeonOperationResult.failure("message.avarice.gateway.wrong_dimension", null);
+        }
+        DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
+        if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
         return returns.returnRun(run, DungeonRunStatus.COMPLETED);
     }
 

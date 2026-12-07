@@ -13,10 +13,10 @@ public record DungeonArea(int slot) {
     }
 
     public BlockPos floorSpawn(int floor) {
-        return floorOrigin(floor).offset(0, 1, 6);
+        return floorOrigin(floor).offset(6, 1, 6);
     }
 
     public BlockPos floorGateway(int floor) {
-        return floorOrigin(floor).offset(7, 1, 0);
+        return floorOrigin(floor).offset(6, 1, 6);
     }
 }

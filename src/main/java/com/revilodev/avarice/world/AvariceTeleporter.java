@@ -11,13 +11,13 @@ public final class AvariceTeleporter {
     private AvariceTeleporter() { }
 
     public static boolean teleport(ServerPlayer player, ServerLevel destination, DungeonLocation location) {
-        BlockPos feet = location.blockPosition();
+        BlockPos feet = findSafe(destination, location.blockPosition());
+        if (feet == null) return false;
         destination.getChunkAt(feet);
-        if (!isSafe(destination, feet)) return false;
         player.resetFallDistance();
         TeleportTransition transition = new TeleportTransition(
                 destination,
-                new Vec3(location.x(), location.y(), location.z()),
+                new Vec3(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5),
                 Vec3.ZERO,
                 location.yaw(),
                 location.pitch(),
@@ -30,5 +30,20 @@ public final class AvariceTeleporter {
         return !level.getBlockState(feet.below()).isAir()
                 && level.getBlockState(feet).isAir()
                 && level.getBlockState(feet.above()).isAir();
+    }
+
+    private static BlockPos findSafe(ServerLevel level, BlockPos target) {
+        level.getChunkAt(target);
+        if (isSafe(level, target)) return target;
+        for (int radius = 1; radius <= 8; radius++) {
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
+                    BlockPos candidate = target.offset(x, 0, z);
+                    if (isSafe(level, candidate)) return candidate;
+                }
+            }
+        }
+        return null;
     }
 }

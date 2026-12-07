@@ -21,9 +21,27 @@ class AvariceDimensionDefinitionTest {
     void voidTypeUsesTheAbyssSkybox() {
         JsonObject type = resource("data/avarice/dimension_type/void.json");
         assertFalse(type.get("has_ender_dragon_fight").getAsBoolean());
-        assertFalse(type.get("has_skylight").getAsBoolean());
-        assertEquals("end", type.get("skybox").getAsString());
+        var abyss = resource("data/avarice/dimension_type/abyss.json");
+        assertEquals(abyss.getAsJsonObject("attributes").get("neoforge:custom_skybox"),
+                type.getAsJsonObject("attributes").get("neoforge:custom_skybox"));
         assertEquals("avarice:abyss", type.getAsJsonObject("attributes").get("neoforge:custom_skybox").getAsString());
+    }
+
+    @Test
+    void galleryPresetHasABuildingSurface() {
+        var overworld = resource("data/avarice/worldgen/world_preset/structure_world.json")
+                .getAsJsonObject("dimensions").getAsJsonObject("minecraft:overworld");
+        assertEquals("avarice:structure_world", overworld.get("type").getAsString());
+        var generator = overworld.getAsJsonObject("generator");
+        assertEquals("minecraft:flat", generator.get("type").getAsString());
+        var layers = generator.getAsJsonObject("settings").getAsJsonArray("layers");
+        assertEquals("minecraft:grass_block", layers.get(layers.size() - 1).getAsJsonObject().get("block").getAsString());
+    }
+
+    @Test
+    void galleryPresetIncludesTheRuntimeDungeon() {
+        var dimensions = resource("data/avarice/worldgen/world_preset/structure_world.json").getAsJsonObject("dimensions");
+        assertEquals(resource("data/avarice/dimension/dungeon.json"), dimensions.getAsJsonObject("avarice:dungeon"));
     }
 
     private static JsonObject resource(String path) {

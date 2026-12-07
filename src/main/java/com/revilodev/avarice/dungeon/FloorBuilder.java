@@ -1,56 +1,152 @@
 package com.revilodev.avarice.dungeon;
 
-import com.revilodev.avarice.registry.AvariceBlocks;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.mojang.serialization.Codec;
+import com.revilodev.avarice.room.RoomAssembler;
+import com.revilodev.avarice.room.RoomLibrary;
+import com.revilodev.avarice.room.RoomPlacement;
+import com.revilodev.avarice.room.RoomRules;
+import com.revilodev.avarice.room.RoomTasks;
+import com.revilodev.avarice.room.Selection;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 public final class FloorBuilder {
     public static final int MIN_FLOOR = 1;
     public static final int MAX_FLOOR = 3;
-    private static final int ROOM_RADIUS = 10;
-    private static final int WALL_HEIGHT = 6;
 
-    public boolean supports(int floor) {
-        return floor >= MIN_FLOOR && floor <= MAX_FLOOR;
+    public boolean supports(int floor) { return floor >= MIN_FLOOR && floor <= MAX_FLOOR; }
+
+    public boolean ready(ServerLevel level, DungeonArea area, int floor, UUID run) {
+        var state = data(level).floors.get(key(area, floor));
+        return state != null && state.complete() && state.run().equals(run);
     }
 
-    public void ensureFloor(ServerLevel level, DungeonArea area, int floor) {
-        if (!supports(floor)) throw new IllegalArgumentException("unsupported placeholder floor " + floor);
-        BlockPos origin = area.floorOrigin(floor);
-        level.getChunkAt(origin.offset(-ROOM_RADIUS, 0, -ROOM_RADIUS));
-        level.getChunkAt(origin.offset(ROOM_RADIUS, 0, ROOM_RADIUS));
-        for (int x = -ROOM_RADIUS; x <= ROOM_RADIUS; x++) {
-            for (int z = -ROOM_RADIUS; z <= ROOM_RADIUS; z++) {
-                BlockPos floorPos = origin.offset(x, 0, z);
-                level.setBlock(floorPos, Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Block.UPDATE_ALL);
-                for (int y = 1; y <= WALL_HEIGHT; y++) {
-                    BlockPos roomPos = floorPos.above(y);
-                    boolean wall = Math.abs(x) == ROOM_RADIUS || Math.abs(z) == ROOM_RADIUS;
-                    level.setBlock(roomPos, (wall ? Blocks.DEEPSLATE_BRICKS : Blocks.AIR).defaultBlockState(), Block.UPDATE_ALL);
+    public void prepare(ServerLevel level, DungeonArea area, int floor, UUID run, Runnable complete, Consumer<String> failed) {
+        long seed = run.getMostSignificantBits() ^ run.getLeastSignificantBits() ^ (floor * 31L);
+        prepare(level, area, floor, run, run, seed, complete, failed);
+    }
+
+    public void prepare(ServerLevel level, DungeonArea area, int floor, UUID run, UUID job, long seed,
+                        Runnable complete, Consumer<String> failed) {
+        if (!supports(floor)) throw new IllegalArgumentException("Unsupported floor " + floor);
+        if (ready(level, area, floor, run)) {
+            complete.run();
+            return;
+        }
+        var server = level.getServer();
+        if (RoomTasks.busy(server, job)) return;
+        var data = data(level);
+        var key = key(area, floor);
+        var previous = data.floors.get(key);
+        try {
+            var origin = area.floorOrigin(floor);
+            var limits = new Selection(origin.offset(-120, -48, -120), origin.offset(120, 200, 120));
+            var catalogue = RoomLibrary.rooms(server);
+            var layout = RoomAssembler.plan(catalogue, RoomRules.load(server), area.floorSpawn(floor), seed, limits);
+            var rooms = RoomAssembler.expand(layout, catalogue, limits);
+            var exit = layout.rooms().getLast();
+            var exitId = Identifier.fromNamespaceAndPath("avarice", "dungeon_exit").toString();
+            if (exit.room().definition().markers().stream().noneMatch(marker ->
+                    marker.type() == com.revilodev.avarice.room.RoomMarkerType.POINT_OF_INTEREST && marker.dataId().equals(exitId))) {
+                throw new IllegalArgumentException("Exit structure requires an avarice:dungeon_exit POI");
+            }
+            var writes = rooms.stream().map(piece -> RoomAssembler.blocks(level, piece)).iterator();
+            var current = rooms.stream().map(Box::of).toList();
+            var old = previous == null ? List.<Box>of() : previous.boxes();
+            String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
+            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag);
+            var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
+            data.floors.put(key, new State(run, owned, false));
+            data.setDirty();
+            var clears = old.stream().map(Box::selection).iterator();
+            RoomTasks.enqueue(server, job, new RoomTasks.Step() {
+                private Selection clear;
+                private long index;
+                private RoomTasks.Step write;
+                private boolean removedOldMobs;
+
+                @Override public boolean advance() {
+                    if (clear == null && clears.hasNext()) {
+                        clear = clears.next();
+                        index = 0;
+                    }
+                    if (clear != null) {
+                        var pos = clear.at(index++);
+                        if (!level.getBlockState(pos).isAir()) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+                        }
+                        if (index == clear.volume()) clear = null;
+                        return false;
+                    }
+                    if (!removedOldMobs) {
+                        // clear tagged mobs after loading the previous floor chunks
+                        if (previous != null) {
+                            level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
+                                    entity -> entity.entityTags().contains(mobTag)).forEach(net.minecraft.world.entity.Entity::discard);
+                        }
+                        removedOldMobs = true;
+                    }
+                    if (write == null && writes.hasNext()) write = writes.next();
+                    if (write == null) return markers.advance();
+                    if (write.advance()) write = null;
+                    return false;
                 }
-            }
+            }, () -> {
+                var spawn = area.floorSpawn(floor);
+                if (!level.getBlockState(spawn).isAir() || !level.getBlockState(spawn.above()).isAir()
+                        || level.getBlockState(spawn.below()).isAir()) {
+                    throw new IllegalStateException("Entry origin needs two air blocks above a floor");
+                }
+                data.floors.put(key, new State(run, current, true));
+                data.setDirty();
+                complete.run();
+            }, failed);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read dungeon definitions", e);
         }
-        for (BlockPos light : new BlockPos[]{origin.offset(-8, 0, -8), origin.offset(8, 0, -8), origin.offset(-8, 0, 8), origin.offset(8, 0, 8)}) {
-            level.setBlock(light, Blocks.SEA_LANTERN.defaultBlockState(), Block.UPDATE_ALL);
-        }
-        level.setBlock(area.floorGateway(floor), AvariceBlocks.DUNGEON_GATEWAY.get().defaultBlockState(), Block.UPDATE_ALL);
-        buildFloorNumber(level, origin, floor);
     }
 
-    private void buildFloorNumber(ServerLevel level, BlockPos origin, int floor) {
-        String[] pattern = switch (floor) {
-            case 1 -> new String[]{"010", "110", "010", "010", "111"};
-            case 2 -> new String[]{"111", "001", "111", "100", "111"};
-            case 3 -> new String[]{"111", "001", "111", "001", "111"};
-            default -> throw new IllegalArgumentException("unsupported placeholder floor " + floor);
-        };
-        for (int row = 0; row < pattern.length; row++) {
-            for (int column = 0; column < pattern[row].length(); column++) {
-                BlockPos pos = origin.offset(column - 1, 5 - row, -ROOM_RADIUS + 1);
-                level.setBlock(pos, (pattern[row].charAt(column) == '1' ? Blocks.GLOWSTONE : Blocks.POLISHED_BLACKSTONE).defaultBlockState(), Block.UPDATE_ALL);
-            }
+    private static String key(DungeonArea area, int floor) { return area.slot() + "/" + floor; }
+
+    private static FloorData data(ServerLevel level) { return level.getDataStorage().computeIfAbsent(FloorData.TYPE); }
+
+    private record Box(int x, int y, int z, int endX, int endY, int endZ) {
+        static Box of(RoomPlacement piece) {
+            var pos = piece.origin();
+            var end = piece.end();
+            return new Box(pos.getX(), pos.getY(), pos.getZ(), end.getX(), end.getY(), end.getZ());
+        }
+
+        Selection selection() { return new Selection(new BlockPos(x, y, z), new BlockPos(endX, endY, endZ)); }
+    }
+
+    private record State(UUID run, List<Box> boxes, boolean complete) { }
+
+    private static final class FloorData extends SavedData {
+        private static final Gson GSON = new Gson();
+        private static final java.lang.reflect.Type MAP_TYPE = new TypeToken<Map<String, State>>() { }.getType();
+        private static final SavedDataType<FloorData> TYPE = new SavedDataType<>(
+                Identifier.fromNamespaceAndPath("avarice", "dungeon_floors"), FloorData::new,
+                Codec.STRING.xmap(FloorData::read, data -> GSON.toJson(data.floors)));
+        private final Map<String, State> floors = new TreeMap<>();
+
+        private static FloorData read(String text) {
+            var data = new FloorData();
+            data.floors.putAll(GSON.<Map<String, State>>fromJson(text, MAP_TYPE));
+            return data;
         }
     }
 }

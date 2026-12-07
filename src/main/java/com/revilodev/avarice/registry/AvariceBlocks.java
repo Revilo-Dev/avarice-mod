@@ -15,6 +15,15 @@ public final class AvariceBlocks {
             properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 12).sound(SoundType.AMETHYST).noLootTable()
     );
     public static final DeferredBlock<Block> COIN_PILE = BLOCKS.registerBlock("coin_pile", Block::new, properties -> properties.strength(0.2F).sound(SoundType.METAL).noLootTable());
+    public static final DeferredBlock<com.revilodev.avarice.world.block.KnowledgeBookBlock> KNOWLEDGE_BOOK_BLOCK = BLOCKS.registerBlock(
+            "knowledge_book_block", com.revilodev.avarice.world.block.KnowledgeBookBlock::new,
+            properties -> properties.strength(0.5F).sound(SoundType.WOOD).noLootTable());
+    public static final DeferredBlock<com.revilodev.avarice.world.block.LootCrateBlock> LOOT_CRATE = BLOCKS.registerBlock(
+            "loot_crate", com.revilodev.avarice.world.block.LootCrateBlock::new,
+            properties -> properties.strength(1.5F).sound(SoundType.WOOD).noLootTable());
+    public static final DeferredBlock<com.revilodev.avarice.world.block.DungeonExitBlock> DUNGEON_EXIT = BLOCKS.registerBlock(
+            "dungeon_exit", com.revilodev.avarice.world.block.DungeonExitBlock::new,
+            properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 12).sound(SoundType.AMETHYST).noLootTable());
 
     public static final DeferredBlock<com.revilodev.avarice.world.block.StashBlock> STASH = BLOCKS.registerBlock(
             "stash", com.revilodev.avarice.world.block.StashBlock::new,
