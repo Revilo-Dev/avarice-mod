@@ -33,9 +33,8 @@ public final class DaylightBeam implements BlockEntityRenderer<DaylightEmitter, 
                 || !block.getBlockPos().equals(daylight.source())) return;
         float phase = daylight.phase(level.getGameTime(), partial);
         float charge = smooth(0.035F, 0.17F, phase);
-        float flare = 1 - smooth(0.59F, 0.99F, phase);
-        state.strength = charge * flare;
-        state.height = Math.max(1, (int) (256 * smooth(0.08F, 0.31F, phase)));
+        state.strength = charge;
+        state.height = Math.max(1, (int) (384 * smooth(0.08F, 0.31F, phase)));
         state.time = Math.floorMod(level.getGameTime(), 40) + partial;
     }
 
@@ -50,6 +49,8 @@ public final class DaylightBeam implements BlockEntityRenderer<DaylightEmitter, 
                 1.5F, state.time, 0, state.height, 0xfffff2bc, 0.13F * radius, 0.25F * radius);
         BeaconRenderer.submitBeaconBeam(pose, nodes, BeaconRenderer.BEAM_LOCATION,
                 0.72F, -state.time, 0, state.height, 0xfff5ad46, 0.035F * radius, 0.43F * radius);
+        BeaconRenderer.submitBeaconBeam(pose, nodes, BeaconRenderer.BEAM_LOCATION,
+                2.4F, state.time * 0.55F, 0, state.height, 0xffffd76a, 0.018F * radius, 0.12F * radius);
         pose.popPose();
     }
 

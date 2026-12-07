@@ -47,7 +47,6 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
         var daylight = ClientDaylight.current();
         float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float phase = daylight.phase(client.level.getGameTime(), partial);
-        if (phase >= 1) return;
         var target = client.gameRenderer.mainRenderTarget();
         var camera = levelRenderState.cameraRenderState;
         var projection = camera.projectionMatrix;

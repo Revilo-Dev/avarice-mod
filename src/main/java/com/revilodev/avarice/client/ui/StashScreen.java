@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
@@ -19,9 +20,8 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     private static final Identifier BACKGROUND = texture("stash");
     private static final Identifier INPUT = texture("stash-input");
     private static final Identifier INPUT_HOVER = texture("stash-input-hover");
-    private static final Identifier INPUT_DISABLED = texture("stash-input-disabled");
     private static final int INPUT_X = 72;
-    private static final int INPUT_Y = 128;
+    private static final int INPUT_Y = 127;
     private static final int INPUT_WIDTH = 31;
     private static final int INPUT_HEIGHT = 12;
     private int lastDeposit;
@@ -59,17 +59,8 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0 && isHovering(INPUT_X, INPUT_Y, INPUT_WIDTH, INPUT_HEIGHT, event.x(), event.y())) {
-            if (menu.canDeposit()) sendButton(StashMenu.DEPOSIT);
+            sendButton(StashMenu.DEPOSIT);
             return true;
-        }
-        if (event.button() == 0 && menu.getCarried().isEmpty()) {
-            for (int index = 0; index < StashMenu.SIZE; index++) {
-                var slot = menu.getSlot(index);
-                if (slot.hasItem() && isHovering(slot.x, slot.y, 16, 16, event.x(), event.y())) {
-                    sendButton(index);
-                    return true;
-                }
-            }
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -117,11 +108,35 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) { }
 
     @Override
+    protected void renderSlotContents(GuiGraphicsExtractor graphics, ItemStack stack, Slot slot, String itemCount) {
+        if (slot.index >= StashMenu.SIZE) {
+            super.renderSlotContents(graphics, stack, slot, itemCount);
+            return;
+        }
+        graphics.item(stack, slot.x, slot.y, slot.x + slot.y * imageWidth);
+        graphics.itemDecorations(font, stack, slot.x, slot.y, formatCount(menu.count(slot.index)));
+    }
+
+    private static String formatCount(long count) {
+        if (count < 1_000) return Long.toString(count);
+        if (count < 1_000_000) return formatUnit(count, 1_000, "k");
+        if (count < 1_000_000_000) return formatUnit(count, 1_000_000, "m");
+        return formatUnit(count, 1_000_000_000, "b");
+    }
+
+    private static String formatUnit(long count, long unit, String suffix) {
+        long tenths = Math.round(count * 10.0 / unit);
+        return tenths % 10 == 0
+                ? tenths / 10 + suffix
+                : tenths / 10 + "." + tenths % 10 + suffix;
+    }
+
+    @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
         boolean hovered = isHovering(INPUT_X, INPUT_Y, INPUT_WIDTH, INPUT_HEIGHT, mouseX, mouseY);
-        Identifier input = !menu.canDeposit() ? INPUT_DISABLED : hovered ? INPUT_HOVER : INPUT;
+        Identifier input = hovered ? INPUT_HOVER : INPUT;
         graphics.blit(RenderPipelines.GUI_TEXTURED, input, leftPos + INPUT_X, topPos + INPUT_Y,
                 0, 0, INPUT_WIDTH, INPUT_HEIGHT, INPUT_WIDTH, INPUT_HEIGHT);
     }

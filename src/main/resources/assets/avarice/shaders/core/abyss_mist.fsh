@@ -29,7 +29,7 @@ void main() {
     vec3 wind = vec3(0.048, 0.003, -0.018) * mistTime;
     vec3 shear = vec3(-0.020, 0.012, 0.027) * mistTime;
     float horizon = exp(-4.2 * abs(ray.y + 0.035));
-    vec3 color = mix(vec3(0.007, 0.009, 0.014), vec3(0.045, 0.056, 0.073), horizon);
+    vec3 color = mix(vec3(0.018, 0.020, 0.026), vec3(0.055, 0.065, 0.082), horizon);
     vec3 mist = vec3(0.0);
     float transmittance = 1.0;
 
@@ -59,7 +59,6 @@ void main() {
         float ignited = smoothstep(0.10, 0.25, phase);
         float rim = exp(-abs(edge) * 15.0) * ignited * (1.0 - smoothstep(0.76, 0.98, phase));
         float core = exp(-angularDistance * angularDistance * 46.0) * ignited;
-        veil = mix(1.0, smoothstep(-0.10, 0.19, edge), ignited);
         color += vec3(0.95, 0.52, 0.17) * rim * 0.40;
         color += vec3(0.73, 0.52, 0.27) * core * (1.0 - smoothstep(0.27, 0.54, phase));
     }

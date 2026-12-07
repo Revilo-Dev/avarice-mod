@@ -22,6 +22,8 @@ public final class Network {
                         context.enqueueWork(() -> ClientDaylight.apply(payload)))
                 .playToClient(ItemDefinitionsPayload.TYPE, ItemDefinitionsPayload.STREAM_CODEC, Network::handleItemDefinitions)
                 .playToClient(PlayerDataPayload.TYPE, PlayerDataPayload.STREAM_CODEC, Network::handlePlayerData)
+                .playToClient(RoomSelectionPayload.TYPE, RoomSelectionPayload.CODEC, (payload, context) ->
+                        context.enqueueWork(() -> ClientRoomSelection.apply(payload)))
                 .playToServer(ItemDefinitionsRequestPayload.TYPE, ItemDefinitionsRequestPayload.STREAM_CODEC, Network::handleItemDefinitionsRequest)
                 .playToServer(StashSearch.TYPE, StashSearch.CODEC, (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player

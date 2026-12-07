@@ -2,18 +2,18 @@ package com.revilodev.avarice.item;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.BundleTooltip;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.ItemStackTemplate;
 
 public final class Pouch extends Item {
     public Pouch(Properties properties) {
@@ -89,14 +89,9 @@ public final class Pouch extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        var contents = contents(stack);
-        if (!contents.isEmpty()) {
-            ItemStack first = contents.getFirst();
-            tooltip.accept(Component.literal(count(contents) + " / " + 4 * first.getMaxStackSize() + " ").append(first.getHoverName()));
-        }
-        tooltip.accept(Component.literal("Right-click in an inventory to pack or unpack."));
+    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+        var bundle = contents(stack).stream().map(ItemStackTemplate::fromNonEmptyStack).toList();
+        return Optional.of(new BundleTooltip(new net.minecraft.world.item.component.BundleContents(bundle)));
     }
 
     @Override

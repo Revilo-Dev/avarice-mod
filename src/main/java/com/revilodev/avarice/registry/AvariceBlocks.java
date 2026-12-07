@@ -28,5 +28,17 @@ public final class AvariceBlocks {
             "daylight_generator", com.revilodev.avarice.world.block.DaylightGenerator::new,
             properties -> properties.strength(3.5F).sound(SoundType.METAL).lightLevel(state -> 8));
 
+    public static final DeferredBlock<com.revilodev.avarice.world.block.TestCrafterBlock> TEST_CRAFTER = BLOCKS.registerBlock(
+            "test_crafter", com.revilodev.avarice.world.block.TestCrafterBlock::new,
+            properties -> properties.strength(2.0F).sound(SoundType.METAL));
+
+    public static final DeferredBlock<com.revilodev.avarice.world.block.RoomControllerBlock> ROOM_CONTROLLER = BLOCKS.registerBlock(
+            "room_controller", com.revilodev.avarice.world.block.RoomControllerBlock::new,
+            properties -> properties.strength(2.0F).sound(SoundType.METAL));
+
+    public static final DeferredBlock<com.revilodev.avarice.world.block.RoomMarkerBlock> ROOM_MARKER = BLOCKS.registerBlock(
+            "room_marker", com.revilodev.avarice.world.block.RoomMarkerBlock::new,
+            properties -> properties.strength(0.5F).sound(SoundType.WOOD));
+
     private AvariceBlocks() { }
 }

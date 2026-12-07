@@ -21,6 +21,9 @@ public final class AvariceCreativeTabs {
                         output.accept(AvariceItems.STASH.get());
                         output.accept(AvariceItems.ARCHIVE.get());
                         output.accept(AvariceItems.DAYLIGHT.get());
+                        output.accept(AvariceItems.TEST_CRAFTER.get());
+                        output.accept(AvariceItems.ROOM_CONTROLLER.get());
+                        output.accept(AvariceItems.ROOM_MARKER.get());
                         output.accept(AvariceItems.POUCH.get());
                         output.accept(AvariceItems.KNOWLEDGE_BOOK.get());
                         AvariceItems.MATERIALS.forEach(item -> output.accept(item.get()));

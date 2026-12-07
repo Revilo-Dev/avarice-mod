@@ -44,6 +44,12 @@ public final class AvariceModelProvider extends ModelProvider {
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/chiseled_bookshelf_occupied")))));
         blockModels.createTrivialBlock(AvariceBlocks.STASH.get(), TexturedModel.CUBE.updateTexture(
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/blue_shulker_box")))));
+        blockModels.createTrivialBlock(AvariceBlocks.TEST_CRAFTER.get(), TexturedModel.CUBE.updateTexture(
+                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/crafting_table_side")))));
+        blockModels.createTrivialBlock(AvariceBlocks.ROOM_CONTROLLER.get(), TexturedModel.CUBE.updateTexture(
+                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/command_block")))));
+        blockModels.createTrivialBlock(AvariceBlocks.ROOM_MARKER.get(), TexturedModel.CUBE.updateTexture(
+                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/magenta_glazed_terracotta")))));
         blockModels.createTrivialBlock(
                 AvariceBlocks.DUNGEON_GATEWAY.get(),
                 TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, GATEWAY_TEXTURE))
@@ -52,12 +58,12 @@ public final class AvariceModelProvider extends ModelProvider {
 
     @Override
     protected Stream<? extends Holder<Block>> getKnownBlocks() {
-        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT);
+        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER);
     }
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
         return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH,
-                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.DAYLIGHT));
+                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER));
     }
 }

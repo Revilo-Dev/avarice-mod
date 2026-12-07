@@ -19,8 +19,8 @@ public final class StashMenu extends AbstractContainerMenu {
     public static final int ROWS = 6;
     public static final int COLUMNS = 9;
     public static final int SIZE = ROWS * COLUMNS;
-    public static final int X = 9;
-    public static final int Y = 21;
+    public static final int X = 8;
+    public static final int Y = 20;
     public static final int PREVIOUS = SIZE;
     public static final int NEXT = SIZE + 1;
 
@@ -44,8 +44,6 @@ public final class StashMenu extends AbstractContainerMenu {
         for (int row = 0; row < SIZE; row++) {
             addSlot(new Slot(preview, row, X + row % COLUMNS * 18, Y + row / COLUMNS * 18) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
-                @Override public boolean mayPickup(Player player) { return false; }
-                @Override public boolean allowModification(Player player) { return false; }
             });
             for (int part = 0; part < 4; part++) counts[row][part] = addDataSlot(DataSlot.standalone());
         }
@@ -107,7 +105,17 @@ public final class StashMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slot, int button, net.minecraft.world.inventory.ContainerInput type, Player player) {
-        if (slot >= 0 && slot < SIZE) return;
+        if (slot >= 0 && slot < SIZE) {
+            if (player instanceof ServerPlayer serverPlayer && !getCarried().isEmpty()) {
+                int deposited = Stash.get(serverPlayer).deposit(serverPlayer, getCarried());
+                if (deposited > 0) getCarried().shrink(deposited);
+                refresh(serverPlayer);
+            } else if (player instanceof ServerPlayer serverPlayer && slot < visible.size()) {
+                Stash.get(serverPlayer).withdraw(serverPlayer, visible.get(slot));
+                refresh(serverPlayer);
+            }
+            return;
+        }
         super.clicked(slot, button, type, player);
     }
 
@@ -117,6 +125,18 @@ public final class StashMenu extends AbstractContainerMenu {
         }
         return false;
     }
-    @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int slotIndex) {
+        if (!(player instanceof ServerPlayer serverPlayer) || slotIndex < SIZE || slotIndex >= slots.size()) return ItemStack.EMPTY;
+        ItemStack source = getSlot(slotIndex).getItem();
+        if (!Stash.isLoot(source)) return ItemStack.EMPTY;
+        ItemStack moved = source.copy();
+        int deposited = Stash.get(serverPlayer).deposit(serverPlayer, source);
+        if (deposited <= 0) return ItemStack.EMPTY;
+        source.shrink(deposited);
+        refresh(serverPlayer);
+        return moved;
+    }
     @Override public boolean stillValid(Player player) { return stillValid(access, player, AvariceBlocks.STASH.get()); }
 }

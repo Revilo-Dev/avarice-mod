@@ -8,6 +8,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.util.ARGB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,6 +45,15 @@ public final class AvariceEnvironmentRenderers {
     @SubscribeEvent
     public static void afterSky(RenderLevelStageEvent.AfterSky event) {
         AbyssSkyboxRenderer.shade(event.getLevelRenderState(), event.getModelViewMatrix());
+        var first = com.revilodev.avarice.network.ClientRoomSelection.first();
+        var second = com.revilodev.avarice.network.ClientRoomSelection.second();
+        if (first != null && second != null) {
+            var min = new net.minecraft.core.BlockPos(Math.min(first.getX(), second.getX()), Math.min(first.getY(), second.getY()), Math.min(first.getZ(), second.getZ()));
+            var max = new net.minecraft.core.BlockPos(Math.max(first.getX(), second.getX()), Math.max(first.getY(), second.getY()), Math.max(first.getZ(), second.getZ()));
+            try (var ignored = event.getLevelRenderer().collectPerFrameRenderThreadGizmos()) {
+                Gizmos.cuboid(new AABB(min.getX(), min.getY(), min.getZ(), max.getX() + 1.0, max.getY() + 1.0, max.getZ() + 1.0), GizmoStyle.stroke(ARGB.colorFromFloat(0.9F, 0.1F, 0.9F, 1.0F), 3.0F)).setAlwaysOnTop();
+            }
+        }
     }
 
     @SubscribeEvent

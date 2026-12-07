@@ -15,11 +15,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 public final class Stash extends SavedData {
-    private static final TagKey<Item> LOOT = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "loot"));
+    private static final TagKey<Item> STASH = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "stash"));
     private static final Codec<Map<UUID, List<Entry>>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Entry.CODEC.listOf());
     private static final SavedDataType<Stash> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Avarice.MODID, "stash"), () -> new Stash(Map.of()),
@@ -40,7 +41,7 @@ public final class Stash extends SavedData {
     }
 
     public static boolean isLoot(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(LOOT);
+        return !stack.isEmpty() && stack.is(STASH);
     }
 
     public int collect(ServerPlayer player) {
@@ -49,21 +50,53 @@ public final class Stash extends SavedData {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (!isLoot(stack)) continue;
-            var entries = players.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
-            int index = 0;
-            while (index < entries.size() && !ItemStack.isSameItemSameComponents(entries.get(index).item(), stack)) index++;
-            if (index == entries.size()) {
-                entries.add(new Entry(stack.copyWithCount(1), stack.getCount()));
-            } else {
-                Entry old = entries.get(index);
-                if (Long.MAX_VALUE - old.count() < stack.getCount()) continue;
-                entries.set(index, new Entry(old.item(), old.count() + stack.getCount()));
-            }
-            collected += stack.getCount();
-            inventory.setItem(slot, ItemStack.EMPTY);
-            setDirty();
+            int amount = deposit(player, stack);
+            collected += amount;
+            if (amount < stack.getCount()) stack.shrink(amount);
+            else inventory.setItem(slot, ItemStack.EMPTY);
         }
         return collected;
+    }
+
+    public int deposit(ServerPlayer player, ItemStack stack) {
+        if (!isLoot(stack)) return 0;
+        var entries = players.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
+        int index = 0;
+        while (index < entries.size() && !ItemStack.isSameItemSameComponents(entries.get(index).item(), stack)) index++;
+        if (index == entries.size()) {
+            entries.add(new Entry(stack.copyWithCount(1), stack.getCount()));
+        } else {
+            Entry old = entries.get(index);
+            if (Long.MAX_VALUE - old.count() < stack.getCount()) return 0;
+            entries.set(index, new Entry(old.item(), old.count() + stack.getCount()));
+        }
+        setDirty();
+        return stack.getCount();
+    }
+
+    public boolean craftTestRecipe(ServerPlayer player) {
+        var contents = players.get(player.getUUID());
+        if (contents == null || count(contents, Items.IRON_INGOT) < 1 || count(contents, Items.EMERALD) < 1) return false;
+        remove(contents, Items.IRON_INGOT, 1);
+        remove(contents, Items.EMERALD, 1);
+        if (contents.isEmpty()) players.remove(player.getUUID());
+        setDirty();
+        return true;
+    }
+
+    private static long count(List<Entry> contents, Item item) {
+        return contents.stream().filter(entry -> entry.item().is(item)).mapToLong(Entry::count).sum();
+    }
+
+    private static void remove(List<Entry> contents, Item item, long amount) {
+        for (int index = contents.size() - 1; index >= 0 && amount > 0; index--) {
+            Entry entry = contents.get(index);
+            if (!entry.item().is(item)) continue;
+            long removed = Math.min(amount, entry.count());
+            amount -= removed;
+            if (removed == entry.count()) contents.remove(index);
+            else contents.set(index, new Entry(entry.item(), entry.count() - removed));
+        }
     }
 
     public void withdraw(ServerPlayer player, Entry entry) {

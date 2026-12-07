@@ -10,13 +10,24 @@ import com.revilodev.avarice.dungeon.DungeonOperationResult;
 import com.revilodev.avarice.dungeon.DungeonRunManager;
 import com.revilodev.avarice.inventory.AvariceInventoryMenu;
 import com.revilodev.avarice.inventory.AvariceInventorySlots;
+import com.revilodev.avarice.devtools.DevEnv;
+import com.revilodev.avarice.room.RoomAssembler;
+import com.revilodev.avarice.room.RoomAuthoring;
+import com.revilodev.avarice.room.RoomCapture;
+import com.revilodev.avarice.room.RoomFixtures;
+import com.revilodev.avarice.room.RoomStore;
+import com.revilodev.avarice.room.RoomMarkerType;
+import com.revilodev.avarice.room.RoomType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.storage.LevelData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -65,6 +76,49 @@ public final class AvariceServerEvents {
                                     player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) -> new AvariceInventoryMenu(containerId, inventory), Component.literal("Avarice Inventory")));
                                     return Command.SINGLE_SUCCESS;
                                 }))
+                                .then(Commands.literal("room")
+                                        .then(Commands.literal("selection")
+                                                .then(Commands.literal("info").executes(context -> {
+                                                    RoomAuthoring.report(context.getSource().getPlayerOrException());
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))
+                                                .then(Commands.literal("clear").executes(context -> {
+                                                    RoomAuthoring.clear(context.getSource().getPlayerOrException());
+                                                    return Command.SINGLE_SUCCESS;
+                                                })))
+                                        .then(Commands.literal("save")
+                                                .then(Commands.argument("id", StringArgumentType.word())
+                                                        .then(Commands.argument("type", StringArgumentType.word()).executes(context -> saveRoom(
+                                                                context.getSource().getPlayerOrException(),
+                                                                StringArgumentType.getString(context, "id"),
+                                                                StringArgumentType.getString(context, "type"))))))
+                                        .then(Commands.literal("controller")
+                                                .then(Commands.literal("set")
+                                                        .then(Commands.argument("id", StringArgumentType.word())
+                                                                .then(Commands.argument("type", StringArgumentType.word()).executes(context -> configureController(
+                                                                        context.getSource().getPlayerOrException(),
+                                                                        StringArgumentType.getString(context, "id"),
+                                                                        StringArgumentType.getString(context, "type")))))))
+                                        .then(Commands.literal("marker")
+                                                .then(Commands.literal("set")
+                                                        .then(Commands.argument("type", StringArgumentType.word())
+                                                                .then(Commands.argument("data", StringArgumentType.word())
+                                                                        .executes(context -> configureMarker(
+                                                                                context.getSource().getPlayerOrException(),
+                                                                                StringArgumentType.getString(context, "type"),
+                                                                                StringArgumentType.getString(context, "data"), ""))
+                                                                        .then(Commands.argument("connection", StringArgumentType.word()).executes(context -> configureMarker(
+                                                                                context.getSource().getPlayerOrException(),
+                                                                                StringArgumentType.getString(context, "type"),
+                                                                                StringArgumentType.getString(context, "data"),
+                                                                                StringArgumentType.getString(context, "connection"))))))))
+                                        .then(Commands.literal("load")
+                                                .then(Commands.argument("id", StringArgumentType.word()).executes(context -> loadRoom(
+                                                        context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "id")))))
+                                        .then(Commands.literal("generate")
+                                                .executes(context -> generateFloor(context.getSource().getPlayerOrException(), context.getSource().getLevel().getGameTime()))
+                                                .then(Commands.argument("seed", LongArgumentType.longArg()).executes(context -> generateFloor(
+                                                        context.getSource().getPlayerOrException(), LongArgumentType.getLong(context, "seed"))))))
                                 .then(Commands.literal("debug").then(Commands.literal("coins")
                                         .then(Commands.literal("set").then(Commands.argument("amount", IntegerArgumentType.integer(0)).executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), true))))
                                         .then(Commands.literal("add").then(Commands.argument("amount", IntegerArgumentType.integer(1)).executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), false))))
@@ -135,10 +189,22 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void collectCoinPile(PlayerInteractEvent.RightClickBlock event) {
+        if (authoring(event.getEntity(), event.getItemStack())) {
+            if (!event.getLevel().isClientSide()) RoomAuthoring.selectSecond((ServerPlayer) event.getEntity(), event.getPos());
+            event.setCanceled(true);
+            return;
+        }
         if (event.getLevel().isClientSide() || !event.getLevel().getBlockState(event.getPos()).is(com.revilodev.avarice.registry.AvariceBlocks.COIN_PILE.get())) return;
         ServerPlayer player = (ServerPlayer) event.getEntity();
         Coins.add(player, 20 + player.getRandom().nextInt(31));
         event.getLevel().removeBlock(event.getPos(), false);
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || !authoring(event.getEntity(), event.getItemStack())) return;
+        if (!event.getLevel().isClientSide()) RoomAuthoring.selectFirst((ServerPlayer) event.getEntity(), event.getPos());
         event.setCanceled(true);
     }
 
@@ -174,5 +240,69 @@ public final class AvariceServerEvents {
         if (set) Coins.set(player, amount); else Coins.add(player, amount);
         player.sendSystemMessage(Component.literal("Coins: " + Coins.balance(player)));
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int saveRoom(ServerPlayer player, String id, String typeId) {
+        try {
+            var selection = RoomAuthoring.selection(player);
+            if (selection == null) throw new IllegalArgumentException("select two corners first");
+            var snapshot = RoomCapture.capture((ServerLevel) player.level(), selection, id, RoomType.parse(typeId), RoomAuthoring.markers(player));
+            new RoomStore(player.level().getServer().getWorldPath(LevelResource.ROOT).resolve("config/avarice-dev/rooms")).save(snapshot);
+            player.sendSystemMessage(Component.literal("Saved room " + id + " with " + snapshot.blocks().size() + " blocks."));
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception exception) {
+            player.sendSystemMessage(Component.literal("Room save failed: " + exception.getMessage()));
+            Avarice.LOGGER.warn("Room save failed", exception);
+            return 0;
+        }
+    }
+
+    private static int generateFloor(ServerPlayer player, long seed) {
+        try {
+            var placements = RoomAssembler.planFloor(RoomFixtures.load(), player.blockPosition().offset(2, 0, 2), seed);
+            int blocks = RoomAssembler.placeFloor((ServerLevel) player.level(), placements);
+            player.sendSystemMessage(Component.literal("Generated floor one with " + placements.size() + " rooms, " + blocks + " blocks, seed " + seed + "."));
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception exception) {
+            player.sendSystemMessage(Component.literal("Floor generation failed: " + exception.getMessage()));
+            Avarice.LOGGER.warn("Floor generation failed", exception);
+            return 0;
+        }
+    }
+
+    private static int loadRoom(ServerPlayer player, String id) {
+        try {
+            var snapshot = new RoomStore(player.level().getServer().getWorldPath(LevelResource.ROOT).resolve("config/avarice-dev/rooms")).load(id);
+            player.sendSystemMessage(Component.literal("Loaded room " + id + ": " + snapshot.definition().width() + "x" + snapshot.definition().height() + "x" + snapshot.definition().depth()
+                    + ", " + snapshot.blocks().size() + " blocks."));
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception exception) {
+            player.sendSystemMessage(Component.literal("Room load failed: " + exception.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int configureController(ServerPlayer player, String id, String typeId) {
+        try {
+            RoomAuthoring.configureController(player, id, RoomType.parse(typeId));
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception exception) {
+            player.sendSystemMessage(Component.literal("Controller configuration failed: " + exception.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int configureMarker(ServerPlayer player, String typeId, String dataId, String connectionId) {
+        try {
+            RoomAuthoring.configureMarker(player, RoomMarkerType.valueOf(typeId.toUpperCase(java.util.Locale.ROOT)), dataId, connectionId);
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception exception) {
+            player.sendSystemMessage(Component.literal("Marker configuration failed: " + exception.getMessage()));
+            return 0;
+        }
+    }
+
+    private static boolean authoring(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
+        return DevEnv.enabled() && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) && stack.is(Items.WOODEN_AXE);
     }
 }
