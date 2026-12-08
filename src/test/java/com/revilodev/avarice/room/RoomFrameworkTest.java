@@ -76,6 +76,7 @@ class RoomFrameworkTest {
     void bundledDefinitionsAssembleDeterministicallyThroughSavedConnections() throws Exception {
         var root = java.nio.file.Path.of("src/main/resources/data/avarice/structures");
         while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
+        while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
         var rooms = new java.util.ArrayList<RoomSnapshot>();
         try (var files = Files.walk(root)) {
             for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
@@ -107,13 +108,35 @@ class RoomFrameworkTest {
         }
 
         var branching = new RoomRules("archive", rules.sequence(), 10000, 20, 1.65D, 3, 2);
+        int alternateLayouts = 0;
         for (long seed = 0; seed < 32; seed++) {
             var generated = RoomAssembler.plan(rooms, branching, BlockPos.ZERO, seed, limits, 1);
             assertEquals(20, generated.rooms().size());
-            assertEquals(19, generated.links().size());
+            assertTrue(generated.links().size() >= 19);
+            if (generated.links().size() > 19) alternateLayouts++;
             assertEquals(2, generated.rooms().stream().filter(room ->
                     room.room().definition().type() == RoomType.TREASURE_ROOM).count());
             assertEquals(RoomType.EXIT_ROOM, generated.rooms().getLast().room().definition().type());
+        }
+        assertTrue(alternateLayouts > 0);
+    }
+
+    @Test
+    void branchingPlannerSurvivesManySeeds() throws Exception {
+        var root = java.nio.file.Path.of("src/main/resources/data/avarice/structures");
+        while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
+        var rooms = new java.util.ArrayList<RoomSnapshot>();
+        try (var files = Files.walk(root)) {
+            for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
+                try (var reader = Files.newBufferedReader(file)) { rooms.add(RoomStore.readJson(reader)); }
+            }
+        }
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.HALLWAY, RoomType.ROOM,
+                RoomType.CORRIDOR, RoomType.ROOM, RoomType.SPECIAL_ROOM, RoomType.TREASURE_ROOM, RoomType.EXIT_ROOM), 10000, 20, 1.65D, 3, 2);
+        var limits = new Selection(new BlockPos(-120, -48, -120), new BlockPos(120, 200, 120));
+        for (long seed = 0; seed < 2048; seed++) {
+            long currentSeed = seed;
+            assertDoesNotThrow(() -> RoomAssembler.plan(rooms, rules, BlockPos.ZERO, currentSeed, limits, 1), "seed=" + currentSeed);
         }
     }
 

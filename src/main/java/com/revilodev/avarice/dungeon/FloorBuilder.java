@@ -70,7 +70,6 @@ public final class FloorBuilder {
             var old = previous == null ? List.<Box>of() : previous.boxes();
             String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
             var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor);
-            var shells = rooms.stream().map(piece -> RoomAssembler.shell(level, piece, rooms)).iterator();
             var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
             data.floors.put(key, new State(run, owned, false));
             data.setDirty();
@@ -79,7 +78,6 @@ public final class FloorBuilder {
                 private Selection clear;
                 private long index;
                 private RoomTasks.Step write;
-                private RoomTasks.Step shell;
                 private boolean removedOldMobs;
 
                 @Override public boolean advance() {
@@ -104,11 +102,6 @@ public final class FloorBuilder {
                         removedOldMobs = true;
                     }
                     if (write == null && writes.hasNext()) write = writes.next();
-                    if (write == null && shells.hasNext()) shell = shells.next();
-                    if (write == null && shell != null) {
-                        if (shell.advance()) shell = null;
-                        return false;
-                    }
                     if (write == null) return markers.advance();
                     if (write.advance()) write = null;
                     return false;

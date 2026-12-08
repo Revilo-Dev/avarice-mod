@@ -9,14 +9,32 @@ public record RoomMarker(
         String dataId,
         String connectionId,
         int openingWidth,
-        int openingHeight
+        int openingHeight,
+        int radius,
+        int lootWeight,
+        String lootType
 ) {
     public RoomMarker {
+        if (type == RoomMarkerType.CHEST_SPAWN) type = RoomMarkerType.LOOT_SPAWN;
         if (type == null) throw new IllegalArgumentException("marker type is required");
         if (dataId == null) dataId = "";
         if (connectionId == null) connectionId = "";
         if (facing == null) facing = "north";
         if (!java.util.Set.of("north", "south", "east", "west").contains(facing)) throw new IllegalArgumentException("Invalid marker facing");
         if (openingWidth < 1 || openingHeight < 1) throw new IllegalArgumentException("marker opening must be positive");
+        if (radius == 0) radius = type == RoomMarkerType.MOB_SPAWN ? 5 : type == RoomMarkerType.LOOT_SPAWN ? 10 : 0;
+        int maximumRadius = type == RoomMarkerType.LOOT_SPAWN ? 10 : 32;
+        if (radius < 0 || radius > maximumRadius) throw new IllegalArgumentException("marker radius must be between 0 and " + maximumRadius);
+        if (lootWeight < 0 || lootWeight > 100) throw new IllegalArgumentException("loot weight must be between 0 and 100");
+        if (lootType == null || lootType.isBlank()) lootType = "any";
+        lootType = lootType.toLowerCase(java.util.Locale.ROOT);
+        if (!java.util.Set.of("any", "common", "uncommon", "rare", "epic", "legendary", "coins").contains(lootType)) {
+            throw new IllegalArgumentException("unknown loot type " + lootType);
+        }
+    }
+
+    public RoomMarker(RoomMarkerType type, int x, int y, int z, String facing, String dataId,
+                      String connectionId, int openingWidth, int openingHeight) {
+        this(type, x, y, z, facing, dataId, connectionId, openingWidth, openingHeight, 0, 0, "any");
     }
 }

@@ -3,6 +3,7 @@ package com.revilodev.avarice.client.render;
 import com.revilodev.avarice.devtools.DevEnv;
 import com.revilodev.avarice.room.RoomAuthoring;
 import com.revilodev.avarice.room.Selection;
+import com.revilodev.avarice.room.RoomMarkerType;
 import com.revilodev.avarice.world.block.RoomEditData;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -24,8 +25,8 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 public final class RoomGuides {
     private static final int EDITING_COLOR = 0xffe9a7ff;
     private static final int BOUNDS_COLOR = 0xff8267bf;
-    private static final ContextKey<List<Guide>> GUIDES = new ContextKey<>(Identifier.fromNamespaceAndPath("avarice", "room_guides"));
-    private static volatile Snapshot snapshot = new Snapshot(null, List.of());
+    private static final ContextKey<Snapshot> GUIDES = new ContextKey<>(Identifier.fromNamespaceAndPath("avarice", "room_guides"));
+    private static volatile Snapshot snapshot = new Snapshot(null, List.of(), List.of());
 
     private RoomGuides() { }
 
@@ -34,28 +35,33 @@ public final class RoomGuides {
         var client = Minecraft.getInstance();
         var level = client.level;
         if (client.player == null || level == null || !DevEnv.enabled()) {
-            snapshot = new Snapshot(null, List.of());
+            snapshot = new Snapshot(null, List.of(), List.of());
             return;
         }
         var guides = RoomEditData.nearby(level, client.player.blockPosition(), RoomAuthoring.AXE_RANGE).stream()
                 .filter(RoomEditData::isController)
                 .map(editor -> new Guide(editor.getBlockPos(), editor.first(), editor.second(), editor.editing(), editor.label()))
                 .toList();
-        snapshot = new Snapshot(level, guides);
+        var markers = RoomEditData.nearby(level, client.player.blockPosition(), RoomAuthoring.AXE_RANGE).stream()
+                .filter(editor -> !editor.isController() && editor.marker() != null)
+                .filter(editor -> editor.marker().type() == RoomMarkerType.MOB_SPAWN || editor.marker().type() == RoomMarkerType.LOOT_SPAWN)
+                .map(editor -> new MarkerGuide(editor.getBlockPos(), editor.marker().radius()))
+                .toList();
+        snapshot = new Snapshot(level, guides, markers);
     }
 
     @SubscribeEvent
     public static void extract(ExtractLevelRenderStateEvent event) {
         var current = snapshot;
-        event.getRenderState().setRenderData(GUIDES, current.level() == event.getLevel() ? current.guides() : List.of());
+        event.getRenderState().setRenderData(GUIDES, current.level() == event.getLevel() ? current : new Snapshot(null, List.of(), List.of()));
     }
 
     @SubscribeEvent
     public static void render(SubmitCustomGeometryEvent event) {
         var visible = event.getLevelRenderState().getRenderData(GUIDES);
-        if (visible == null || visible.isEmpty()) return;
+        if (visible == null) return;
         try (var ignored = Minecraft.getInstance().levelRenderer.collectPerFrameRenderThreadGizmos()) {
-            for (var guide : visible) {
+            for (var guide : visible.guides()) {
                 Gizmos.billboardTextOverBlock(guide.name(), guide.controller(), 0, 0xfff0ddff, 0.8F);
                 if (guide.first() != null && guide.second() != null) {
                     var selection = new Selection(guide.first(), guide.second());
@@ -69,10 +75,15 @@ public final class RoomGuides {
                     if (corner != null) Gizmos.cuboid(corner, GizmoStyle.stroke(EDITING_COLOR, 2.5F)).setAlwaysOnTop();
                 }
             }
+            for (var marker : visible.markers()) {
+                Gizmos.circle(net.minecraft.world.phys.Vec3.atCenterOf(marker.pos()), marker.radius(),
+                        GizmoStyle.stroke(0xffff4f65, 2.0F)).setAlwaysOnTop();
+            }
         }
     }
 
-    private record Snapshot(ClientLevel level, List<Guide> guides) { }
+    private record Snapshot(ClientLevel level, List<Guide> guides, List<MarkerGuide> markers) { }
 
     private record Guide(BlockPos controller, BlockPos first, BlockPos second, boolean editing, String name) { }
+    private record MarkerGuide(BlockPos pos, int radius) { }
 }

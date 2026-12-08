@@ -140,6 +140,11 @@ public final class StructureWorld {
     }
 
     public static void placeForEditing(ServerPlayer player, ServerLevel level, RoomPlacement placement, RoomEditData editor) {
+        placeForEditing(player, level, placement, editor, () -> { }, error -> RoomAuthoring.message(player, "Load failed: " + error));
+    }
+
+    public static void placeForEditing(ServerPlayer player, ServerLevel level, RoomPlacement placement, RoomEditData editor,
+                                       Runnable complete, java.util.function.Consumer<String> failed) {
         var server = level.getServer();
         if (RoomTasks.busy(server, player.getUUID())) throw new IllegalStateException("A structure job is already running for you");
         var bounds = new Selection(placement.origin(), placement.end());
@@ -159,7 +164,8 @@ public final class StructureWorld {
             RoomAssembler.editorMarkers(level, placement);
             configure(editor, placement.room(), bounds);
             RoomAuthoring.message(player, "Loaded " + RoomLibrary.key(placement.room()) + " at " + placement.origin().toShortString());
-        }, error -> RoomAuthoring.message(player, "Load failed: " + error));
+            complete.run();
+        }, failed);
     }
 
     public static void saved(ServerLevel level, BlockPos controller, RoomSnapshot room, Selection bounds) {

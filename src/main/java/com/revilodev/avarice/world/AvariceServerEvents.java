@@ -63,6 +63,25 @@ public final class AvariceServerEvents {
         if (!developmentEnabled()) return;
         event.getDispatcher().register(
                 Commands.literal("avarice")
+                        .then(Commands.literal("debug")
+                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .then(Commands.literal("structure")
+                                        .then(Commands.literal("validate").executes(context -> validateStructures(context.getSource())))
+                                        .then(Commands.literal("save").then(Commands.literal("all")
+                                                .executes(context -> structureAll(context.getSource(), true))))
+                                        .then(Commands.literal("reset").then(Commands.literal("all")
+                                                .executes(context -> structureAll(context.getSource(), false)))))
+                                .then(Commands.literal("coins")
+                                        .then(Commands.literal("set").then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                                .executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), true))))
+                                        .then(Commands.literal("add").then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                                .executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), false))))
+                                        .then(Commands.literal("reset").executes(context -> coins(context.getSource().getPlayerOrException(), 0, true))))
+                                .then(Commands.literal("dungeon")
+                                        .requires(source -> source.getEntity() instanceof ServerPlayer player && RoomAuthoring.enabled(player))
+                                        .then(Commands.literal("enter").executes(context -> preview(context.getSource(), DungeonPreview::enter)))
+                                        .then(Commands.literal("reset").executes(context -> preview(context.getSource(), DungeonPreview::reset)))
+                                        .then(Commands.literal("exit").executes(context -> preview(context.getSource(), DungeonPreview::exit)))))
                         .then(Commands.literal("dev")
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.literal("abyss").executes(context -> execute(
@@ -97,10 +116,6 @@ public final class AvariceServerEvents {
                                                                 .executes(context -> exportRoom(context.getSource(),
                                                                         StringArgumentType.getString(context, "type"),
                                                                         StringArgumentType.getString(context, "id")))))))
-                                .then(Commands.literal("debug").then(Commands.literal("coins")
-                                        .then(Commands.literal("set").then(Commands.argument("amount", IntegerArgumentType.integer(0)).executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), true))))
-                                        .then(Commands.literal("add").then(Commands.argument("amount", IntegerArgumentType.integer(1)).executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), false))))
-                                        .then(Commands.literal("reset").executes(context -> coins(context.getSource().getPlayerOrException(), 0, true)))))
                                 .then(Commands.literal("run")
                                         .then(Commands.literal("start").executes(context -> execute(
                                                 context.getSource(),
@@ -116,12 +131,6 @@ public final class AvariceServerEvents {
                                         )))
                                         .then(Commands.literal("status").executes(context -> status(context.getSource()))))
                         )
-                        .then(Commands.literal("debug")
-                                .then(Commands.literal("dungeon")
-                                        .requires(source -> source.getEntity() instanceof ServerPlayer player && RoomAuthoring.enabled(player))
-                                        .then(Commands.literal("enter").executes(context -> preview(context.getSource(), DungeonPreview::enter)))
-                                        .then(Commands.literal("reset").executes(context -> preview(context.getSource(), DungeonPreview::reset)))
-                                        .then(Commands.literal("exit").executes(context -> preview(context.getSource(), DungeonPreview::exit)))))
         );
     }
 
@@ -302,9 +311,32 @@ public final class AvariceServerEvents {
         }
     }
 
+    private static int validateStructures(CommandSourceStack source) {
+        var errors = RoomLibrary.validateAll(source.getServer());
+        if (errors.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("All dungeon structures are valid."), false);
+            return Command.SINGLE_SUCCESS;
+        }
+        source.sendFailure(Component.literal("Structure validation found " + errors.size() + " error(s):"));
+        errors.forEach(error -> source.sendFailure(Component.literal(error)));
+        return 0;
+    }
+
+    private static int structureAll(CommandSourceStack source, boolean save) {
+        try {
+            var player = source.getPlayerOrException();
+            if (save) RoomAuthoring.saveAll(player);
+            else RoomAuthoring.resetAll(player);
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception exception) {
+            source.sendFailure(Component.literal("Structure operation failed: " + exception.getMessage()));
+            return 0;
+        }
+    }
+
     private static boolean axeCorner(net.minecraft.world.entity.player.Player player,
                                      net.minecraft.world.item.ItemStack stack, net.minecraft.core.BlockPos pos, boolean first) {
-        if (!stack.is(Items.WOODEN_AXE)) return false;
+        if (!stack.is(Items.COPPER_AXE)) return false;
         if (player instanceof ServerPlayer serverPlayer) return RoomAuthoring.select(serverPlayer, pos, first);
         return DevEnv.enabled() && (player.isCreative() || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 && com.revilodev.avarice.world.block.RoomEditData.nearestEditing(player.level(), pos, RoomAuthoring.AXE_RANGE) != null;

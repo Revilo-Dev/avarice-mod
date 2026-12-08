@@ -86,7 +86,7 @@ public final class AvariceModelProvider extends ModelProvider {
             String texture = switch (type) {
                 case CONNECTION -> "connection";
                 case POINT_OF_INTEREST -> "poi";
-                case CHEST_SPAWN -> "chest";
+                case LOOT_SPAWN, CHEST_SPAWN -> "chest";
                 case MOB_SPAWN -> "mob";
                 case SUBSTRUCTURE_SPAWN -> "coin";
             };
@@ -96,6 +96,5 @@ public final class AvariceModelProvider extends ModelProvider {
         }
         blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(marker)
                 .with(PropertyDispatch.initial(RoomMarkerBlock.TYPE).generate(type -> BlockModelGenerators.plainVariant(models.get(type)))));
-        blockModels.registerSimpleItemModel(marker, models.get(RoomMarkerType.CONNECTION));
     }
 }

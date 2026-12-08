@@ -50,34 +50,162 @@ public final class RoomAssembler {
                                    Selection bounds, int floor) {
         if (floor < 1) throw new IllegalArgumentException("floor must be positive");
         var random = new Random(seed);
-        var pools = branchingPools(rooms, rules, random, floor);
-        var layout = new ArrayList<RoomPlacement>();
-        var links = new ArrayList<RoomLink>();
-        int[] attempts = {Math.max(1, rules.attempts() / 4)};
-        if (!extend(pools, origin, bounds, random, layout, links, attempts, rules.minimumExitDistance())) {
-            int remaining = rules.attempts() - Math.max(1, rules.attempts() / 4);
-            boolean recovered = false;
-            for (int retry = 0; retry < 8 && !recovered; retry++) {
-                layout.clear();
-                links.clear();
-                attempts[0] = Math.max(1, remaining / (8 - retry));
-                remaining -= attempts[0];
-                recovered = extend(pools, origin, bounds, new Random(seed + 0x9E3779B97F4A7C15L * (retry + 1L)),
-                        layout, links, attempts, 1, false);
-            }
-            if (!recovered) {
-                throw new IllegalArgumentException("No branching layout satisfies placement, bounds, and connection rules: rooms="
-                        + rules.roomCount(floor) + ", minimum_exit_distance=" + rules.minimumExitDistance()
-                        + ", bounds=" + bounds.width() + "x" + bounds.height() + "x" + bounds.depth()
-                        + ", attempts=" + rules.attempts() + " across 8 layout seeds");
+        var pools = branchingPools(rooms, rules, floor, true);
+        var searchFailure = new StringBuilder();
+        var result = frontierLayout(pools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
+        if (result == null) {
+            var fallbackPools = branchingPools(rooms, rules, floor, false);
+            var fallbackRooms = new ArrayList<RoomPlacement>();
+            var fallbackLinks = new ArrayList<RoomLink>();
+            int[] attempts = {rules.attempts()};
+            if (extend(fallbackPools, origin, bounds, new Random(0xD1B54A32D192ED03L), fallbackRooms,
+                    fallbackLinks, attempts, 1, false)) {
+                result = new BranchingLayout(fallbackRooms, fallbackLinks);
             }
         }
+        if (result == null) throw new IllegalArgumentException("Branching layout could not place " + rules.roomCount(floor)
+                + " rooms: " + searchFailure
+                + ", bounds=" + bounds.width() + "x" + bounds.height() + "x" + bounds.depth()
+                + ", attempts=" + rules.attempts());
+        var layout = result.rooms();
+        var links = result.links();
         addCrossLinks(layout, links);
         return new FloorLayout(layout, links);
     }
 
-    private static List<List<RoomSnapshot>> branchingPools(List<RoomSnapshot> rooms, RoomRules rules,
-                                                            Random random, int floor) {
+    private static BranchingLayout frontierLayout(List<List<RoomSnapshot>> pools, BlockPos origin, Selection bounds,
+                                                   int minimumExitDistance, int attemptLimit, Random random,
+                                                   StringBuilder failure) {
+        var layout = new ArrayList<RoomPlacement>();
+        var links = new ArrayList<RoomLink>();
+        int[] attempts = {attemptLimit};
+        var state = new FrontierState();
+        for (int index = 0; index < pools.size(); index++) {
+            if (pools.get(index).isEmpty()) {
+                failure.append("room pool ").append(index).append(" is empty");
+                return null;
+            }
+        }
+        for (var first : pools.getFirst()) {
+            for (var rotation : first.definition().allowedRotations()) {
+                var zero = new RoomPlacement(first, BlockPos.ZERO, rotation);
+                var definition = first.definition();
+                var start = new RoomPlacement(first,
+                        origin.subtract(zero.at(definition.originX(), definition.originY(), definition.originZ())), rotation);
+                if (!fits(start, layout, bounds)) continue;
+                layout.add(start);
+                if (extendFrontier(pools, 1, layout, links, bounds, minimumExitDistance, attempts, random, state)) {
+                    return new BranchingLayout(layout, links);
+                }
+                layout.clear();
+                links.clear();
+            }
+        }
+        failure.append(state.failure == null ? "no entry variant could start inside the requested bounds" : state.failure);
+        return null;
+    }
+
+    private static boolean extendFrontier(List<List<RoomSnapshot>> pools, int index, List<RoomPlacement> layout,
+                                          List<RoomLink> links, Selection bounds, int minimumExitDistance,
+                                          int[] attempts, Random random, FrontierState state) {
+        if (index == pools.size()) return true;
+        state.maxPlaced = Math.max(state.maxPlaced, layout.size());
+        boolean exit = index == pools.size() - 1;
+        var options = frontierOptions(pools.get(index), layout, links, bounds, exit, minimumExitDistance, random);
+        if (options.isEmpty()) {
+            state.failure = "pool " + index + " (" + pools.get(index).getFirst().definition().type()
+                    + ") has no compatible, in-bounds, non-overlapping connector placement after "
+                    + layout.size() + " rooms; remaining branches=" + attempts[0];
+            return false;
+        }
+        for (var option : options) {
+            if (attempts[0]-- <= 0) {
+                state.failure = "branch budget exhausted after " + state.maxPlaced
+                        + " rooms while placing pool " + index + " (" + pools.get(index).getFirst().definition().type() + ")";
+                return false;
+            }
+            layout.add(option.placement());
+            links.add(new RoomLink(option.parent(), option.placement(), List.of(
+                    option.parent().at(option.out()), option.placement().at(option.in()))));
+            if (extendFrontier(pools, index + 1, layout, links, bounds, minimumExitDistance, attempts, random, state)) return true;
+            links.removeLast();
+            layout.removeLast();
+        }
+        return false;
+    }
+
+    private static final class FrontierState {
+        private int maxPlaced;
+        private String failure;
+    }
+
+    private static List<PlacementOption> frontierOptions(List<RoomSnapshot> pool, List<RoomPlacement> layout,
+                                                         List<RoomLink> links, Selection bounds, boolean exit,
+                                                         int minimumExitDistance, Random random) {
+        var options = new ArrayList<PlacementOption>();
+        for (var parent : layout) {
+            int distance = graphDistance(layout.getFirst(), parent, links);
+            if (exit && distance < minimumExitDistance - 1) continue;
+            var parentConnections = connections(parent);
+            for (var out : parentConnections) {
+                if (used(parent, out, links)) continue;
+                var direction = facing(parent, out);
+                for (var room : pool) {
+                    var rotations = new ArrayList<>(room.definition().allowedRotations());
+                    for (var rotation : rotations) {
+                        var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
+                        for (var in : connections(zero)) {
+                            if (!compatible(out, direction, in, facing(zero, in))) continue;
+                            var placement = new RoomPlacement(room,
+                                    parent.at(out).relative(direction).subtract(zero.at(in)), rotation);
+                            if (!fits(placement, layout, bounds)) continue;
+                            int free = connections(placement).size() - 1;
+                            int alternateLinks = potentialLinks(placement, layout);
+                            int parentDegree = degree(parent, links);
+                            int score = alternateLinks * 30 + free * 100 + distance * 4 - parentDegree * 8
+                                    + (random.nextInt(4));
+                            options.add(new PlacementOption(parent, placement, out, in, score));
+                        }
+                    }
+                }
+            }
+        }
+        options.sort(java.util.Comparator.comparingInt(PlacementOption::score).reversed());
+        return options;
+    }
+
+    private static boolean fits(RoomPlacement placement, List<RoomPlacement> layout, Selection bounds) {
+        return bounds.contains(placement.origin()) && bounds.contains(placement.end())
+                && layout.stream().noneMatch(existing -> overlaps(existing, placement));
+    }
+
+    private static boolean used(RoomPlacement placement, RoomMarker marker, List<RoomLink> links) {
+        var position = placement.at(marker);
+        return links.stream().anyMatch(link -> link.from().equals(placement) && link.path().getFirst().equals(position)
+                || link.to().equals(placement) && link.path().getLast().equals(position));
+    }
+
+    private static int degree(RoomPlacement placement, List<RoomLink> links) {
+        return (int) links.stream().filter(link -> link.from().equals(placement) || link.to().equals(placement)).count();
+    }
+
+    private static int potentialLinks(RoomPlacement placement, List<RoomPlacement> layout) {
+        var endpoints = new HashSet<ConnectionPoint>();
+        for (var other : layout) for (var out : connections(other)) {
+            endpoints.add(new ConnectionPoint(other.at(out), out.connectionId(), out.openingWidth(),
+                    out.openingHeight(), facing(other, out)));
+        }
+        int count = 0;
+        for (var in : connections(placement)) {
+            var direction = facing(placement, in);
+            if (endpoints.contains(new ConnectionPoint(placement.at(in).relative(direction.getOpposite()),
+                    in.connectionId(), in.openingWidth(), in.openingHeight(), direction.getOpposite()))) count++;
+        }
+        return count;
+    }
+
+    private static List<List<RoomSnapshot>> branchingPools(List<RoomSnapshot> rooms, RoomRules rules, int floor,
+                                                            boolean includeConnectors) {
         var entry = rooms.stream().filter(room -> room.definition().type() == RoomType.ENTRY_ROOM
                 && themeMatches(room, rules.theme())).toList();
         var exit = rooms.stream().filter(room -> room.definition().type() == RoomType.EXIT_ROOM
@@ -107,11 +235,11 @@ public final class RoomAssembler {
             else if (index == treasureCount && !special.isEmpty()) pools.add(special);
             else {
                 int ordinaryIndex = index - treasureCount - (special.isEmpty() ? 0 : 1);
-                List<RoomSnapshot> pool = switch (ordinaryIndex % 6) {
-                    case 0 -> common;
-                    case 1, 2, 4 -> corridors;
-                    default -> hallways;
-                };
+                List<RoomSnapshot> pool = includeConnectors ? switch (ordinaryIndex % 4) {
+                    case 1 -> corridors;
+                    case 3 -> hallways;
+                    default -> common;
+                } : common;
                 pools.add(pool.isEmpty() ? ordinary : pool);
             }
         }
@@ -340,7 +468,7 @@ public final class RoomAssembler {
             }
             case POINT_OF_INTEREST -> parse(level, marker.dataId());
             case MOB_SPAWN -> entityType(marker);
-            case CHEST_SPAWN -> {
+            case LOOT_SPAWN, CHEST_SPAWN -> {
                 if (level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
                         .get(loot(marker)).isEmpty()) throw new IllegalArgumentException("Unknown loot table " + marker.dataId());
             }
@@ -454,34 +582,6 @@ public final class RoomAssembler {
         };
     }
 
-    public static RoomTasks.Step shell(ServerLevel level, RoomPlacement placement, List<RoomPlacement> rooms) {
-        var min = placement.origin().offset(-1, -1, -1);
-        var max = placement.end().offset(1, 1, 1);
-        long width = (long) max.getX() - min.getX() + 1;
-        long depth = (long) max.getZ() - min.getZ() + 1;
-        long height = (long) max.getY() - min.getY() + 1;
-        long volume = width * depth * height;
-        return new RoomTasks.Step() {
-            private long index;
-
-            @Override public boolean advance() {
-                while (index < volume) {
-                    long current = index++;
-                    int x = Math.toIntExact(current % width);
-                    int z = Math.toIntExact(current / width % depth);
-                    int y = Math.toIntExact(current / width / depth);
-                    var pos = min.offset(x, y, z);
-                    if ((x != 0 && x != width - 1) && (y != 0 && y != height - 1) && (z != 0 && z != depth - 1)) continue;
-                    if (rooms.stream().noneMatch(room -> room.contains(pos))) {
-                        level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                    }
-                    return index == volume;
-                }
-                return true;
-            }
-        };
-    }
-
     public static void editorMarkers(ServerLevel level, RoomPlacement placement) {
         for (var marker : placement.room().definition().markers()) {
             var pos = placement.at(marker);
@@ -526,21 +626,30 @@ public final class RoomAssembler {
                         var state = parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name()));
                         int count = state.is(AvariceBlocks.COIN_PILE.get()) || state.is(AvariceBlocks.LOOT_CRATE.get())
                                 ? com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D) : 1;
-                        for (var patchPos : patchPositions(level, pos, count, level.getRandom())) level.setBlock(patchPos, state, Block.UPDATE_ALL);
+                        for (var patchPos : patchPositions(level, pos, count, 3, level.getRandom())) level.setBlock(patchPos, state, Block.UPDATE_ALL);
                         return true;
                     });
-                    case CHEST_SPAWN -> work.add(() -> {
-                        var state = Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing(placement, marker));
-                        level.setBlock(pos, state, Block.UPDATE_ALL);
-                        if (level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
-                            chest.setLootTable(loot(marker), random.nextLong());
-                            chest.setChanged();
-                        } else throw new IllegalStateException("Could not place loot chest at " + pos.toShortString());
+                    case LOOT_SPAWN, CHEST_SPAWN -> work.add(() -> {
+                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D);
+                        for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
+                            boolean favored = marker.lootWeight() > 0 && level.getRandom().nextInt(100) < marker.lootWeight();
+                            boolean coins = favored && marker.lootType().equals("coins");
+                            if (coins) {
+                                level.setBlock(spawnPos, AvariceBlocks.COIN_PILE.get().defaultBlockState(), Block.UPDATE_ALL);
+                                continue;
+                            }
+                            var state = AvariceBlocks.LOOT_CRATE.get().defaultBlockState();
+                            if (favored && !marker.lootType().equals("any")) {
+                                state = state.setValue(com.revilodev.avarice.world.block.LootCrateBlock.RARITY,
+                                        com.revilodev.avarice.world.block.LootboxRarity.valueOf(marker.lootType().toUpperCase(java.util.Locale.ROOT)));
+                            }
+                            level.setBlock(spawnPos, state, Block.UPDATE_ALL);
+                        }
                         return true;
                     });
                     case MOB_SPAWN -> work.add(() -> {
                         int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D);
-                        for (var spawnPos : patchPositions(level, pos, count, level.getRandom())) {
+                        for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
                             var entity = entityType(marker).create(level, EntitySpawnReason.STRUCTURE);
                             if (entity == null) throw new IllegalStateException("Could not create entity " + marker.dataId());
                             entity.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
@@ -568,10 +677,12 @@ public final class RoomAssembler {
         };
     }
 
-    private static List<BlockPos> patchPositions(ServerLevel level, BlockPos center, int count, net.minecraft.util.RandomSource random) {
+    private static List<BlockPos> patchPositions(ServerLevel level, BlockPos center, int count, int radius,
+                                                 net.minecraft.util.RandomSource random) {
         var candidates = new ArrayList<BlockPos>();
-        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
-            candidates.add(center.offset(x, 0, z));
+        int range = Math.max(1, radius);
+        for (int x = -range; x <= range; x++) for (int z = -range; z <= range; z++) {
+            if (x * x + z * z <= range * range) candidates.add(center.offset(x, 0, z));
         }
         java.util.Collections.shuffle(candidates, new Random(random.nextLong()));
         candidates.sort(java.util.Comparator.comparingInt(pos -> pos.distManhattan(center)));
@@ -601,6 +712,13 @@ public final class RoomAssembler {
             throw new IllegalArgumentException("Unknown block state " + state, e);
         }
     }
+
+    private record BranchingLayout(List<RoomPlacement> rooms, List<RoomLink> links) { }
+
+    private record PlacementOption(RoomPlacement parent, RoomPlacement placement, RoomMarker out,
+                                   RoomMarker in, int score) { }
+
+    private record ConnectionPoint(BlockPos position, String id, int width, int height, Direction facing) { }
 
     private record Weighted(RoomSnapshot room, double key) { }
 }

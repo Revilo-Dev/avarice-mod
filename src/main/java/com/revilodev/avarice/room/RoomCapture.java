@@ -49,7 +49,8 @@ public final class RoomCapture implements RoomTasks.Step {
             }
             var marker = data.marker();
             markers.add(new RoomMarker(marker.type(), relative.getX(), relative.getY(), relative.getZ(), marker.facing(),
-                    marker.dataId(), marker.connectionId(), marker.openingWidth(), marker.openingHeight()));
+                    marker.dataId(), marker.connectionId(), marker.openingWidth(), marker.openingHeight(), marker.radius(),
+                    marker.lootWeight(), marker.lootType()));
         } else {
             if (blocks.size() == RoomStore.MAX_BLOCKS) throw new IllegalArgumentException("Structure block budget exceeded");
             var entity = level.getBlockEntity(pos);

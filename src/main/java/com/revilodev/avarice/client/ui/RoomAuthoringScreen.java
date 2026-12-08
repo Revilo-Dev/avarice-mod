@@ -40,6 +40,15 @@ public final class RoomAuthoringScreen extends Screen {
     private int selectedOption;
     private SliceButton connectionButton;
     private EditBox customConnection;
+    private EditBox markerData;
+    private EditBox markerFacing;
+    private EditBox markerWidth;
+    private EditBox markerHeight;
+    private EditBox markerRadius;
+    private EditBox markerWeight;
+    private SliceButton lootTypeButton;
+    private String lootType = "any";
+    private static final List<String> LOOT_TYPES = List.of("any", "common", "uncommon", "rare", "epic", "legendary", "coins");
     private String error = "";
 
     public RoomAuthoringScreen(RoomAuthoringPayload target) {
@@ -97,10 +106,13 @@ public final class RoomAuthoringScreen extends Screen {
             connections.sort(String::compareTo);
             connectionId = marker.connectionId().isBlank() ? connections.stream().findFirst().orElse(null) : marker.connectionId();
         }
-        field(x, y + 43, "Reference / door closure block", marker.dataId(), 308);
-        field(x + 194, y + 75, "Facing", marker.facing(), 114);
-        field(x, y + 137, "Opening width", Integer.toString(marker.openingWidth()), 76);
-        field(x + 86, y + 137, "Opening height", Integer.toString(marker.openingHeight()), 76);
+        markerData = field(x, y + 43, "Reference / door closure block", marker.dataId(), 308);
+        markerFacing = field(x + 194, y + 75, "Facing", marker.facing(), 114);
+        markerWidth = field(x, y + 137, "Opening width", Integer.toString(marker.openingWidth()), 76);
+        markerHeight = field(x + 86, y + 137, "Opening height", Integer.toString(marker.openingHeight()), 76);
+        markerRadius = field(x, y + 105, "Radius", Integer.toString(marker.radius()), 76);
+        markerWeight = field(x + 86, y + 105, "Loot weight", Integer.toString(marker.lootWeight()), 76);
+        lootType = marker.lootType();
         customConnection = field(x, y + 105, "New connection ID", customId, 184);
         customConnection.setMaxLength(64);
         customConnection.setResponder(value -> customId = value);
@@ -109,19 +121,31 @@ public final class RoomAuthoringScreen extends Screen {
             selectedOption = connectionId == null ? connections.size() : connections.indexOf(connectionId);
             optionOffset = Math.clamp(selectedOption - VISIBLE_OPTIONS + 1, 0, maxOffset());
         });
-        cycle(x + 172, y + 137, 136, markerType.name(), button -> {
+        lootTypeButton = cycle(x + 172, y + 137, 136, lootType, button -> {
+            lootType = LOOT_TYPES.get((LOOT_TYPES.indexOf(lootType) + 1) % LOOT_TYPES.size());
+            button.setMessage(Component.literal(lootType));
+        });
+        cycle(x + 172, y + 166, 136, markerType.name(), button -> {
             markerType = RoomMarkerType.values()[(markerType.ordinal() + 1) % RoomMarkerType.values().length];
+            if (markerType == RoomMarkerType.CHEST_SPAWN) markerType = RoomMarkerType.CONNECTION;
             button.setMessage(Component.literal(markerType.name()));
             connectionVisibility();
         });
         connectionVisibility();
-        action(x, y + 174, 308, "Apply Marker", "apply");
+        action(x, y + 192, 308, "Apply Marker", "apply");
     }
 
     private void connectionVisibility() {
         boolean show = markerType == RoomMarkerType.CONNECTION;
         connectionButton.visible = show;
         customConnection.setVisible(show && connectionId == null);
+        markerData.setVisible(markerType == RoomMarkerType.CONNECTION || markerType == RoomMarkerType.POINT_OF_INTEREST);
+        markerFacing.setVisible(show);
+        markerWidth.setVisible(show);
+        markerHeight.setVisible(show);
+        markerRadius.setVisible(markerType == RoomMarkerType.MOB_SPAWN || markerType == RoomMarkerType.LOOT_SPAWN);
+        markerWeight.setVisible(markerType == RoomMarkerType.LOOT_SPAWN);
+        lootTypeButton.visible = markerType == RoomMarkerType.LOOT_SPAWN;
     }
 
     private String connectionLabel() {
@@ -167,8 +191,10 @@ public final class RoomAuthoringScreen extends Screen {
                 } else {
                     String id = markerType == RoomMarkerType.CONNECTION ? (connectionId == null ? customId.strip() : connectionId) : "";
                     if (markerType == RoomMarkerType.CONNECTION && id.isBlank()) throw new IllegalArgumentException("Choose or enter a connection ID.");
-                    data = GSON.toJson(new RoomMarker(markerType, 0, 0, 0, value(1).toLowerCase(Locale.ROOT), value(0), id,
-                            Integer.parseInt(value(2)), Integer.parseInt(value(3))));
+                    String markerId = markerType == RoomMarkerType.LOOT_SPAWN ? "minecraft:chests/simple_dungeon" : markerData.getValue();
+                    data = GSON.toJson(new RoomMarker(markerType, 0, 0, 0, markerFacing.getValue().toLowerCase(Locale.ROOT), markerId, id,
+                            Integer.parseInt(markerWidth.getValue()), Integer.parseInt(markerHeight.getValue()),
+                            Integer.parseInt(markerRadius.getValue()), Integer.parseInt(markerWeight.getValue()), lootType));
                 }
             }
             ClientPacketDistributor.sendToServer(new RoomAuthoringRequestPayload(target.pos(), target.mode(), data, action, first, second));

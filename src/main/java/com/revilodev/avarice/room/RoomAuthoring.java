@@ -5,6 +5,7 @@ import com.revilodev.avarice.world.StructureWorld;
 import com.revilodev.avarice.world.block.RoomEditData;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.Level;
 
 public final class RoomAuthoring {
     public static final int AXE_RANGE = 96;
+    private static final int ALL_RANGE = 4096;
     private static final Map<UUID, Target> TARGETS = new HashMap<>();
 
     private RoomAuthoring() { }
@@ -49,7 +51,7 @@ public final class RoomAuthoring {
         editor.setEditing(editing);
         if (editing) TARGETS.put(player.getUUID(), new Target(player.level().dimension(), editor.getBlockPos()));
         else TARGETS.remove(player.getUUID(), new Target(player.level().dimension(), editor.getBlockPos()));
-        message(player, editing ? "Edit mode enabled. Left click and right click the corners with a wooden axe."
+        message(player, editing ? "Edit mode enabled. Left click and right click the corners with a copper axe."
                 : "Edit mode disabled. Use the corner coordinate fields.");
     }
 
@@ -104,6 +106,41 @@ public final class RoomAuthoring {
 
     public static void save(ServerPlayer player, RoomEditData editor, RoomEditData.Controller settings,
                             Selection bounds, boolean validate, boolean saveAs) {
+        save(player, editor, settings, bounds, validate, saveAs, () -> { }, error -> message(player, "Save failed: " + error));
+    }
+
+    public static void saveAll(ServerPlayer player) {
+        var editors = RoomEditData.nearby(player.level(), player.blockPosition(), ALL_RANGE).stream()
+                .filter(RoomEditData::isController).filter(editor -> editor.selection() != null).toList();
+        if (editors.isEmpty()) {
+            message(player, "No structure bounds found in loaded edit areas.");
+            return;
+        }
+        message(player, "Saving " + editors.size() + " structures...");
+        saveNext(player, editors, 0);
+    }
+
+    private static void saveNext(ServerPlayer player, List<RoomEditData> editors, int index) {
+        if (index == editors.size()) {
+            message(player, "Saved all structures.");
+            return;
+        }
+        var editor = editors.get(index);
+        try {
+            save(player, editor, editor.controller(), editor.selection(), false, false,
+                    () -> saveNext(player, editors, index + 1), error -> {
+                        message(player, "Save failed for " + editor.label() + ": " + error);
+                        saveNext(player, editors, index + 1);
+                    });
+        } catch (RuntimeException exception) {
+            message(player, "Save failed for " + editor.label() + ": " + exception.getMessage());
+            saveNext(player, editors, index + 1);
+        }
+    }
+
+    private static void save(ServerPlayer player, RoomEditData editor, RoomEditData.Controller settings,
+                             Selection bounds, boolean validate, boolean saveAs, Runnable complete,
+                             java.util.function.Consumer<String> failed) {
         var level = (ServerLevel) player.level();
         var server = level.getServer();
         if (RoomTasks.busy(server, player.getUUID())) throw new IllegalStateException("A structure job is already running for you");
@@ -115,15 +152,16 @@ public final class RoomAuthoring {
         long volume = bounds.volume();
         message(player, "Capturing " + id + " (" + volume + " positions)");
         RoomTasks.enqueue(server, player.getUUID(), () -> {
-            boolean complete = capture.advance();
+            boolean captured = capture.advance();
             if (capture.processed() % 100_000 == 0) message(player, "Captured " + capture.processed() + " / " + volume);
-            return complete;
+            return captured;
         }, () -> {
             try {
                 var room = capture.snapshot();
                 if (validate) {
                     RoomLibrary.check(server, room);
                     message(player, "Valid structure " + RoomLibrary.key(room));
+                    complete.run();
                 } else {
                     if (saveAs && RoomLibrary.rooms(server).stream().anyMatch(old -> RoomLibrary.key(old).equals(RoomLibrary.key(room)))) {
                         throw new IOException("Save As requires an unused structure ID");
@@ -136,12 +174,69 @@ public final class RoomAuthoring {
                             StructureWorld.saved(level, editor.getBlockPos(), room, bounds);
                         }
                         message(player, "Saved " + RoomLibrary.key(room) + " with " + room.blocks().size() + " blocks");
-                    }, error -> message(player, "Save failed: " + error));
+                        complete.run();
+                    }, failed);
                 }
             } catch (IOException e) {
                 throw new IllegalStateException(e.getMessage(), e);
             }
-        }, failure -> message(player, "Structure capture failed: " + failure));
+        }, failure -> failed.accept("Structure capture failed: " + failure));
+    }
+
+    public static void resetAll(ServerPlayer player) {
+        var editors = RoomEditData.nearby(player.level(), player.blockPosition(), ALL_RANGE).stream()
+                .filter(RoomEditData::isController).filter(editor -> editor.selection() != null).toList();
+        if (editors.isEmpty()) {
+            message(player, "No structure bounds found in loaded edit areas.");
+            return;
+        }
+        message(player, "Resetting " + editors.size() + " structures...");
+        resetNext(player, editors, 0);
+    }
+
+    private static void resetNext(ServerPlayer player, List<RoomEditData> editors, int index) {
+        if (index == editors.size()) {
+            message(player, "Reset all structures to their saved versions.");
+            return;
+        }
+        var editor = editors.get(index);
+        var bounds = editor.selection();
+        try {
+            var settings = editor.controller();
+            var id = RoomDefinition.id(settings.theme(), settings.name(), settings.variant());
+            var room = RoomLibrary.get(player.level().getServer(), settings.type(), id);
+            RoomTasks.enqueue(player.level().getServer(), player.getUUID(), new RoomTasks.Step() {
+                private long cursor;
+
+                @Override public boolean advance() {
+                    var pos = bounds.at(cursor++);
+                    if (!player.level().getBlockState(pos).isAir()) {
+                        player.level().setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                    }
+                    return cursor == bounds.volume();
+                }
+            }, () -> {
+                try {
+                    StructureWorld.placeForEditing(player, (ServerLevel) player.level(),
+                            new RoomPlacement(room, bounds.min(), RoomRotation.NONE), editor,
+                            () -> resetNext(player, editors, index + 1),
+                            error -> {
+                                message(player, "Reset failed for " + editor.label() + ": " + error);
+                                resetNext(player, editors, index + 1);
+                            });
+                } catch (RuntimeException exception) {
+                    message(player, "Reset failed for " + editor.label() + ": " + exception.getMessage());
+                    resetNext(player, editors, index + 1);
+                }
+            }, error -> {
+                message(player, "Reset failed for " + editor.label() + ": " + error);
+                resetNext(player, editors, index + 1);
+            });
+        } catch (Exception exception) {
+            message(player, "Reset failed for " + editor.label() + ": " + exception.getMessage());
+            resetNext(player, editors, index + 1);
+        }
     }
 
     public static void load(ServerPlayer player, RoomEditData editor, RoomEditData.Controller settings, Selection selection) throws IOException {

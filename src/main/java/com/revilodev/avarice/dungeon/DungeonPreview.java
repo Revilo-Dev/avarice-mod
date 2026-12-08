@@ -67,7 +67,8 @@ public final class DungeonPreview {
         try {
             new FloorBuilder().prepare(dungeon, AREA, FLOOR, UUID.randomUUID(), JOB, seed, () -> {
                 if (SESSIONS.get(server) != session) return;
-                if (player.isRemoved() || !player.level().dimension().equals(session.origin().dimension())) {
+                var expectedDimension = inside ? AvariceDimensions.DUNGEON : session.origin().dimension();
+                if (player.isRemoved() || !player.level().dimension().equals(expectedDimension)) {
                     SESSIONS.remove(server, session);
                     return;
                 }

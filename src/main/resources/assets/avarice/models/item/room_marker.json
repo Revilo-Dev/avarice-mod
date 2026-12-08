@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "avarice:marker_type",
+    "cases": [
+      { "when": "connection", "model": { "type": "minecraft:model", "model": "avarice:block/room_marker_connection" } },
+      { "when": "point_of_interest", "model": { "type": "minecraft:model", "model": "avarice:block/room_marker_point_of_interest" } },
+      { "when": "chest_spawn", "model": { "type": "minecraft:model", "model": "avarice:block/room_marker_chest_spawn" } },
+      { "when": "mob_spawn", "model": { "type": "minecraft:model", "model": "avarice:block/room_marker_mob_spawn" } },
+      { "when": "substructure_spawn", "model": { "type": "minecraft:model", "model": "avarice:block/room_marker_substructure_spawn" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "avarice:block/room_marker_connection" }
+  }
+}

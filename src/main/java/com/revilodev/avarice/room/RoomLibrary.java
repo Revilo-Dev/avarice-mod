@@ -100,6 +100,44 @@ public final class RoomLibrary {
         candidate(server, room);
     }
 
+    public static List<String> validateAll(MinecraftServer server) {
+        var rooms = new TreeMap<String, RoomSnapshot>();
+        var errors = new java.util.ArrayList<String>();
+        var resources = server.getResourceManager().listResources("structures",
+                id -> id.getNamespace().equals(Avarice.MODID) && id.getPath().endsWith(".json"));
+        for (var entry : resources.entrySet()) {
+            try (var reader = entry.getValue().openAsReader()) {
+                var room = RoomStore.readJson(reader);
+                rooms.put(key(room), room);
+            } catch (RuntimeException | IOException exception) {
+                errors.add(entry.getKey() + ": " + exception.getMessage());
+            }
+        }
+        var writable = root(server);
+        if (Files.isDirectory(writable)) {
+            try (var files = Files.walk(writable)) {
+                for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
+                    if (!file.toString().endsWith(".room.gz") && !file.toString().endsWith(".json")) continue;
+                    try {
+                        var room = file.toString().endsWith(".room.gz") ? RoomStore.read(file)
+                                : RoomStore.readJson(Files.newBufferedReader(file));
+                        rooms.put(key(room), room);
+                    } catch (RuntimeException | IOException exception) {
+                        errors.add(file + ": " + exception.getMessage());
+                    }
+                }
+            } catch (IOException exception) {
+                errors.add(writable + ": " + exception.getMessage());
+            }
+        }
+        try {
+            RoomAssembler.validate(server.overworld(), rooms.values());
+        } catch (RuntimeException exception) {
+            errors.add("catalogue: " + exception.getMessage());
+        }
+        return List.copyOf(errors);
+    }
+
     public static void publish(MinecraftServer server, RoomSnapshot room, Runnable complete,
                                java.util.function.Consumer<String> failed) throws IOException {
         var catalogue = prepareSave(server, room);
