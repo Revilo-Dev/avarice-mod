@@ -1,0 +1,66 @@
+package com.revilodev.avarice.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+public final class CoinParticle extends SingleQuadParticle {
+    private CoinParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd,
+                         SpriteSet sprites, RandomSource random) {
+        super(level, x, y, z, xd, yd, zd, sprites.get(random));
+        this.setLifetime(38 + random.nextInt(16));
+        this.gravity = 0.0F;
+        this.friction = 0.86F;
+        this.quadSize = 0.12F;
+    }
+
+    @Override
+    public void tick() {
+        this.xo = this.x;
+        this.yo = this.y;
+        this.zo = this.z;
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
+            remove();
+            return;
+        }
+        Vec3 target = player.position().add(0.0D, player.getBbHeight() * 0.65D, 0.0D);
+        Vec3 delta = target.subtract(this.x, this.y, this.z);
+        double distance = delta.length();
+        if (distance < 0.7D) {
+            remove();
+            return;
+        }
+        Vec3 pull = delta.normalize().scale(Math.min(0.16D, 0.035D + distance * 0.012D));
+        this.xd = (this.xd + pull.x) * 0.92D;
+        this.yd = (this.yd + pull.y) * 0.92D;
+        this.zd = (this.zd + pull.z) * 0.92D;
+        this.move(this.xd, this.yd, this.zd);
+        if ((this.age++ & 1) == 0) {
+            this.level.addParticle(net.minecraft.core.particles.ParticleTypes.WITCH, this.x, this.y, this.z, 0.0D, 0.0D, 0.0D);
+        }
+        if (this.age >= this.lifetime) remove();
+    }
+
+    @Override
+    protected SingleQuadParticle.Layer getLayer() { return SingleQuadParticle.Layer.OPAQUE;
+    }
+
+    public static final class Provider implements ParticleProvider<SimpleParticleType> {
+        private final SpriteSet sprites;
+
+        public Provider(SpriteSet sprites) { this.sprites = sprites; }
+
+        @Override
+        public CoinParticle createParticle(SimpleParticleType options, ClientLevel level, double x, double y, double z,
+                                           double xd, double yd, double zd, RandomSource random) {
+            return new CoinParticle(level, x, y, z, xd, yd, zd, sprites, random);
+        }
+    }
+}

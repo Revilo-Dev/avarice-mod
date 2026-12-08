@@ -13,7 +13,7 @@
   "markers": [
     {
       "type": "CONNECTION",
-      "connectionId": "floor_one",
+      "connectionId": "forgotten_archives_1",
       "dataId": "minecraft:stone_bricks",
       "facing": "north",
       "openingHeight": 4,
@@ -24,7 +24,7 @@
     },
     {
       "type": "CONNECTION",
-      "connectionId": "floor_one",
+      "connectionId": "forgotten_archives_1",
       "dataId": "minecraft:stone_bricks",
       "facing": "south",
       "openingHeight": 4,
@@ -35,7 +35,7 @@
     },
     {
       "type": "CONNECTION",
-      "connectionId": "floor_one",
+      "connectionId": "forgotten_archives_1",
       "dataId": "minecraft:stone_bricks",
       "facing": "west",
       "openingHeight": 4,
@@ -46,7 +46,7 @@
     },
     {
       "type": "CONNECTION",
-      "connectionId": "floor_one",
+      "connectionId": "forgotten_archives_1",
       "dataId": "minecraft:stone_bricks",
       "facing": "east",
       "openingHeight": 4,

@@ -27,6 +27,7 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> TEST_CRAFTER = ITEMS.registerSimpleBlockItem(AvariceBlocks.TEST_CRAFTER);
     public static final DeferredItem<BlockItem> ROOM_CONTROLLER = ITEMS.registerSimpleBlockItem(AvariceBlocks.ROOM_CONTROLLER);
     public static final DeferredItem<BlockItem> ROOM_MARKER = ITEMS.registerSimpleBlockItem(AvariceBlocks.ROOM_MARKER);
+    public static final DeferredItem<BlockItem> DUNGEON_SPACE = ITEMS.registerSimpleBlockItem(AvariceBlocks.DUNGEON_SPACE);
     public static final DeferredItem<com.revilodev.avarice.item.Pouch> POUCH =
             ITEMS.registerItem("pouch", com.revilodev.avarice.item.Pouch::new, properties -> properties.stacksTo(1));
     public static final DeferredItem<com.revilodev.avarice.knowledge.KnowledgeBook> KNOWLEDGE_BOOK =

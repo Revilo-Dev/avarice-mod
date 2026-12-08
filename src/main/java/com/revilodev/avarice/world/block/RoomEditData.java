@@ -88,8 +88,14 @@ public final class RoomEditData extends BlockEntity {
 
     public void setMarker(RoomMarker marker) {
         this.marker = marker;
+        if (getLevel() != null && isMarker() && getBlockState().getValue(RoomMarkerBlock.TYPE) != marker.type()) {
+            getLevel().setBlock(getBlockPos(), getBlockState().setValue(RoomMarkerBlock.TYPE, marker.type()),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
         sync();
     }
+
+    private boolean isMarker() { return getBlockState().is(AvariceBlocks.ROOM_MARKER.get()); }
 
     private void sync() {
         setChanged();

@@ -4,9 +4,11 @@ import com.revilodev.avarice.Avarice;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 public final class AvariceCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Avarice.MODID);
@@ -25,8 +27,6 @@ public final class AvariceCreativeTabs {
                         output.accept(AvariceItems.ARCHIVE.get());
                         output.accept(AvariceItems.DAYLIGHT.get());
                         output.accept(AvariceItems.TEST_CRAFTER.get());
-                        output.accept(AvariceItems.ROOM_CONTROLLER.get());
-                        output.accept(AvariceItems.ROOM_MARKER.get());
                         output.accept(AvariceItems.POUCH.get());
                         output.accept(AvariceItems.KNOWLEDGE_BOOK.get());
                         AvariceItems.MATERIALS.forEach(item -> output.accept(item.get()));
@@ -51,6 +51,13 @@ public final class AvariceCreativeTabs {
 
     private static boolean isGear(String path) {
         return path.endsWith("_sword") || path.endsWith("_paxel") || path.endsWith("_magnet");
+    }
+
+    public static void buildOperatorItems(BuildCreativeModeTabContentsEvent event) {
+        if (!event.getTabKey().equals(CreativeModeTabs.OP_BLOCKS) || !event.hasPermissions()) return;
+        event.accept(AvariceItems.ROOM_CONTROLLER.get());
+        event.accept(AvariceItems.ROOM_MARKER.get());
+        event.accept(AvariceItems.DUNGEON_SPACE.get());
     }
 
     private AvariceCreativeTabs() { }

@@ -35,6 +35,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import java.util.UUID;
 
 @EventBusSubscriber(modid = Avarice.MODID)
@@ -190,6 +191,11 @@ public final class AvariceServerEvents {
     }
 
     @SubscribeEvent
+    public static void disableDungeonHealing(LivingHealEvent event) {
+        if (event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public static void collectCoinPile(PlayerInteractEvent.RightClickBlock event) {
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && axeCorner(event.getEntity(), event.getItemStack(), event.getPos(), false)) {
@@ -199,7 +205,9 @@ public final class AvariceServerEvents {
         }
         if (event.getLevel().isClientSide() || !event.getLevel().getBlockState(event.getPos()).is(com.revilodev.avarice.registry.AvariceBlocks.COIN_PILE.get())) return;
         ServerPlayer player = (ServerPlayer) event.getEntity();
-        Coins.add(player, 20 + player.getRandom().nextInt(31));
+        int value = com.revilodev.avarice.currency.CoinRewards.pileValue(player);
+        Coins.add(player, value);
+        com.revilodev.avarice.currency.CoinEffects.burst(player, event.getPos(), value);
         event.getLevel().removeBlock(event.getPos(), false);
         event.setCanceled(true);
     }

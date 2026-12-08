@@ -10,5 +10,9 @@
     "treasure",
     "exit"
   ],
-  "attempts": 4000
+  "attempts": 10000,
+  "starting_rooms": 20,
+  "growth": 1.65,
+  "minimum_exit_distance": 3,
+  "treasure_rooms": 2
 }

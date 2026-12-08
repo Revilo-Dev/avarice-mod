@@ -7,12 +7,19 @@ import java.util.List;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 
-public record RoomRules(String theme, List<RoomType> sequence, int attempts) {
+public record RoomRules(String theme, List<RoomType> sequence, int attempts, int startingRooms, double growth,
+                        int minimumExitDistance, int treasureRooms) {
+    public RoomRules(String theme, List<RoomType> sequence, int attempts) {
+        this(theme, sequence, attempts, sequence.size(), 1.0D, 1, 1);
+    }
+
     public RoomRules {
         sequence = List.copyOf(sequence);
         if (theme.isBlank() || sequence.size() < 2 || sequence.size() > 64 || sequence.getFirst() != RoomType.ENTRY_ROOM
-                || sequence.getLast() != RoomType.EXIT_ROOM || attempts < 1 || attempts > 100_000) {
-            throw new IllegalArgumentException("Dungeon rules need a theme, 2 to 64 pieces from entry to exit, and a bounded attempt budget");
+                || sequence.getLast() != RoomType.EXIT_ROOM || attempts < 1 || attempts > 100_000
+                || startingRooms < 2 || growth < 1.0D || !Double.isFinite(growth)
+                || minimumExitDistance < 1 || treasureRooms < 1) {
+            throw new IllegalArgumentException("Invalid dungeon generation rules");
         }
     }
 
@@ -22,7 +29,24 @@ public record RoomRules(String theme, List<RoomType> sequence, int attempts) {
             var json = JsonParser.parseReader(reader).getAsJsonObject();
             var sequence = new ArrayList<RoomType>();
             json.getAsJsonArray("sequence").forEach(type -> sequence.add(RoomType.parse(type.getAsString())));
-            return new RoomRules(json.get("theme").getAsString(), sequence, json.get("attempts").getAsInt());
+            return new RoomRules(json.get("theme").getAsString(), sequence, json.get("attempts").getAsInt(),
+                    json.get("starting_rooms").getAsInt(), json.get("growth").getAsDouble(),
+                    json.get("minimum_exit_distance").getAsInt(), json.get("treasure_rooms").getAsInt());
         }
+    }
+
+    public int roomCount(int floor) {
+        if (floor < 1) throw new IllegalArgumentException("floor must be positive");
+        return Math.max(startingRooms, Math.toIntExact(Math.round(startingRooms * Math.pow(growth, floor - 1))));
+    }
+
+    public int floorRadius(int floor) {
+        return Math.toIntExact(Math.round(120.0D * Math.pow(growth, floor - 1)));
+    }
+
+    public String connectionId(int floor) {
+        if (floor < 1) throw new IllegalArgumentException("floor must be positive");
+        String connectionTheme = theme.equals("archive") ? "forgotten_archives" : theme;
+        return connectionTheme + "_" + ((floor - 1) / 10 + 1);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "rarity=common": { "model": "avarice:block/lootbox_common" },
+    "rarity=uncommon": { "model": "avarice:block/lootbox_uncommon" },
+    "rarity=rare": { "model": "avarice:block/lootbox_rare" },
+    "rarity=epic": { "model": "avarice:block/lootbox_epic" },
+    "rarity=legendary": { "model": "avarice:block/lootbox_legendary" }
+  }
+}

@@ -47,13 +47,23 @@ public final class Stash extends SavedData {
     public int collect(ServerPlayer player) {
         int collected = 0;
         var inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (!isLoot(stack)) continue;
-            int amount = deposit(player, stack);
-            collected += amount;
-            if (amount < stack.getCount()) stack.shrink(amount);
-            else inventory.setItem(slot, ItemStack.EMPTY);
+        boolean moved;
+        do {
+            moved = false;
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (!isLoot(stack)) continue;
+                int before = stack.getCount();
+                int amount = deposit(player, stack.copy());
+                if (amount <= 0) continue;
+                collected += amount;
+                moved = true;
+                if (amount >= before) inventory.setItem(slot, ItemStack.EMPTY);
+                else stack.setCount(before - amount);
+            }
+        } while (moved);
+        if (collected > 0) {
+            inventory.setChanged();
         }
         return collected;
     }

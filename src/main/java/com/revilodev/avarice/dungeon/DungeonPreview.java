@@ -7,6 +7,7 @@ import com.revilodev.avarice.world.AvariceDimensions;
 import com.revilodev.avarice.world.AvariceTeleporter;
 import com.revilodev.avarice.world.StructureWorld;
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -58,10 +59,8 @@ public final class DungeonPreview {
         var dungeon = server.getLevel(AvariceDimensions.DUNGEON);
         if (dungeon == null) throw new IllegalStateException("The dungeon dimension is unavailable in this save.");
 
+        long startedAt = System.nanoTime();
         RoomLibrary.refresh(server);
-        if (inside && !returnTo(player, previous)) {
-            throw new IllegalStateException("Could not move you to a safe position for reset.");
-        }
 
         var session = new Session(player.getUUID(), inside ? previous.origin() : DungeonLocation.fromPlayer(player), seed);
         SESSIONS.put(server, session);
@@ -72,11 +71,17 @@ public final class DungeonPreview {
                     SESSIONS.remove(server, session);
                     return;
                 }
-                if (!AvariceTeleporter.teleport(player, dungeon, DungeonLocation.at(dungeon.dimension(), AREA.floorSpawn(FLOOR), 180))) {
+                if (!inside && !AvariceTeleporter.teleport(player, dungeon, DungeonLocation.at(dungeon.dimension(), AREA.floorSpawn(FLOOR), 180))) {
                     failed(player, session, "Could not enter the generated preview.");
                     return;
                 }
-                RoomAuthoring.message(player, "Dungeon preview ready with seed " + seed + ".");
+                if (reset) {
+                    double seconds = (System.nanoTime() - startedAt) / 1_000_000_000.0D;
+                    RoomAuthoring.message(player, String.format(Locale.ROOT,
+                            "Dungeon regenerated in %.2f seconds with seed %d.", seconds, seed));
+                } else {
+                    RoomAuthoring.message(player, "Dungeon preview ready with seed " + seed + ".");
+                }
             }, error -> failed(player, session, error));
         } catch (RuntimeException e) {
             SESSIONS.remove(server, session);

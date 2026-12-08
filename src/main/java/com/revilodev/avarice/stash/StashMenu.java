@@ -29,7 +29,8 @@ public final class StashMenu extends AbstractContainerMenu {
 
     private final SimpleContainer preview = new SimpleContainer(SIZE);
     private final DataSlot[][] counts = new DataSlot[SIZE][4];
-    private final DataSlot deposited = addDataSlot(DataSlot.standalone());
+    private final DataSlot depositedLow = addDataSlot(DataSlot.standalone());
+    private final DataSlot depositedHigh = addDataSlot(DataSlot.standalone());
     private final DataSlot depositAttempt = addDataSlot(DataSlot.standalone());
     private final ContainerLevelAccess access;
     private List<Stash.Entry> visible = List.of();
@@ -60,7 +61,9 @@ public final class StashMenu extends AbstractContainerMenu {
 
     public int depositAttempt() { return depositAttempt.get() & 0xffff; }
 
-    public int deposited() { return deposited.get() & 0xffff; }
+    public long deposited() {
+        return (depositedLow.get() & 0xffffL) | ((depositedHigh.get() & 0xffffL) << 16);
+    }
 
     public long count(int row) {
         long value = 0;
@@ -92,9 +95,10 @@ public final class StashMenu extends AbstractContainerMenu {
 
     private void depositAll(ServerPlayer player) {
         int added = Stash.get(player).collect(player);
-        deposited.set((short) (deposited() + added));
+        long total = deposited() + added;
+        depositedLow.set((short) total);
+        depositedHigh.set((short) (total >>> 16));
         depositAttempt.set((short) (depositAttempt() + 1));
-        player.getInventory().setChanged();
         refresh(player);
     }
 

@@ -30,6 +30,14 @@ public final class Network {
         event.registrar(PROTOCOL_VERSION)
                 .playToClient(DaylightPayload.TYPE, DaylightPayload.CODEC, (payload, context) ->
                         context.enqueueWork(() -> ClientDaylight.apply(payload)))
+                .playToClient(CoinBurstPayload.TYPE, CoinBurstPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    try {
+                        Class.forName("com.revilodev.avarice.client.CoinBurstClient")
+                                .getMethod("apply", CoinBurstPayload.class).invoke(null, payload);
+                    } catch (ReflectiveOperationException exception) {
+                        Avarice.LOGGER.warn("Could not show coin burst", exception);
+                    }
+                }))
                 .playToClient(ItemDefinitionsPayload.TYPE, ItemDefinitionsPayload.STREAM_CODEC, Network::handleItemDefinitions)
                 .playToClient(PlayerDataPayload.TYPE, PlayerDataPayload.STREAM_CODEC, Network::handlePlayerData)
                 .playToClient(RoomAuthoringPayload.TYPE, RoomAuthoringPayload.CODEC, (payload, context) -> context.enqueueWork(() -> openClientRoomEditor(payload)))
@@ -46,6 +54,10 @@ public final class Network {
 
     }
 
+    public static void sendCoinBurst(ServerPlayer player, CoinBurstPayload payload) {
+        PacketDistributor.sendToPlayer(player, payload);
+    }
+
     public static void sendItemDefinitions(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new ItemDefinitionsPayload(ItemDefs.serializeCurrent()));
     }
@@ -60,7 +72,7 @@ public final class Network {
 
     public static void openRoomAuthoring(ServerPlayer player, RoomEditData editor, int mode) {
         var marker = editor.marker() == null ? new RoomMarker(com.revilodev.avarice.room.RoomMarkerType.CONNECTION,
-                0, 0, 0, "north", "", "floor_one", 3, 4) : editor.marker();
+                0, 0, 0, "north", "", "forgotten_archives_1", 3, 4) : editor.marker();
         var connections = mode == 0 ? java.util.List.<String>of() : connectionIds((ServerLevel) player.level(), editor);
         PacketDistributor.sendToPlayer(player, new RoomAuthoringPayload(editor.getBlockPos(), mode,
                 GSON.toJson(mode == 0 ? editor.controller() : marker), java.util.Optional.ofNullable(editor.first()),
@@ -69,7 +81,7 @@ public final class Network {
 
     private static java.util.List<String> connectionIds(ServerLevel level, RoomEditData editor) {
         var ids = new java.util.TreeSet<String>();
-        ids.add("floor_one");
+        ids.add("forgotten_archives_1");
         try {
             for (var room : RoomLibrary.rooms(level.getServer())) {
                 for (var marker : room.definition().markers()) {

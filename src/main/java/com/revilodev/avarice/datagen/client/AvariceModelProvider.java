@@ -1,19 +1,26 @@
 package com.revilodev.avarice.datagen.client;
 
 import com.revilodev.avarice.Avarice;
+import com.revilodev.avarice.room.RoomMarkerType;
 import com.revilodev.avarice.registry.AvariceBlocks;
 import com.revilodev.avarice.registry.AvariceItems;
+import com.revilodev.avarice.world.block.RoomMarkerBlock;
 import java.util.stream.Stream;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Holder;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
 public final class AvariceModelProvider extends ModelProvider {
@@ -47,13 +54,10 @@ public final class AvariceModelProvider extends ModelProvider {
         blockModels.createTrivialBlock(AvariceBlocks.TEST_CRAFTER.get(), TexturedModel.CUBE.updateTexture(
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/crafting_table_side")))));
         blockModels.createTrivialBlock(AvariceBlocks.ROOM_CONTROLLER.get(), TexturedModel.CUBE.updateTexture(
-                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/command_block")))));
-        blockModels.createTrivialBlock(AvariceBlocks.ROOM_MARKER.get(), TexturedModel.CUBE.updateTexture(
-                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/magenta_glazed_terracotta")))));
-        blockModels.createTrivialBlock(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get(), TexturedModel.CUBE.updateTexture(
-                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/chiseled_bookshelf_occupied")))));
-        blockModels.createTrivialBlock(AvariceBlocks.LOOT_CRATE.get(), TexturedModel.CUBE.updateTexture(
-                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/chest")))));
+                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.fromNamespaceAndPath("avarice", "block/dev/structure")))));
+        markerModels(blockModels);
+        blockModels.createAirLikeBlock(AvariceBlocks.DUNGEON_SPACE.get(), Items.BARRIER);
+        itemModels.generateFlatItem(AvariceItems.DUNGEON_SPACE.get(), Items.BARRIER, flat);
         blockModels.createTrivialBlock(
                 AvariceBlocks.DUNGEON_GATEWAY.get(),
                 TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, GATEWAY_TEXTURE))
@@ -66,12 +70,32 @@ public final class AvariceModelProvider extends ModelProvider {
 
     @Override
     protected Stream<? extends Holder<Block>> getKnownBlocks() {
-        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.KNOWLEDGE_BOOK_BLOCK, AvariceBlocks.LOOT_CRATE);
+        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.DUNGEON_SPACE);
     }
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
         return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH,
-                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER));
+                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER, AvariceItems.DUNGEON_SPACE));
+    }
+
+    private static void markerModels(BlockModelGenerators blockModels) {
+        var marker = AvariceBlocks.ROOM_MARKER.get();
+        var models = new java.util.EnumMap<RoomMarkerType, Identifier>(RoomMarkerType.class);
+        for (var type : RoomMarkerType.values()) {
+            String texture = switch (type) {
+                case CONNECTION -> "connection";
+                case POINT_OF_INTEREST -> "poi";
+                case CHEST_SPAWN -> "chest";
+                case MOB_SPAWN -> "mob";
+                case SUBSTRUCTURE_SPAWN -> "coin";
+            };
+            models.put(type, ModelTemplates.CUBE_ALL.createWithSuffix(marker, "_" + type.getSerializedName(),
+                    TextureMapping.cube(new Material(Identifier.fromNamespaceAndPath(Avarice.MODID, "block/dev/" + texture))),
+                    blockModels.modelOutput));
+        }
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(marker)
+                .with(PropertyDispatch.initial(RoomMarkerBlock.TYPE).generate(type -> BlockModelGenerators.plainVariant(models.get(type)))));
+        blockModels.registerSimpleItemModel(marker, models.get(RoomMarkerType.CONNECTION));
     }
 }

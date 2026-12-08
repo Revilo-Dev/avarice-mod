@@ -19,6 +19,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceBlocks.TEST_CRAFTER.get(), "Test Crafter");
         add(AvariceBlocks.ROOM_CONTROLLER.get(), "Dungeon Structure");
         add(AvariceBlocks.ROOM_MARKER.get(), "Room Marker");
+        add(AvariceBlocks.DUNGEON_SPACE.get(), "Dungeon Space");
         add("message.avarice.daylight.abyss_only", "The Daylight Generator only works in The Abyss.");
         add("message.avarice.daylight.busy", "Wait for the sky to settle or use the active generator.");
         add(AvariceItems.POUCH.get(), "Pouch");

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/cube","textures":{"down":"avarice:block/lootbox/lootbox-bottom","up":"avarice:block/lootbox/lootbox-top","north":"avarice:block/lootbox/epic-lootbox-side","south":"avarice:block/lootbox/epic-lootbox-side","west":"avarice:block/lootbox/epic-lootbox-side","east":"avarice:block/lootbox/epic-lootbox-side"}}

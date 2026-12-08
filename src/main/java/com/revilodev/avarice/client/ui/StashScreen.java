@@ -24,7 +24,7 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     private static final int INPUT_Y = 127;
     private static final int INPUT_WIDTH = 31;
     private static final int INPUT_HEIGHT = 12;
-    private int lastDeposit;
+    private long lastDeposit;
     private int lastAttempt;
     private long feedbackStart;
     private String feedback = "";
@@ -70,10 +70,10 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         long now = System.nanoTime();
-        int deposited = menu.deposited();
+        long deposited = menu.deposited();
         int attempt = menu.depositAttempt();
         if (attempt != lastAttempt) {
-            int moved = (deposited - lastDeposit) & 0xffff;
+            long moved = deposited - lastDeposit;
             feedback = moved == 0 ? "No items to stash" : "+" + compactCount(moved);
             lastAttempt = attempt;
             feedbackStart = now;
@@ -88,8 +88,8 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
                 topPos + INPUT_Y - 9 - rise, (alpha << 24) | (feedback.startsWith("+") ? 0x55ff55 : 0xffffff), true);
     }
 
-    private static String compactCount(int count) {
-        if (count < 1000) return Integer.toString(count);
+    private static String compactCount(long count) {
+        if (count < 1000) return Long.toString(count);
         int tenths = Math.round(count / 100.0F);
         return tenths / 10 + (tenths % 10 == 0 ? "" : "." + tenths % 10) + "k";
     }

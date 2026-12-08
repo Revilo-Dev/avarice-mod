@@ -2,6 +2,7 @@ package com.revilodev.avarice.registry;
 
 import com.revilodev.avarice.Avarice;
 import com.revilodev.avarice.world.block.DungeonGatewayBlock;
+import net.minecraft.world.level.block.BarrierBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -48,6 +49,9 @@ public final class AvariceBlocks {
     public static final DeferredBlock<com.revilodev.avarice.world.block.RoomMarkerBlock> ROOM_MARKER = BLOCKS.registerBlock(
             "room_marker", com.revilodev.avarice.world.block.RoomMarkerBlock::new,
             properties -> properties.strength(0.5F).sound(SoundType.WOOD));
+    public static final DeferredBlock<BarrierBlock> DUNGEON_SPACE = BLOCKS.registerBlock(
+            "dungeon_space", BarrierBlock::new,
+            properties -> properties.strength(-1.0F, 3_600_000.0F).noLootTable());
 
     private AvariceBlocks() { }
 }

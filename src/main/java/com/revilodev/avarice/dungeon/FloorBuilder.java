@@ -52,10 +52,12 @@ public final class FloorBuilder {
         var key = key(area, floor);
         var previous = data.floors.get(key);
         try {
-            var origin = area.floorOrigin(floor);
-            var limits = new Selection(origin.offset(-120, -48, -120), origin.offset(120, 200, 120));
             var catalogue = RoomLibrary.rooms(server);
-            var layout = RoomAssembler.plan(catalogue, RoomRules.load(server), area.floorSpawn(floor), seed, limits);
+            var rules = RoomRules.load(server);
+            var origin = area.floorOrigin(floor);
+            int radius = rules.floorRadius(floor);
+            var limits = new Selection(origin.offset(-radius, -48, -radius), origin.offset(radius, 200, radius));
+            var layout = RoomAssembler.plan(catalogue, rules, area.floorSpawn(floor), seed, limits, floor);
             var rooms = RoomAssembler.expand(layout, catalogue, limits);
             var exit = layout.rooms().getLast();
             var exitId = Identifier.fromNamespaceAndPath("avarice", "dungeon_exit").toString();
@@ -67,7 +69,8 @@ public final class FloorBuilder {
             var current = rooms.stream().map(Box::of).toList();
             var old = previous == null ? List.<Box>of() : previous.boxes();
             String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
-            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag);
+            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor);
+            var shells = rooms.stream().map(piece -> RoomAssembler.shell(level, piece, rooms)).iterator();
             var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
             data.floors.put(key, new State(run, owned, false));
             data.setDirty();
@@ -76,6 +79,7 @@ public final class FloorBuilder {
                 private Selection clear;
                 private long index;
                 private RoomTasks.Step write;
+                private RoomTasks.Step shell;
                 private boolean removedOldMobs;
 
                 @Override public boolean advance() {
@@ -100,6 +104,11 @@ public final class FloorBuilder {
                         removedOldMobs = true;
                     }
                     if (write == null && writes.hasNext()) write = writes.next();
+                    if (write == null && shells.hasNext()) shell = shells.next();
+                    if (write == null && shell != null) {
+                        if (shell.advance()) shell = null;
+                        return false;
+                    }
                     if (write == null) return markers.advance();
                     if (write.advance()) write = null;
                     return false;
@@ -125,8 +134,8 @@ public final class FloorBuilder {
 
     private record Box(int x, int y, int z, int endX, int endY, int endZ) {
         static Box of(RoomPlacement piece) {
-            var pos = piece.origin();
-            var end = piece.end();
+            var pos = piece.origin().offset(-1, -1, -1);
+            var end = piece.end().offset(1, 1, 1);
             return new Box(pos.getX(), pos.getY(), pos.getZ(), end.getX(), end.getY(), end.getZ());
         }
 

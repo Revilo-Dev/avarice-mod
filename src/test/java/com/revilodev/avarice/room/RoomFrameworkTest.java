@@ -33,6 +33,18 @@ class RoomFrameworkTest {
     }
 
     @Test
+    void branchingFloorProfileScalesRoomCountAndBounds() {
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.EXIT_ROOM), 4000,
+                20, 1.65D, 10, 2);
+
+        assertEquals(20, rules.roomCount(1));
+        assertEquals(33, rules.roomCount(2));
+        assertEquals(54, rules.roomCount(3));
+        assertEquals(120, rules.floorRadius(1));
+        assertEquals(198, rules.floorRadius(2));
+    }
+
+    @Test
     void overlapDetectionRejectsIntersectingBounds() {
         RoomSnapshot first = snapshot("first", RoomType.ROOM);
         RoomSnapshot second = snapshot("second", RoomType.CORRIDOR);
@@ -92,6 +104,16 @@ class RoomFrameworkTest {
                 assertEquals(1, Math.abs(delta.getX()) + Math.abs(delta.getZ()));
                 assertEquals(0, delta.getY());
             }
+        }
+
+        var branching = new RoomRules("archive", rules.sequence(), 10000, 20, 1.65D, 3, 2);
+        for (long seed = 0; seed < 32; seed++) {
+            var generated = RoomAssembler.plan(rooms, branching, BlockPos.ZERO, seed, limits, 1);
+            assertEquals(20, generated.rooms().size());
+            assertEquals(19, generated.links().size());
+            assertEquals(2, generated.rooms().stream().filter(room ->
+                    room.room().definition().type() == RoomType.TREASURE_ROOM).count());
+            assertEquals(RoomType.EXIT_ROOM, generated.rooms().getLast().room().definition().type());
         }
     }
 

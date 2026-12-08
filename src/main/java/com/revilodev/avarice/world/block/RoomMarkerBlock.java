@@ -9,10 +9,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class RoomMarkerBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
-    public RoomMarkerBlock(Properties properties) { super(properties); }
+    public static final EnumProperty<com.revilodev.avarice.room.RoomMarkerType> TYPE =
+            EnumProperty.create("type", com.revilodev.avarice.room.RoomMarkerType.class);
+
+    public RoomMarkerBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(TYPE, com.revilodev.avarice.room.RoomMarkerType.CONNECTION));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(TYPE);
+    }
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

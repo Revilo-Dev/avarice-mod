@@ -29,6 +29,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 
 public final class RoomAssembler {
+    private static final double HALLWAY_DEAD_END_CHANCE = 0.05D;
+
     private RoomAssembler() { }
 
     public static FloorLayout plan(List<RoomSnapshot> rooms, RoomRules rules, BlockPos origin, long seed, Selection bounds) {
@@ -36,7 +38,7 @@ public final class RoomAssembler {
         var layout = new ArrayList<RoomPlacement>();
         var links = new ArrayList<RoomLink>();
         var pools = rules.sequence().stream().map(type -> rooms.stream()
-                .filter(room -> room.definition().type() == type && room.definition().theme().equals(rules.theme())).toList()).toList();
+                .filter(room -> room.definition().type() == type && themeMatches(room, rules.theme())).toList()).toList();
         int[] attempts = {rules.attempts()};
         if (!extend(pools, origin, bounds, random, layout, links, attempts)) {
             throw new IllegalArgumentException("No connected layout satisfies the structure rules within " + rules.attempts() + " attempts");
@@ -44,37 +46,146 @@ public final class RoomAssembler {
         return new FloorLayout(layout, links);
     }
 
+    public static FloorLayout plan(List<RoomSnapshot> rooms, RoomRules rules, BlockPos origin, long seed,
+                                   Selection bounds, int floor) {
+        if (floor < 1) throw new IllegalArgumentException("floor must be positive");
+        var random = new Random(seed);
+        var pools = branchingPools(rooms, rules, random, floor);
+        var layout = new ArrayList<RoomPlacement>();
+        var links = new ArrayList<RoomLink>();
+        int[] attempts = {Math.max(1, rules.attempts() / 4)};
+        if (!extend(pools, origin, bounds, random, layout, links, attempts, rules.minimumExitDistance())) {
+            int remaining = rules.attempts() - Math.max(1, rules.attempts() / 4);
+            boolean recovered = false;
+            for (int retry = 0; retry < 8 && !recovered; retry++) {
+                layout.clear();
+                links.clear();
+                attempts[0] = Math.max(1, remaining / (8 - retry));
+                remaining -= attempts[0];
+                recovered = extend(pools, origin, bounds, new Random(seed + 0x9E3779B97F4A7C15L * (retry + 1L)),
+                        layout, links, attempts, 1, false);
+            }
+            if (!recovered) {
+                throw new IllegalArgumentException("No branching layout satisfies placement, bounds, and connection rules: rooms="
+                        + rules.roomCount(floor) + ", minimum_exit_distance=" + rules.minimumExitDistance()
+                        + ", bounds=" + bounds.width() + "x" + bounds.height() + "x" + bounds.depth()
+                        + ", attempts=" + rules.attempts() + " across 8 layout seeds");
+            }
+        }
+        addCrossLinks(layout, links);
+        return new FloorLayout(layout, links);
+    }
+
+    private static List<List<RoomSnapshot>> branchingPools(List<RoomSnapshot> rooms, RoomRules rules,
+                                                            Random random, int floor) {
+        var entry = rooms.stream().filter(room -> room.definition().type() == RoomType.ENTRY_ROOM
+                && themeMatches(room, rules.theme())).toList();
+        var exit = rooms.stream().filter(room -> room.definition().type() == RoomType.EXIT_ROOM
+                && themeMatches(room, rules.theme())).toList();
+        var treasure = rooms.stream().filter(room -> room.definition().type() == RoomType.TREASURE_ROOM
+                && themeMatches(room, rules.theme())).toList();
+        var special = rooms.stream().filter(room -> room.definition().type() == RoomType.SPECIAL_ROOM
+                && themeMatches(room, rules.theme())).toList();
+        var common = rooms.stream().filter(room -> room.definition().type() == RoomType.ROOM
+                && themeMatches(room, rules.theme())).toList();
+        var corridors = rooms.stream().filter(room -> room.definition().type() == RoomType.CORRIDOR
+                && themeMatches(room, rules.theme())).toList();
+        var hallways = rooms.stream().filter(room -> room.definition().type() == RoomType.HALLWAY
+                && themeMatches(room, rules.theme())).toList();
+        if (entry.isEmpty() || exit.isEmpty() || treasure.isEmpty()) {
+            throw new IllegalArgumentException("Branching generation requires entry, exit, and treasure rooms");
+        }
+        var ordinary = rooms.stream().filter(room -> themeMatches(room, rules.theme())
+                && room.definition().type() != RoomType.ENTRY_ROOM && room.definition().type() != RoomType.EXIT_ROOM
+                && room.definition().type() != RoomType.TREASURE_ROOM && room.definition().type() != RoomType.SPECIAL_ROOM).toList();
+        var pools = new ArrayList<List<RoomSnapshot>>();
+        pools.add(entry);
+        int middle = rules.roomCount(floor) - 2;
+        int treasureCount = Math.min(rules.treasureRooms(), middle);
+        for (int index = 0; index < middle; index++) {
+            if (index < treasureCount) pools.add(treasure);
+            else if (index == treasureCount && !special.isEmpty()) pools.add(special);
+            else {
+                int ordinaryIndex = index - treasureCount - (special.isEmpty() ? 0 : 1);
+                List<RoomSnapshot> pool = switch (ordinaryIndex % 6) {
+                    case 0 -> common;
+                    case 1, 2, 4 -> corridors;
+                    default -> hallways;
+                };
+                pools.add(pool.isEmpty() ? ordinary : pool);
+            }
+        }
+        pools.add(exit);
+        return pools;
+    }
+
+    private static boolean themeMatches(RoomSnapshot room, String theme) {
+        String roomTheme = room.definition().theme();
+        return roomTheme.equals(theme) || roomTheme.equals("forgotten_archives") && theme.equals("archive");
+    }
+
     private static boolean extend(List<List<RoomSnapshot>> pools, BlockPos origin, Selection bounds, Random random,
                                   List<RoomPlacement> layout, List<RoomLink> links, int[] attempts) {
+        return extend(pools, origin, bounds, random, layout, links, attempts, 0);
+    }
+
+    private static boolean extend(List<List<RoomSnapshot>> pools, BlockPos origin, Selection bounds, Random random,
+                                  List<RoomPlacement> layout, List<RoomLink> links, int[] attempts, int minimumExitDistance) {
+        return extend(pools, origin, bounds, random, layout, links, attempts, minimumExitDistance, true);
+    }
+
+    private static boolean extend(List<List<RoomSnapshot>> pools, BlockPos origin, Selection bounds, Random random,
+                                  List<RoomPlacement> layout, List<RoomLink> links, int[] attempts,
+                                  int minimumExitDistance, boolean enforceHallwayRule) {
         int index = layout.size();
-        if (index == pools.size()) return true;
+        if (index == pools.size()) {
+            return graphDistance(layout.getFirst(), layout.getLast(), links) >= minimumExitDistance
+                    && (!enforceHallwayRule || hallwaysHaveNoUnexpectedDeadEnds(layout, links, random, minimumExitDistance == 0));
+        }
         if (attempts[0] <= 0) return false;
         var candidates = new ArrayList<>(pools.get(index).stream().map(room ->
                 new Weighted(room, -Math.log(1 - random.nextDouble()) / room.definition().selectionWeight())).toList());
-        candidates.sort(java.util.Comparator.comparingDouble(Weighted::key));
-        var parent = index == 0 ? null : layout.getLast();
-        for (var candidate : candidates) {
-            var room = candidate.room();
-            var rotations = new ArrayList<>(room.definition().allowedRotations());
-            java.util.Collections.shuffle(rotations, random);
-            for (var rotation : rotations) {
-                var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
-                if (parent == null) {
-                    var d = room.definition();
-                    var start = new RoomPlacement(room, origin.subtract(zero.at(d.originX(), d.originY(), d.originZ())), rotation);
-                    if (tryPiece(start, null, pools, origin, bounds, random, layout, links, attempts)) return true;
-                    continue;
-                }
-                for (var out : connections(parent)) {
-                    if (!links.isEmpty() && links.getLast().path().getLast().equals(parent.at(out))) continue;
-                    var direction = facing(parent, out);
-                    for (var in : connections(zero)) {
-                        if (!compatible(out, direction, in, facing(zero, in))) continue;
-                        var start = parent.at(out).relative(direction).subtract(zero.at(in));
-                        var next = new RoomPlacement(room, start, rotation);
-                        var link = new RoomLink(parent, next, List.of(parent.at(out), next.at(in)));
-                        if (tryPiece(next, link, pools, origin, bounds, random, layout, links, attempts)) return true;
-                        if (attempts[0] <= 0) return false;
+        candidates.sort(java.util.Comparator
+                .comparingInt((Weighted candidate) -> candidate.room().definition().width()
+                        * candidate.room().definition().depth())
+                .thenComparingDouble(Weighted::key));
+        var parents = index == 0 ? java.util.Collections.<RoomPlacement>singletonList(null) : new ArrayList<>(layout);
+        if (index == pools.size() - 1) {
+            parents.removeIf(parent -> graphDistance(layout.getFirst(), parent, links) < minimumExitDistance - 1);
+        } else if (index > 0 && minimumExitDistance == 0) {
+            parents = List.of(layout.getLast());
+        } else if (index > 0 && index <= minimumExitDistance) {
+            parents = List.of(layout.getLast());
+        } else {
+            parents.sort(java.util.Comparator.comparingInt(parent -> isUnfinishedHallway(parent, links) ? 0 : 1));
+        }
+        if (parents.isEmpty()) return false;
+        for (var parent : parents) {
+            for (var candidate : candidates) {
+                var room = candidate.room();
+                var rotations = new ArrayList<>(room.definition().allowedRotations());
+                rotations.sort(java.util.Comparator.comparingInt(rotation ->
+                        rotation.width(room.definition().width(), room.definition().depth())));
+                for (var rotation : rotations) {
+                    var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
+                    if (parent == null) {
+                        var d = room.definition();
+                        var start = new RoomPlacement(room, origin.subtract(zero.at(d.originX(), d.originY(), d.originZ())), rotation);
+                        if (tryPiece(start, null, pools, origin, bounds, random, layout, links, attempts,
+                                minimumExitDistance, enforceHallwayRule)) return true;
+                        continue;
+                    }
+                    for (var out : connections(parent)) {
+                        var direction = facing(parent, out);
+                        for (var in : connections(zero)) {
+                            if (!compatible(out, direction, in, facing(zero, in))) continue;
+                            var start = parent.at(out).relative(direction).subtract(zero.at(in));
+                            var next = new RoomPlacement(room, start, rotation);
+                            var link = new RoomLink(parent, next, List.of(parent.at(out), next.at(in)));
+                            if (tryPiece(next, link, pools, origin, bounds, random, layout, links, attempts,
+                                    minimumExitDistance, enforceHallwayRule)) return true;
+                            if (attempts[0] <= 0) return false;
+                        }
                     }
                 }
             }
@@ -82,13 +193,84 @@ public final class RoomAssembler {
         return false;
     }
 
+    private static int graphDistance(RoomPlacement start, RoomPlacement target, List<RoomLink> links) {
+        if (start.equals(target)) return 0;
+        var distances = new java.util.HashMap<RoomPlacement, Integer>();
+        var pending = new java.util.ArrayDeque<RoomPlacement>();
+        distances.put(start, 0);
+        pending.add(start);
+        while (!pending.isEmpty()) {
+            var current = pending.remove();
+            int distance = distances.get(current) + 1;
+            for (var link : links) {
+                RoomPlacement next = link.from().equals(current) ? link.to()
+                        : link.to().equals(current) ? link.from() : null;
+                if (next != null && distances.putIfAbsent(next, distance) == null) {
+                    if (next.equals(target)) return distance;
+                    pending.add(next);
+                }
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    private static boolean hallwaysHaveNoUnexpectedDeadEnds(List<RoomPlacement> layout, List<RoomLink> links,
+                                                            Random random, boolean legacy) {
+        if (legacy) return true;
+        boolean deadEnd = false;
+        for (var placement : layout) {
+            if (placement.room().definition().type() == RoomType.HALLWAY
+                    && links.stream().filter(link -> link.from().equals(placement) || link.to().equals(placement)).count() <= 1) {
+                deadEnd = true;
+            }
+        }
+        return !deadEnd || random.nextDouble() <= HALLWAY_DEAD_END_CHANCE;
+    }
+
+    private static boolean isUnfinishedHallway(RoomPlacement placement, List<RoomLink> links) {
+        return placement.room().definition().type() == RoomType.HALLWAY
+                && links.stream().filter(link -> link.from().equals(placement) || link.to().equals(placement)).count() <= 1;
+    }
+
+    private static void addCrossLinks(List<RoomPlacement> layout, List<RoomLink> links) {
+        for (int firstIndex = 0; firstIndex < layout.size(); firstIndex++) {
+            var first = layout.get(firstIndex);
+            for (int secondIndex = firstIndex + 1; secondIndex < layout.size(); secondIndex++) {
+                var second = layout.get(secondIndex);
+                if (overlaps(first, second)) continue;
+                for (var out : connections(first)) {
+                    var direction = facing(first, out);
+                    for (var in : connections(second)) {
+                        if (!compatible(out, direction, in, facing(second, in))
+                                || !first.at(out).relative(direction).equals(second.at(in))) continue;
+                        boolean known = links.stream().anyMatch(link -> link.from().equals(first) && link.to().equals(second)
+                                || link.from().equals(second) && link.to().equals(first));
+                        if (!known) links.add(new RoomLink(first, second, List.of(first.at(out), second.at(in))));
+                    }
+                }
+            }
+        }
+    }
+
     private static boolean tryPiece(RoomPlacement next, RoomLink link, List<List<RoomSnapshot>> pools, BlockPos origin,
                                     Selection bounds, Random random, List<RoomPlacement> layout, List<RoomLink> links, int[] attempts) {
+        return tryPiece(next, link, pools, origin, bounds, random, layout, links, attempts, 0);
+    }
+
+    private static boolean tryPiece(RoomPlacement next, RoomLink link, List<List<RoomSnapshot>> pools, BlockPos origin,
+                                    Selection bounds, Random random, List<RoomPlacement> layout, List<RoomLink> links,
+                                    int[] attempts, int minimumExitDistance) {
+        return tryPiece(next, link, pools, origin, bounds, random, layout, links, attempts, minimumExitDistance, true);
+    }
+
+    private static boolean tryPiece(RoomPlacement next, RoomLink link, List<List<RoomSnapshot>> pools, BlockPos origin,
+                                    Selection bounds, Random random, List<RoomPlacement> layout, List<RoomLink> links,
+                                    int[] attempts, int minimumExitDistance, boolean enforceHallwayRule) {
         if (--attempts[0] < 0 || !bounds.contains(next.origin()) || !bounds.contains(next.end())
                 || layout.stream().anyMatch(existing -> overlaps(existing, next))) return false;
         layout.add(next);
         if (link != null) links.add(link);
-        if (extend(pools, origin, bounds, random, layout, links, attempts)) return true;
+        if (extend(pools, origin, bounds, random, layout, links, attempts, minimumExitDistance, enforceHallwayRule)) return true;
         layout.removeLast();
         if (link != null) links.removeLast();
         return false;
@@ -272,6 +454,34 @@ public final class RoomAssembler {
         };
     }
 
+    public static RoomTasks.Step shell(ServerLevel level, RoomPlacement placement, List<RoomPlacement> rooms) {
+        var min = placement.origin().offset(-1, -1, -1);
+        var max = placement.end().offset(1, 1, 1);
+        long width = (long) max.getX() - min.getX() + 1;
+        long depth = (long) max.getZ() - min.getZ() + 1;
+        long height = (long) max.getY() - min.getY() + 1;
+        long volume = width * depth * height;
+        return new RoomTasks.Step() {
+            private long index;
+
+            @Override public boolean advance() {
+                while (index < volume) {
+                    long current = index++;
+                    int x = Math.toIntExact(current % width);
+                    int z = Math.toIntExact(current / width % depth);
+                    int y = Math.toIntExact(current / width / depth);
+                    var pos = min.offset(x, y, z);
+                    if ((x != 0 && x != width - 1) && (y != 0 && y != height - 1) && (z != 0 && z != depth - 1)) continue;
+                    if (rooms.stream().noneMatch(room -> room.contains(pos))) {
+                        level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                    return index == volume;
+                }
+                return true;
+            }
+        };
+    }
+
     public static void editorMarkers(ServerLevel level, RoomPlacement placement) {
         for (var marker : placement.room().definition().markers()) {
             var pos = placement.at(marker);
@@ -281,6 +491,11 @@ public final class RoomAssembler {
     }
 
     public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed, String mobTag) {
+        return runtimeMarkers(level, rooms, layout, seed, mobTag, 1);
+    }
+
+    public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
+                                                String mobTag, int floor) {
         var openings = new HashSet<BlockPos>();
         for (var link : layout.links()) openings.addAll(link.path());
         var random = new Random(seed);
@@ -308,7 +523,10 @@ public final class RoomAssembler {
                         });
                     }
                     case POINT_OF_INTEREST -> work.add(() -> {
-                        level.setBlock(pos, parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name())), Block.UPDATE_ALL);
+                        var state = parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name()));
+                        int count = state.is(AvariceBlocks.COIN_PILE.get()) || state.is(AvariceBlocks.LOOT_CRATE.get())
+                                ? com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D) : 1;
+                        for (var patchPos : patchPositions(level, pos, count, level.getRandom())) level.setBlock(patchPos, state, Block.UPDATE_ALL);
                         return true;
                     });
                     case CHEST_SPAWN -> work.add(() -> {
@@ -321,12 +539,16 @@ public final class RoomAssembler {
                         return true;
                     });
                     case MOB_SPAWN -> work.add(() -> {
-                        var entity = entityType(marker).create(level, EntitySpawnReason.STRUCTURE);
-                        if (entity == null) throw new IllegalStateException("Could not create entity " + marker.dataId());
-                        entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, facing(placement, marker).toYRot(), 0);
-                        entity.addTag(mobTag);
-                        if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
-                        if (!level.addFreshEntity(entity)) throw new IllegalStateException("Could not spawn " + marker.dataId());
+                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D);
+                        for (var spawnPos : patchPositions(level, pos, count, level.getRandom())) {
+                            var entity = entityType(marker).create(level, EntitySpawnReason.STRUCTURE);
+                            if (entity == null) throw new IllegalStateException("Could not create entity " + marker.dataId());
+                            entity.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
+                                    facing(placement, marker).toYRot(), 0);
+                            entity.addTag(mobTag);
+                            if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
+                            if (!level.addFreshEntity(entity)) throw new IllegalStateException("Could not spawn " + marker.dataId());
+                        }
                         return true;
                     });
                     case SUBSTRUCTURE_SPAWN -> { }
@@ -344,6 +566,23 @@ public final class RoomAssembler {
                 return current == null && !remaining.hasNext();
             }
         };
+    }
+
+    private static List<BlockPos> patchPositions(ServerLevel level, BlockPos center, int count, net.minecraft.util.RandomSource random) {
+        var candidates = new ArrayList<BlockPos>();
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            candidates.add(center.offset(x, 0, z));
+        }
+        java.util.Collections.shuffle(candidates, new Random(random.nextLong()));
+        candidates.sort(java.util.Comparator.comparingInt(pos -> pos.distManhattan(center)));
+        var result = new ArrayList<BlockPos>();
+        for (var candidate : candidates) {
+            if (result.size() >= count || !level.getBlockState(candidate).isAir()
+                    || !level.getBlockState(candidate.below()).isFaceSturdy(level, candidate.below(), Direction.UP)) continue;
+            result.add(candidate);
+        }
+        if (result.isEmpty()) result.add(center);
+        return result;
     }
 
     private static net.minecraft.world.entity.EntityType<?> entityType(RoomMarker marker) {
