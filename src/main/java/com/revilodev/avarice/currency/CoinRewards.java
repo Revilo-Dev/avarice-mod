@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class CoinRewards {
     public static final int BASE_PILE_VALUE = 25;
-    public static final int MAX_VISUAL_COINS = 64;
+    public static final int MAX_VISUAL_COINS = 256;
 
     private CoinRewards() { }
 

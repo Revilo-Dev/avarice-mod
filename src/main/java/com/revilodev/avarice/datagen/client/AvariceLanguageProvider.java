@@ -53,7 +53,6 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceItems.ARCANIUM_PAXEL.get(), "Arcanium Paxel");
         add(AvariceItems.PRISMATIC_STEEL_PAXEL.get(), "Prismatic Steel Paxel");
         add(AvariceItems.MANA_STEEL_MAGNET.get(), "Mana Steel Magnet");
-        add(AvariceItems.DUNGEON_MAGNET.get(), "Dungeon Magnet");
         add(AvariceItems.ELIXRITE_MAGNET.get(), "Elixrite Magnet");
         add(AvariceItems.ASTRITE_MAGNET.get(), "Astrite Magnet");
         add(AvariceItems.LUNARIUM_MAGNET.get(), "Lunarium Magnet");
@@ -84,7 +83,12 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceItems.MAGNETITE_SCRAP.get(), "Magnetite Scrap");
         add("itemGroup.avarice", "Avarice");
         add("itemGroup.avarice.armor_and_gear", "Armor and Gear");
+        add("gui.avarice.inventory.secondary_weapon", "Secondary weapon");
+        add("gui.avarice.inventory.primary_weapon", "Primary weapon");
+        add("gui.avarice.inventory.trinket", "Trinket or utility");
+        add("gui.avarice.inventory.sell", "Sell for 10% value");
         add("key.category.avarice.development", "Avarice Development");
+        add("key.avarice.toggle_magnet", "Toggle Magnet");
         add("message.avarice.abyss.entered", "Entered The Abyss. The illuminated gateway near the centre starts a dungeon run.");
         add("message.avarice.dimension.missing", "The required Avarice dimension is unavailable.");
         add("message.avarice.gateway.wrong_dimension", "This gateway is not connected from here.");

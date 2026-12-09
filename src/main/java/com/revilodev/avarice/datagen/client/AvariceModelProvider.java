@@ -37,9 +37,9 @@ public final class AvariceModelProvider extends ModelProvider {
                 .put(TextureSlot.TOP, new Material(Identifier.withDefaultNamespace("block/copper_bulb_lit")))));
         var flat = net.minecraft.client.data.models.model.ModelTemplates.FLAT_ITEM;
         itemModels.generateFlatItem(AvariceItems.POUCH.get(), Items.BUNDLE, flat);
-        itemModels.generateFlatItem(AvariceItems.POUCH_8.get(), Identifier.withDefaultNamespace("item/bundle_red"), flat);
-        itemModels.generateFlatItem(AvariceItems.POUCH_16.get(), Identifier.withDefaultNamespace("item/bundle_blue"), flat);
-        itemModels.generateFlatItem(AvariceItems.POUCH_32.get(), Identifier.withDefaultNamespace("item/bundle_purple"), flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH_8.get(), Identifier.fromNamespaceAndPath(Avarice.MODID, "item/pouch_red"), flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH_16.get(), Identifier.fromNamespaceAndPath(Avarice.MODID, "item/pouch_blue"), flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH_32.get(), Identifier.fromNamespaceAndPath(Avarice.MODID, "item/pouch_purple"), flat);
         itemModels.generateFlatItem(AvariceItems.KNOWLEDGE_BOOK.get(), Identifier.fromNamespaceAndPath(Avarice.MODID, "item/loot/knowledge_book"), flat);
         for (var item : AvariceItems.MATERIALS) {
             String path = item.getId().getPath();

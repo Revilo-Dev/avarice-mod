@@ -60,7 +60,11 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && isHovering(INPUT_X, INPUT_Y, INPUT_WIDTH, INPUT_HEIGHT, event.x(), event.y())) {
+        boolean depositButton = event.x() >= leftPos + INPUT_X - 5
+                && event.x() < leftPos + INPUT_X + INPUT_WIDTH + 5
+                && event.y() >= topPos + INPUT_Y - 5
+                && event.y() < topPos + INPUT_Y + INPUT_HEIGHT + 5;
+        if (event.button() == 0 && depositButton) {
             ClientPacketDistributor.sendToServer(new StashDeposit(menu.containerId));
             return true;
         }

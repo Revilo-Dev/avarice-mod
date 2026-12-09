@@ -1,7 +1,10 @@
 package com.revilodev.avarice.registry;
 
 import com.revilodev.avarice.Avarice;
+import com.revilodev.avarice.item.PaxelItem;
+import com.revilodev.avarice.item.PaxelTier;
 import com.revilodev.avarice.item.TierItem;
+import com.revilodev.avarice.item.MagnetItem;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -50,26 +53,25 @@ public final class AvariceItems {
     public static final DeferredItem<TierItem> ARCANIUM_SWORD = sword("arcanium_sword", 11.0, -2.2, 5, "60 ticks", "80 ticks", "4 s", "+0.25");
     public static final DeferredItem<TierItem> PRISMATIC_STEEL_SWORD = sword("prismatic_steel_sword", 14.0, -2.2, 6, "60 ticks", "80 ticks", "4 s", "+0.25");
 
-    public static final DeferredItem<TierItem> MANA_STEEL_PAXEL = paxel("mana_steel_paxel", 6.0, -2.9, 3);
-    public static final DeferredItem<TierItem> ELIXRITE_PAXEL = paxel("elixrite_paxel", 8.0, -2.8, 4);
-    public static final DeferredItem<TierItem> ASTRITE_PAXEL = paxel("astrite_paxel", 8.0, -2.8, 5);
-    public static final DeferredItem<TierItem> LUNARIUM_PAXEL = paxel("lunarium_paxel", 10.0, -2.8, 6);
-    public static final DeferredItem<TierItem> IGNITE_PAXEL = paxel("ignite_paxel", 10.5, -2.75, 7);
-    public static final DeferredItem<TierItem> IRIDIUM_PAXEL = paxel("iridium_paxel", 11.0, -2.7, 8);
-    public static final DeferredItem<TierItem> MYTHRIL_PAXEL = paxel("mythril_paxel", 11.5, -2.7, 9);
-    public static final DeferredItem<TierItem> ARCANIUM_PAXEL = paxel("arcanium_paxel", 12.0, -2.65, 10);
-    public static final DeferredItem<TierItem> PRISMATIC_STEEL_PAXEL = paxel("prismatic_steel_paxel", 13.0, -2.6, 11);
+    public static final DeferredItem<PaxelItem> MANA_STEEL_PAXEL = paxel("mana_steel_paxel", 4.0F, -2.9F, 3, PaxelTiers.MANA_STEEL);
+    public static final DeferredItem<PaxelItem> ELIXRITE_PAXEL = paxel("elixrite_paxel", 5.0F, -2.8F, 4, PaxelTiers.ELIXRITE);
+    public static final DeferredItem<PaxelItem> ASTRITE_PAXEL = paxel("astrite_paxel", 5.0F, -2.8F, 5, PaxelTiers.ASTRITE);
+    public static final DeferredItem<PaxelItem> LUNARIUM_PAXEL = paxel("lunarium_paxel", 6.0F, -2.8F, 6, PaxelTiers.LUNARIUM);
+    public static final DeferredItem<PaxelItem> IGNITE_PAXEL = paxel("ignite_paxel", 6.5F, -2.75F, 7, PaxelTiers.IGNITE);
+    public static final DeferredItem<PaxelItem> IRIDIUM_PAXEL = paxel("iridium_paxel", 7.0F, -2.7F, 8, PaxelTiers.IRIDIUM);
+    public static final DeferredItem<PaxelItem> MYTHRIL_PAXEL = paxel("mythril_paxel", 7.5F, -2.7F, 9, PaxelTiers.MYTHRIL);
+    public static final DeferredItem<PaxelItem> ARCANIUM_PAXEL = paxel("arcanium_paxel", 8.0F, -2.65F, 10, PaxelTiers.ARCANIUM);
+    public static final DeferredItem<PaxelItem> PRISMATIC_STEEL_PAXEL = paxel("prismatic_steel_paxel", 9.0F, -2.6F, 11, PaxelTiers.PRISMATIC_STEEL);
 
-    public static final DeferredItem<TierItem> MANA_STEEL_MAGNET = magnet("mana_steel_magnet", 1, 5, 2);
-    public static final DeferredItem<TierItem> DUNGEON_MAGNET = magnet("dungeon_magnet", 1, 5, 2);
-    public static final DeferredItem<TierItem> ELIXRITE_MAGNET = magnet("elixrite_magnet", 2, 7, 2);
-    public static final DeferredItem<TierItem> ASTRITE_MAGNET = magnet("astrite_magnet", 3, 9, 2);
-    public static final DeferredItem<TierItem> LUNARIUM_MAGNET = magnet("lunarium_magnet", 3, 11, 2);
-    public static final DeferredItem<TierItem> IGNITE_MAGNET = magnet("ignite_magnet", 4, 13, 2);
-    public static final DeferredItem<TierItem> IRIDIUM_MAGNET = magnet("iridium_magnet", 4, 15, 2);
-    public static final DeferredItem<TierItem> MYTHRIL_MAGNET = magnet("mythril_magnet", 5, 17, 2);
-    public static final DeferredItem<TierItem> ARCANIUM_MAGNET = magnet("arcanium_magnet", 6, 18, 2);
-    public static final DeferredItem<TierItem> PRISMATIC_STEEL_MAGNET = magnet("prismatic_steel_magnet", 8, 20, 3);
+    public static final DeferredItem<MagnetItem> MANA_STEEL_MAGNET = magnet("mana_steel_magnet", 1, 5, 2);
+    public static final DeferredItem<MagnetItem> ELIXRITE_MAGNET = magnet("elixrite_magnet", 2, 7, 2);
+    public static final DeferredItem<MagnetItem> ASTRITE_MAGNET = magnet("astrite_magnet", 3, 9, 2);
+    public static final DeferredItem<MagnetItem> LUNARIUM_MAGNET = magnet("lunarium_magnet", 3, 11, 2);
+    public static final DeferredItem<MagnetItem> IGNITE_MAGNET = magnet("ignite_magnet", 4, 13, 2);
+    public static final DeferredItem<MagnetItem> IRIDIUM_MAGNET = magnet("iridium_magnet", 4, 15, 2);
+    public static final DeferredItem<MagnetItem> MYTHRIL_MAGNET = magnet("mythril_magnet", 5, 17, 2);
+    public static final DeferredItem<MagnetItem> ARCANIUM_MAGNET = magnet("arcanium_magnet", 6, 18, 2);
+    public static final DeferredItem<MagnetItem> PRISMATIC_STEEL_MAGNET = magnet("prismatic_steel_magnet", 8, 20, 3);
 
     public static final DeferredItem<TierItem> MANA_STEEL_INGOT = metal("mana_steel_ingot");
     public static final DeferredItem<TierItem> MANA_STEEL_SCRAP = metal("mana_steel_scrap");
@@ -171,7 +173,7 @@ public final class AvariceItems {
     public static final List<DeferredItem<? extends Item>> CONTENT = List.of(
             MANA_STEEL_SWORD, ELIXRITE_SWORD, ASTRITE_SWORD, LUNARIUM_SWORD, IGNITE_SWORD, IRIDIUM_SWORD, MYTHRIL_SWORD, ARCANIUM_SWORD, PRISMATIC_STEEL_SWORD,
             MANA_STEEL_PAXEL, ELIXRITE_PAXEL, ASTRITE_PAXEL, LUNARIUM_PAXEL, IGNITE_PAXEL, IRIDIUM_PAXEL, MYTHRIL_PAXEL, ARCANIUM_PAXEL, PRISMATIC_STEEL_PAXEL,
-            MANA_STEEL_MAGNET, DUNGEON_MAGNET, ELIXRITE_MAGNET, ASTRITE_MAGNET, LUNARIUM_MAGNET, IGNITE_MAGNET, IRIDIUM_MAGNET, MYTHRIL_MAGNET, ARCANIUM_MAGNET, PRISMATIC_STEEL_MAGNET,
+            MANA_STEEL_MAGNET, ELIXRITE_MAGNET, ASTRITE_MAGNET, LUNARIUM_MAGNET, IGNITE_MAGNET, IRIDIUM_MAGNET, MYTHRIL_MAGNET, ARCANIUM_MAGNET, PRISMATIC_STEEL_MAGNET,
             MANA_STEEL_INGOT, MANA_STEEL_SCRAP, ELIXRITE_INGOT, ELIXRITE_SCRAP, ASTRITE_INGOT, ASTRITE_SCRAP, LUNARIUM_INGOT, LUNARIUM_SCRAP, IGNIUM_INGOT, IGNIUM_SCRAP, IRIDIUM_INGOT, IRIDIUM_SCRAP, MYTHRIL_INGOT, MYTHRIL_SCRAP, ARCANIUM_INGOT, ARCANIUM_SCRAP, PRISMATIC_STEEL_INGOT, PRISMATIC_STEEL_SCRAP, MAGNETITE_INGOT, MAGNETITE_SCRAP
     );
 
@@ -185,22 +187,28 @@ public final class AvariceItems {
         return combat(id, damage, speed, List.of("Rune slots: " + slots, "Slowness: " + slowness, "Poison: " + poison, "Fire: " + fire, "Crit damage: " + critDamage));
     }
 
-    private static DeferredItem<TierItem> paxel(String id, double damage, double speed, int slots) {
-        return combat(id, damage, speed, List.of("Rune slots: " + slots));
+    private static DeferredItem<PaxelItem> paxel(String id, float damage, float speed, int slots, PaxelTier tier) {
+        return ITEMS.register(id, key -> new PaxelItem(
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)),
+                tier,
+                damage,
+                speed,
+                List.of("Rune slots: " + slots)
+        ));
     }
 
     private static DeferredItem<TierItem> combat(String id, double damage, double speed, List<String> stats) {
         return ITEMS.register(id, key -> new TierItem(combatProperties(key, id, damage, speed), stats));
     }
 
-    private static DeferredItem<TierItem> magnet(String id, int bonusRange, int pullSpeed, int slots) {
-        return ITEMS.register(id, key -> new TierItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)).stacksTo(1), List.of(
+    private static DeferredItem<MagnetItem> magnet(String id, int bonusRange, int pullSpeed, int slots) {
+        return ITEMS.register(id, key -> new MagnetItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)).stacksTo(1), List.of(
                 "Bonus range: +" + bonusRange,
                 "Pull speed: " + pullSpeed,
                 "Attraction range: " + (3 + bonusRange) + " blocks",
                 "Attraction force: " + String.format(java.util.Locale.ROOT, "%.3f", 0.025 + pullSpeed * 0.03),
                 "Rune slots: " + slots
-        )));
+        ), bonusRange, pullSpeed));
     }
 
     private static DeferredItem<TierItem> metal(String id) {

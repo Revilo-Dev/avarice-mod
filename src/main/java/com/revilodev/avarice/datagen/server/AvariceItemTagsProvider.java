@@ -26,7 +26,7 @@ public final class AvariceItemTagsProvider extends ItemTagsProvider {
                 key(AvariceItems.MANA_STEEL_PAXEL), key(AvariceItems.ELIXRITE_PAXEL), key(AvariceItems.ASTRITE_PAXEL), key(AvariceItems.LUNARIUM_PAXEL), key(AvariceItems.IGNITE_PAXEL), key(AvariceItems.IRIDIUM_PAXEL), key(AvariceItems.MYTHRIL_PAXEL), key(AvariceItems.ARCANIUM_PAXEL), key(AvariceItems.PRISMATIC_STEEL_PAXEL)
         );
         tag(com.revilodev.avarice.inventory.AvariceInventorySlots.MAGNETS).add(
-                key(AvariceItems.MANA_STEEL_MAGNET), key(AvariceItems.DUNGEON_MAGNET), key(AvariceItems.ELIXRITE_MAGNET), key(AvariceItems.ASTRITE_MAGNET), key(AvariceItems.LUNARIUM_MAGNET), key(AvariceItems.IGNITE_MAGNET), key(AvariceItems.IRIDIUM_MAGNET), key(AvariceItems.MYTHRIL_MAGNET), key(AvariceItems.ARCANIUM_MAGNET), key(AvariceItems.PRISMATIC_STEEL_MAGNET)
+                key(AvariceItems.MANA_STEEL_MAGNET), key(AvariceItems.ELIXRITE_MAGNET), key(AvariceItems.ASTRITE_MAGNET), key(AvariceItems.LUNARIUM_MAGNET), key(AvariceItems.IGNITE_MAGNET), key(AvariceItems.IRIDIUM_MAGNET), key(AvariceItems.MYTHRIL_MAGNET), key(AvariceItems.ARCANIUM_MAGNET), key(AvariceItems.PRISMATIC_STEEL_MAGNET)
         );
     }
 

@@ -20,6 +20,8 @@
     "avarice:solar_shard",
     "avarice:prismatic_shard",
     "avarice:prismatic_core",
-    "avarice:prismatic_diamond"
+    "avarice:prismatic_diamond",
+    "avarice:scrap_metal",
+    "avarice:prismatic_steel_ingot"
   ]
 }

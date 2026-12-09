@@ -12,6 +12,10 @@
   "block.avarice.stash": "Stash",
   "block.avarice.test_crafter": "Test Crafter",
   "generator.avarice.structure_world": "Avarice Structure World",
+  "gui.avarice.inventory.primary_weapon": "Primary weapon",
+  "gui.avarice.inventory.secondary_weapon": "Secondary weapon",
+  "gui.avarice.inventory.sell": "Sell for 10% value",
+  "gui.avarice.inventory.trinket": "Trinket or utility",
   "item.avarice.arcane_essence": "Arcane Essence",
   "item.avarice.arcanium_ingot": "Arcanium Ingot",
   "item.avarice.arcanium_magnet": "Arcanium Magnet",
@@ -33,7 +37,6 @@
   "item.avarice.beserker_leggings": "Beserker Leggings",
   "item.avarice.coin_pile": "Coin Pile",
   "item.avarice.dark_essence": "Dark Essence",
-  "item.avarice.dungeon_magnet": "Dungeon Magnet",
   "item.avarice.elixrite_ingot": "Elixrite Ingot",
   "item.avarice.elixrite_magnet": "Elixrite Magnet",
   "item.avarice.elixrite_paxel": "Elixrite Paxel",
@@ -164,5 +167,6 @@
   "message.avarice.status.no_run": "Active run: none",
   "message.avarice.status.persistence": "Persistence dirty: %s, retained runs: %s",
   "message.avarice.status.run": "Run: %s, status: %s, floor: %s",
-  "message.avarice.status.transition": "Transitioning: %s, target floor: %s"
+  "message.avarice.status.transition": "Transitioning: %s, target floor: %s",
+  "key.avarice.toggle_magnet": "Toggle Magnet"
 }

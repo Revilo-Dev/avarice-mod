@@ -18,6 +18,7 @@ public final class AvariceTags {
 
     public static final class Items {
         public static final TagKey<Item> DEVELOPMENT_ITEMS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "development_items"));
+        public static final TagKey<Item> LOOT = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "loot"));
 
         private Items() { }
     }

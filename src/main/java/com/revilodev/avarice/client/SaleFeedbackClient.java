@@ -13,13 +13,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 
 public final class SaleFeedbackClient {
-    private static final long DURATION = 520_000_000L;
+    private static final long DURATION = 1_000_000_000L;
+    private static final int MAX_PARTICLES = 96;
+    private static final int TRAIL_SEGMENTS = 5;
     private static final Identifier COIN = texture("particle/currency/coin");
-    private static final Identifier[] GLITTER = {
-            texture("particle/glitter/glitter01"), texture("particle/glitter/glitter02"),
-            texture("particle/glitter/glitter03"), texture("particle/glitter/glitter04"),
-            texture("particle/glitter/glitter05"), texture("particle/glitter/glitter06")
-    };
     private static final List<Sale> SALES = new ArrayList<>();
 
     private SaleFeedbackClient() { }
@@ -40,7 +37,9 @@ public final class SaleFeedbackClient {
             }
             if (!sale.played && progress >= 0.72D) {
                 sale.played = true;
-                Minecraft.getInstance().player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.45F, 1.55F);
+                if (Minecraft.getInstance().player != null) {
+                    Minecraft.getInstance().player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.45F, 1.55F);
+                }
             }
             double textProgress = Math.min(1.0D, progress / 0.55D);
             double textEase = 1.0D - Math.pow(1.0D - textProgress, 3.0D);
@@ -54,28 +53,44 @@ public final class SaleFeedbackClient {
             graphics.text(font, text, -font.width(text) / 2, 0, textAlpha << 24 | 0xFFD84A, true);
             graphics.pose().popMatrix();
 
-            int particles = (int) Math.min(24, Math.max(4, Math.ceil(Math.sqrt(sale.amount))));
+            int particles = (int) Math.min(MAX_PARTICLES, Math.max(8, Math.ceil(Math.sqrt(sale.amount) * 2.0D)));
             for (int index = 0; index < particles; index++) {
-                double particleProgress = Math.max(0.0D, Math.min(1.0D, (progress - index * 0.018D) / 0.72D));
+                double delay = index * 0.008D;
+                double particleProgress = Math.max(0.0D, Math.min(1.0D, (progress - delay) / (1.0D - delay)));
                 if (particleProgress <= 0) continue;
-                double ease = particleProgress * particleProgress * (3.0D - 2.0D * particleProgress);
-                double sway = Math.sin((index * 1.7D) + particleProgress * 7.0D) * (1.0D - ease) * 8.0D;
-                double x = left + AvariceInventoryMenu.TRASH_X + 6 + (51 - AvariceInventoryMenu.TRASH_X - 6) * ease + sway;
-                double y = top + AvariceInventoryMenu.TRASH_Y + 6 + (66 - AvariceInventoryMenu.TRASH_Y - 6) * ease
-                        - Math.sin(particleProgress * Math.PI) * 18;
-                if (particleProgress < 0.8D) {
-                    int trailAlpha = (int) (105 * (1.0D - particleProgress / 0.8D));
-                    graphics.fill((int) x - 3, (int) y + 2, (int) x + 4, (int) y + 9,
-                            trailAlpha << 24 | 0x7A2C9E);
+                for (int segment = TRAIL_SEGMENTS; segment >= 1; segment--) {
+                    double trailProgress = particleProgress - segment * 0.035D;
+                    if (trailProgress <= 0) continue;
+                    double trailX = particleX(left, index, trailProgress);
+                    double trailY = particleY(top, index, trailProgress);
+                    int trailAlpha = 24 + (TRAIL_SEGMENTS - segment) * 18;
+                    int trailSize = segment <= 2 ? 3 : 2;
+                    graphics.fill((int) trailX - trailSize / 2, (int) trailY - trailSize / 2,
+                            (int) trailX + trailSize, (int) trailY + trailSize, trailAlpha << 24 | 0xC48CFF);
                 }
+                double x = particleX(left, index, particleProgress);
+                double y = particleY(top, index, particleProgress);
                 graphics.blit(RenderPipelines.GUI_TEXTURED, COIN, (int) x - 2, (int) y - 2, 0, 0, 5, 5, 5, 5);
-                if (particleProgress < 0.8D) {
-                    int glitter = (index + (int) (progress * 30)) % GLITTER.length;
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, GLITTER[glitter], (int) x - 2, (int) y + 3,
-                            0, 0, 5, 5, 5, 5);
-                }
             }
         }
+    }
+
+    private static double particleX(int left, int index, double progress) {
+        double ease = 1.0D - (1.0D - progress) * (1.0D - progress);
+        double arc = Math.sin(progress * Math.PI);
+        double spread = (index % 11 - 5) * 3.0D;
+        double wobble = Math.sin(index * 1.7D + progress * 6.0D) * 4.0D * arc;
+        return left + AvariceInventoryMenu.TRASH_X + 6
+                + (51 - AvariceInventoryMenu.TRASH_X - 6) * ease + (spread + wobble) * arc;
+    }
+
+    private static double particleY(int top, int index, double progress) {
+        double ease = 1.0D - (1.0D - progress) * (1.0D - progress);
+        double arc = Math.sin(progress * Math.PI);
+        double verticalSpread = (index % 7 - 3) * 1.5D;
+        double arcHeight = 24.0D + index % 5 * 2.0D;
+        return top + AvariceInventoryMenu.TRASH_Y + 6
+                + (66 - AvariceInventoryMenu.TRASH_Y - 6) * ease - (arcHeight - verticalSpread) * arc;
     }
 
     private static Identifier texture(String path) {

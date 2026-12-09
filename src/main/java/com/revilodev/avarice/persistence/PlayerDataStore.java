@@ -64,6 +64,12 @@ public final class PlayerDataStore extends SavedData {
         setDirty();
     }
 
+    public boolean magnetEnabled(UUID playerId) { return getOrCreate(playerId).magnetEnabled(); }
+    public void setMagnetEnabled(UUID playerId, boolean enabled) {
+        players.put(playerId, getOrCreate(playerId).withMagnetEnabled(enabled));
+        setDirty();
+    }
+
     public long coins(UUID playerId) { return getOrCreate(playerId).coins(); }
     public void setCoins(UUID playerId, long amount) { players.put(playerId, getOrCreate(playerId).withCoins(amount)); setDirty(); }
 }

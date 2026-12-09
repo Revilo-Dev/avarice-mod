@@ -9,6 +9,7 @@ import com.revilodev.avarice.core.reload.ReloadManager;
 import com.revilodev.avarice.core.reload.ConfigFileWatcher;
 import com.revilodev.avarice.devtools.values.Values;
 import com.revilodev.avarice.network.OpenAvariceInventoryPayload;
+import com.revilodev.avarice.network.ToggleMagnetPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -32,15 +33,17 @@ public final class AvariceClientEvents {
     static final KeyMapping INSPECT = new KeyMapping("key.avarice.inspect", InputConstants.KEY_MINUS, CATEGORY);
     static final KeyMapping RELOAD_UI = new KeyMapping("key.avarice.reload_ui", InputConstants.KEY_F9, CATEGORY);
     static final KeyMapping INVENTORY = new KeyMapping("key.avarice.inventory", InputConstants.KEY_E, CATEGORY);
+    static final KeyMapping TOGGLE_MAGNET = new KeyMapping("key.avarice.toggle_magnet", InputConstants.KEY_F6, CATEGORY);
     private static boolean inspectKeyDown;
     private AvariceClientEvents() { }
-    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); }
+    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         while (ClientScreenAccess.current() == null && INVENTORY.consumeClick()) {
             if (minecraft.gameMode != null && minecraft.gameMode.getPlayerMode().isCreative()) ClientScreenAccess.open(new InventoryScreen(minecraft.player));
             else net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new OpenAvariceInventoryPayload());
         }
+        while (TOGGLE_MAGNET.consumeClick()) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(ToggleMagnetPayload.INSTANCE);
         boolean inspectDown = InputConstants.isKeyDown(InputConstants.KEY_MINUS);
         if (inspectDown && !inspectKeyDown) toggleInspector();
         inspectKeyDown = inspectDown;

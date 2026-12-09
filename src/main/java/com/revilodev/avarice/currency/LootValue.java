@@ -1,5 +1,6 @@
 package com.revilodev.avarice.currency;
 
+import com.revilodev.avarice.datagen.AvariceTags;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = "avarice")
 public final class LootValue {
+    private static final int DEFAULT_LOOT_VALUE = 10;
     private static final Map<Item, Integer> VALUES = Map.of(
             Items.GOLD_INGOT, 150, Items.COPPER_INGOT, 40, Items.IRON_INGOT, 100,
             Items.DIAMOND, 300, Items.EMERALD, 200, Items.ROTTEN_FLESH, 5, Items.BONE, 10);
@@ -21,13 +23,18 @@ public final class LootValue {
     private LootValue() { }
 
     public static long value(ItemStack stack) {
-        return VALUES.getOrDefault(stack.getItem(), 0) * (long) stack.getCount();
+        return unitValue(stack) * (long) stack.getCount();
+    }
+
+    public static int unitValue(ItemStack stack) {
+        int value = VALUES.getOrDefault(stack.getItem(), 0);
+        return value > 0 ? value : stack.is(AvariceTags.Items.LOOT) ? DEFAULT_LOOT_VALUE : 0;
     }
 
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        int unit = VALUES.getOrDefault(stack.getItem(), 0);
+        int unit = unitValue(stack);
         if (unit > 0) {
             Component icon = Component.literal("\uE000").withStyle(style -> style.withFont(
                     new FontDescription.Resource(Identifier.fromNamespaceAndPath("avarice", "coin"))));

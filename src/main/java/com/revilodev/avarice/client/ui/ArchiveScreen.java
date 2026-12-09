@@ -2,7 +2,6 @@ package com.revilodev.avarice.client.ui;
 
 import com.revilodev.avarice.knowledge.ArchiveMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
@@ -18,10 +17,10 @@ public final class ArchiveScreen extends AbstractContainerScreen<ArchiveMenu> {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.literal("Previous"), button -> select(ArchiveMenu.PREVIOUS))
-                .bounds(leftPos + 12, topPos + 174, 70, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Next"), button -> select(ArchiveMenu.NEXT))
-                .bounds(leftPos + 156, topPos + 174, 70, 20).build());
+        addRenderableWidget(new SliceButton(leftPos + 12, topPos + 174, 70, 20,
+                Component.literal("Previous"), button -> select(ArchiveMenu.PREVIOUS)));
+        addRenderableWidget(new SliceButton(leftPos + 156, topPos + 174, 70, 20,
+                Component.literal("Next"), button -> select(ArchiveMenu.NEXT)));
     }
 
     @Override
@@ -61,6 +60,6 @@ public final class ArchiveScreen extends AbstractContainerScreen<ArchiveMenu> {
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xff27212b);
+        UiTextures.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
     }
 }

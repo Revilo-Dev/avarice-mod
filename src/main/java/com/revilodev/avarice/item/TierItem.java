@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
-public final class TierItem extends Item {
+public class TierItem extends Item {
     private final List<String> stats;
 
     public TierItem(Properties properties, List<String> stats) {

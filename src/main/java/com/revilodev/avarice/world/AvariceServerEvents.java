@@ -35,8 +35,8 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import java.util.UUID;
+import net.minecraft.world.level.gamerules.GameRules;
 
 @EventBusSubscriber(modid = Avarice.MODID)
 public final class AvariceServerEvents {
@@ -181,6 +181,8 @@ public final class AvariceServerEvents {
             return;
         }
         DungeonRunManager manager = DungeonRunManager.get(event.getServer());
+        ServerLevel dungeon = event.getServer().getLevel(AvariceDimensions.DUNGEON);
+        if (dungeon != null) dungeon.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, event.getServer());
         if (!manager.initializeAbyss()) {
             Avarice.LOGGER.error("The Abyss could not be initialized as the default spawn dimension");
             return;
@@ -204,11 +206,6 @@ public final class AvariceServerEvents {
         AvariceInventorySlots.updateWeaponModifiers(player, player.getInventory().getSelectedSlot());
         player.getFoodData().setFoodLevel(20);
         event.getEntity().getFoodData().setSaturation(20.0F);
-    }
-
-    @SubscribeEvent
-    public static void disableDungeonHealing(LivingHealEvent event) {
-        if (event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON)) event.setCanceled(true);
     }
 
     @SubscribeEvent

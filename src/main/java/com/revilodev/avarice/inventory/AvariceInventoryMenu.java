@@ -2,19 +2,27 @@ package com.revilodev.avarice.inventory;
 
 import com.revilodev.avarice.registry.AvariceMenus;
 import com.revilodev.avarice.persistence.PlayerDataStore;
+import com.revilodev.avarice.item.Pouch;
+import com.revilodev.avarice.item.TierItem;
+import com.revilodev.avarice.knowledge.KnowledgeBook;
+import com.revilodev.avarice.currency.LootValue;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class AvariceInventoryMenu extends AbstractContainerMenu {
-    public static final int TRASH_X = 177;
-    public static final int TRASH_Y = 141;
+    public static final int TRASH_X = 175;
+    public static final int TRASH_Y = 142;
     public static final int HOTBAR_SLOT_Y = 142;
     private final net.minecraft.world.SimpleContainer trash = new net.minecraft.world.SimpleContainer(1);
     private final Player player;
@@ -34,6 +42,10 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         });
         addSlot(new Slot(trash, 0, TRASH_X, TRASH_Y) {
             @Override public boolean mayPickup(Player player) { return false; }
+            @Override public void set(ItemStack itemStack) {
+                super.set(itemStack);
+                sellTrash();
+            }
         });
     }
 
@@ -41,7 +53,6 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     @Override
     public void broadcastChanges() {
-        sellTrash();
         super.broadcastChanges();
     }
 
@@ -49,18 +60,6 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         sellTrash();
         super.removed(player);
-    }
-
-    private void sellTrash() {
-        if (!(player instanceof ServerPlayer serverPlayer)) return;
-        ItemStack stack = trash.getItem(0);
-        if (stack.isEmpty()) return;
-        long payout = com.revilodev.avarice.currency.LootValue.value(stack) / 10;
-        long balance = com.revilodev.avarice.currency.Coins.balance(serverPlayer);
-        long paid = Math.min(payout, Long.MAX_VALUE - balance);
-        com.revilodev.avarice.currency.Coins.add(serverPlayer, paid);
-        com.revilodev.avarice.network.Network.sendSaleFeedback(serverPlayer, paid);
-        trash.setItem(0, ItemStack.EMPTY);
     }
 
     private void addArmorSlots(Inventory inventory) {
@@ -80,7 +79,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     private void addHotbarSlots(Inventory inventory) {
         for (int index = 0; index < 9; index++) {
-            AvariceInventorySlots.Role role = switch (index) { case 3 -> AvariceInventorySlots.Role.SECONDARY; case 4 -> AvariceInventorySlots.Role.PRIMARY; case 5 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
+            AvariceInventorySlots.Role role = switch (index) { case 4 -> AvariceInventorySlots.Role.SECONDARY; case 5 -> AvariceInventorySlots.Role.PRIMARY; case 6 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
             addSlot(new RestrictedSlot(inventory, index, hotbarSlotX(index), HOTBAR_SLOT_Y, player, role));
         }
     }
@@ -90,7 +89,95 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean stillValid(Player player) { return Objects.equals(this.player, player); }
-    @Override public ItemStack quickMoveStack(Player player, int slotIndex) { return ItemStack.EMPTY; }
+    @Override
+    public ItemStack quickMoveStack(Player player, int slotIndex) {
+        if (!(player instanceof ServerPlayer serverPlayer) || slotIndex < 0 || slotIndex >= trashIndex()) return ItemStack.EMPTY;
+        Slot sourceSlot = slots.get(slotIndex);
+        if (sourceSlot.container != player.getInventory()) return ItemStack.EMPTY;
+        ItemStack source = sourceSlot.getItem();
+        if (!canSell(source)) return ItemStack.EMPTY;
+        return sellAll(serverPlayer, slotIndex);
+    }
+
+    public ItemStack sellAll(ServerPlayer serverPlayer, int slotIndex) {
+        if (slotIndex < 0 || slotIndex >= trashIndex()) return ItemStack.EMPTY;
+        Slot sourceSlot = slots.get(slotIndex);
+        if (sourceSlot.container != serverPlayer.getInventory()) return ItemStack.EMPTY;
+        ItemStack source = sourceSlot.getItem();
+        if (!canSell(source)) return ItemStack.EMPTY;
+        ItemStack original = source.copy();
+        if (source.getItem() instanceof Pouch) {
+            sellPouch(source, serverPlayer);
+            sourceSlot.setByPlayer(source, original);
+            return original;
+        }
+        long payout = 0;
+        for (Slot slot : slots) {
+            if (slot.container != player.getInventory() || !ItemStack.isSameItemSameComponents(source, slot.getItem())
+                    || !canSell(slot.getItem())) continue;
+            payout = safeAdd(payout, payout(slot.getItem()));
+            slot.setByPlayer(ItemStack.EMPTY, slot.getItem());
+        }
+        finishSale(serverPlayer, payout);
+        return original;
+    }
+
+    private void sellTrash() {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+        ItemStack stack = trash.removeItemNoUpdate(0);
+        if (stack.isEmpty()) return;
+        if (stack.getItem() instanceof Pouch pouch) {
+            sellPouch(stack, serverPlayer);
+            serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            return;
+        }
+        long payout = canSell(stack) ? payout(stack) : 0;
+        if (payout == 0) serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+        else finishSale(serverPlayer, payout);
+    }
+
+    private static void sellPouch(ItemStack pouch, ServerPlayer player) {
+        List<ItemStack> remaining = new ArrayList<>();
+        long payout = 0;
+        for (ItemStack content : Pouch.contentsCopy(pouch)) {
+            if (canSell(content)) payout = safeAdd(payout, payout(content));
+            else remaining.add(content);
+        }
+        Pouch.setContents(pouch, remaining);
+        finishSale(player, payout);
+    }
+
+    private static boolean canSell(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (stack.getItem() instanceof Pouch) {
+            return Pouch.contentsCopy(stack).stream().anyMatch(AvariceInventoryMenu::canSell);
+        }
+        if (protectedItem(stack)) return false;
+        return LootValue.value(stack) > 0 && payout(stack) > 0;
+    }
+
+    private static boolean protectedItem(ItemStack stack) {
+        return stack.getItem() instanceof Pouch || stack.getItem() instanceof KnowledgeBook
+                || stack.isDamageableItem() || stack.getItem() instanceof TierItem
+                || stack.is(AvariceInventorySlots.WEAPONS) || stack.is(Items.BOOK)
+                || stack.is(Items.ENCHANTED_BOOK) || stack.is(Items.WRITABLE_BOOK) || stack.is(Items.WRITTEN_BOOK);
+    }
+
+    private static long payout(ItemStack stack) {
+        return LootValue.value(stack) / 10;
+    }
+
+    private static long safeAdd(long first, long second) {
+        return Long.MAX_VALUE - first < second ? Long.MAX_VALUE : first + second;
+    }
+
+    private static void finishSale(ServerPlayer player, long payout) {
+        if (payout <= 0) return;
+        long balance = com.revilodev.avarice.currency.Coins.balance(player);
+        long paid = Math.min(payout, Long.MAX_VALUE - balance);
+        com.revilodev.avarice.currency.Coins.add(player, paid);
+        com.revilodev.avarice.network.Network.sendSaleFeedback(player, paid);
+    }
 
     private static final class RestrictedSlot extends Slot {
         private final Player player;

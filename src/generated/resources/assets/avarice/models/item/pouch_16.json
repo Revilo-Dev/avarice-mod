@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/bundle_blue"
+    "layer0": "avarice:item/pouch_blue"
   }
 }

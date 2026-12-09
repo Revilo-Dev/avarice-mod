@@ -64,6 +64,21 @@ public final class Network {
                         menu.depositAll(player);
                     }
                 }))
+                .playToServer(SellAllPayload.TYPE, SellAllPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player
+                            && player.containerMenu instanceof AvariceInventoryMenu menu
+                            && menu.containerId == payload.menuId()) {
+                        menu.sellAll(player, payload.slotIndex());
+                    }
+                }))
+                .playToServer(ToggleMagnetPayload.TYPE, ToggleMagnetPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        var data = com.revilodev.avarice.persistence.PlayerDataStore.get(player.level().getServer());
+                        boolean enabled = !data.magnetEnabled(player.getUUID());
+                        data.setMagnetEnabled(player.getUUID(), enabled);
+                        player.sendSystemMessage(Component.literal(enabled ? "Magnet enabled" : "Magnet disabled"));
+                    }
+                }))
                 .playToServer(OpenAvariceInventoryPayload.TYPE, OpenAvariceInventoryPayload.STREAM_CODEC, Network::handleOpenInventory)
                 .playToServer(RoomAuthoringRequestPayload.TYPE, RoomAuthoringRequestPayload.CODEC, Network::handleRoomAuthoring);
 
