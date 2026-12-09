@@ -104,6 +104,16 @@ public final class DungeonRunManager {
         return returns.returnRun(run, DungeonRunStatus.FAILED);
     }
 
+    public DungeonOperationResult failAfterDeath(ServerPlayer player) {
+        DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
+        if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
+        DungeonRun terminal = run.terminate(DungeonRunStatus.FAILED, tick());
+        data.put(terminal);
+        com.revilodev.avarice.room.RoomTasks.cancel(server, run.runId());
+        abyss.teleport(player);
+        return DungeonOperationResult.success("message.avarice.run.failed", terminal);
+    }
+
     public DungeonOperationResult enterAbyss(ServerPlayer player) {
         Optional<DungeonRun> active = findActiveRun(player.getUUID());
         if (active.isPresent()) return returns.returnRun(active.get(), DungeonRunStatus.ABANDONED);

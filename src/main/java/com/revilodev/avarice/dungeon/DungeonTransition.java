@@ -109,22 +109,6 @@ public final class DungeonTransition {
             }
             DungeonRun active = transitioning.completeFloorTransition(tick());
             data.put(active);
-            var books = com.revilodev.avarice.knowledge.Knowledge.get(server).entries().stream()
-                    .filter(entry -> entry.dungeonFloor() == active.currentFloor() && entry.cost() == 0)
-                    .toList();
-            var spawn = area.floorSpawn(active.currentFloor());
-            for (int index = 0; index < books.size(); index++) {
-                var entry = books.get(index);
-                boolean alreadyRead = participants.size() == active.participants().size()
-                        && entry.category() == com.revilodev.avarice.knowledge.Knowledge.Category.LORE
-                        && participants.stream().allMatch(player -> com.revilodev.avarice.knowledge.KnowledgeData.get(player)
-                                .progress(player).unlocked().contains(entry.id()));
-                var item = alreadyRead
-                        ? new net.minecraft.world.item.ItemStack(com.revilodev.avarice.registry.AvariceItems.KNOWLEDGE_BOOK.get())
-                        : com.revilodev.avarice.knowledge.KnowledgeBook.create(entry);
-                targetLevel.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
-                        targetLevel, spawn.getX() + 2.5, spawn.getY() + 0.2, spawn.getZ() + 0.5 + index % 4, item));
-            }
             return DungeonOperationResult.success("message.avarice.run.floor_entered", active);
         } catch (RuntimeException exception) {
             rollbackPlayers(moved, transitioning, area);

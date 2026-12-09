@@ -12,7 +12,6 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,7 +19,6 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 public final class Stash extends SavedData {
-    private static final TagKey<Item> STASH = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "stash"));
     private static final Codec<Map<UUID, List<Entry>>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Entry.CODEC.listOf());
     private static final SavedDataType<Stash> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Avarice.MODID, "stash"), () -> new Stash(Map.of()),
@@ -41,35 +39,48 @@ public final class Stash extends SavedData {
     }
 
     public static boolean isLoot(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(STASH);
+        return !stack.isEmpty() && stack.is(net.minecraft.tags.TagKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(Avarice.MODID, "loot")));
+    }
+
+    public static boolean isStashable(ItemStack stack) {
+        return !stack.isEmpty();
     }
 
     public int collect(ServerPlayer player) {
         int collected = 0;
         var inventory = player.getInventory();
-        boolean moved;
-        do {
-            moved = false;
-            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-                ItemStack stack = inventory.getItem(slot);
-                if (!isLoot(stack)) continue;
-                int before = stack.getCount();
-                int amount = deposit(player, stack.copy());
-                if (amount <= 0) continue;
-                collected += amount;
-                moved = true;
-                if (amount >= before) inventory.setItem(slot, ItemStack.EMPTY);
-                else stack.setCount(before - amount);
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.getItem() instanceof com.revilodev.avarice.item.Pouch) {
+                var contents = com.revilodev.avarice.item.Pouch.contentsCopy(stack);
+                boolean changed = false;
+                for (int index = contents.size() - 1; index >= 0; index--) {
+                    ItemStack stored = contents.get(index);
+                    if (!isLoot(stored)) continue;
+                    int amount = deposit(player, stored.copy());
+                    if (amount <= 0) continue;
+                    collected += amount;
+                    stored.shrink(amount);
+                    if (stored.isEmpty()) contents.remove(index);
+                    changed = true;
+                }
+                if (changed) com.revilodev.avarice.item.Pouch.setContents(stack, contents);
+                continue;
             }
-        } while (moved);
-        if (collected > 0) {
-            inventory.setChanged();
+            if (!isLoot(stack)) continue;
+            int amount = deposit(player, stack.copy());
+            if (amount <= 0) continue;
+            collected += amount;
+            stack.shrink(amount);
+            if (stack.isEmpty()) inventory.setItem(slot, ItemStack.EMPTY);
         }
+        if (collected > 0) inventory.setChanged();
         return collected;
     }
 
     public int deposit(ServerPlayer player, ItemStack stack) {
-        if (!isLoot(stack)) return 0;
+        if (!isStashable(stack)) return 0;
         var entries = players.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
         int index = 0;
         while (index < entries.size() && !ItemStack.isSameItemSameComponents(entries.get(index).item(), stack)) index++;

@@ -18,7 +18,6 @@ public final class AvariceItemTagsProvider extends ItemTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         tag(AvariceTags.Items.DEVELOPMENT_ITEMS).add(
-                net.minecraft.resources.ResourceKey.create(Registries.ITEM, AvariceItems.DEV_RELIC.getId()),
                 net.minecraft.resources.ResourceKey.create(Registries.ITEM, AvariceItems.DUNGEON_GATEWAY.getId()),
                 net.minecraft.resources.ResourceKey.create(Registries.ITEM, AvariceItems.COIN_PILE.getId())
         );

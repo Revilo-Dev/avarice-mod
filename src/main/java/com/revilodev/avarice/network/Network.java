@@ -38,6 +38,14 @@ public final class Network {
                         Avarice.LOGGER.warn("Could not show coin burst", exception);
                     }
                 }))
+                .playToClient(SaleFeedbackPayload.TYPE, SaleFeedbackPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    try {
+                        Class.forName("com.revilodev.avarice.client.SaleFeedbackClient")
+                                .getMethod("show", long.class).invoke(null, payload.amount());
+                    } catch (ReflectiveOperationException exception) {
+                        Avarice.LOGGER.warn("Could not show sale feedback", exception);
+                    }
+                }))
                 .playToClient(ItemDefinitionsPayload.TYPE, ItemDefinitionsPayload.STREAM_CODEC, Network::handleItemDefinitions)
                 .playToClient(PlayerDataPayload.TYPE, PlayerDataPayload.STREAM_CODEC, Network::handlePlayerData)
                 .playToClient(RoomAuthoringPayload.TYPE, RoomAuthoringPayload.CODEC, (payload, context) -> context.enqueueWork(() -> openClientRoomEditor(payload)))
@@ -49,6 +57,13 @@ public final class Network {
                         menu.search(player, payload.query());
                     }
                 }))
+                .playToServer(StashDeposit.TYPE, StashDeposit.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player
+                            && player.containerMenu instanceof com.revilodev.avarice.stash.StashMenu menu
+                            && menu.containerId == payload.menuId()) {
+                        menu.depositAll(player);
+                    }
+                }))
                 .playToServer(OpenAvariceInventoryPayload.TYPE, OpenAvariceInventoryPayload.STREAM_CODEC, Network::handleOpenInventory)
                 .playToServer(RoomAuthoringRequestPayload.TYPE, RoomAuthoringRequestPayload.CODEC, Network::handleRoomAuthoring);
 
@@ -56,6 +71,10 @@ public final class Network {
 
     public static void sendCoinBurst(ServerPlayer player, CoinBurstPayload payload) {
         PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    public static void sendSaleFeedback(ServerPlayer player, long amount) {
+        PacketDistributor.sendToPlayer(player, new SaleFeedbackPayload(amount));
     }
 
     public static void sendItemDefinitions(ServerPlayer player) {

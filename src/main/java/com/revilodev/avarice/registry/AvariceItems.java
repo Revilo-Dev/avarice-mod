@@ -1,7 +1,6 @@
 package com.revilodev.avarice.registry;
 
 import com.revilodev.avarice.Avarice;
-import com.revilodev.avarice.devtools.items.ReloadableDefinitionItem;
 import com.revilodev.avarice.item.TierItem;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -13,13 +12,14 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class AvariceItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Avarice.MODID);
-    public static final DeferredHolder<Item, ReloadableDefinitionItem> DEV_RELIC = ITEMS.register("dev_relic", id -> new ReloadableDefinitionItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
     public static final DeferredItem<BlockItem> DUNGEON_GATEWAY = ITEMS.register("dungeon_gateway", id -> new BlockItem(AvariceBlocks.DUNGEON_GATEWAY.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
     public static final DeferredItem<BlockItem> STASH = ITEMS.registerSimpleBlockItem(AvariceBlocks.STASH);
     public static final DeferredItem<BlockItem> ARCHIVE = ITEMS.registerSimpleBlockItem(AvariceBlocks.ARCHIVE);
@@ -30,6 +30,9 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> DUNGEON_SPACE = ITEMS.registerSimpleBlockItem(AvariceBlocks.DUNGEON_SPACE);
     public static final DeferredItem<com.revilodev.avarice.item.Pouch> POUCH =
             ITEMS.registerItem("pouch", com.revilodev.avarice.item.Pouch::new, properties -> properties.stacksTo(1));
+    public static final DeferredItem<com.revilodev.avarice.item.Pouch> POUCH_8 = pouch("pouch_8", 8);
+    public static final DeferredItem<com.revilodev.avarice.item.Pouch> POUCH_16 = pouch("pouch_16", 16);
+    public static final DeferredItem<com.revilodev.avarice.item.Pouch> POUCH_32 = pouch("pouch_32", 32);
     public static final DeferredItem<com.revilodev.avarice.knowledge.KnowledgeBook> KNOWLEDGE_BOOK =
             ITEMS.registerItem("knowledge_book", com.revilodev.avarice.knowledge.KnowledgeBook::new);
     public static final DeferredItem<BlockItem> COIN_PILE = ITEMS.register("coin_pile", id -> new BlockItem(AvariceBlocks.COIN_PILE.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
@@ -172,6 +175,10 @@ public final class AvariceItems {
             MANA_STEEL_INGOT, MANA_STEEL_SCRAP, ELIXRITE_INGOT, ELIXRITE_SCRAP, ASTRITE_INGOT, ASTRITE_SCRAP, LUNARIUM_INGOT, LUNARIUM_SCRAP, IGNIUM_INGOT, IGNIUM_SCRAP, IRIDIUM_INGOT, IRIDIUM_SCRAP, MYTHRIL_INGOT, MYTHRIL_SCRAP, ARCANIUM_INGOT, ARCANIUM_SCRAP, PRISMATIC_STEEL_INGOT, PRISMATIC_STEEL_SCRAP, MAGNETITE_INGOT, MAGNETITE_SCRAP
     );
 
+    private static DeferredItem<com.revilodev.avarice.item.Pouch> pouch(String id, int capacity) {
+        return ITEMS.registerItem(id, properties -> new com.revilodev.avarice.item.Pouch(properties, capacity), properties -> properties.stacksTo(1));
+    }
+
     private AvariceItems() { }
 
     private static DeferredItem<TierItem> sword(String id, double damage, double speed, int slots, String slowness, String poison, String fire, String critDamage) {
@@ -201,7 +208,16 @@ public final class AvariceItems {
     }
 
     private static DeferredItem<Item> armor(String id) {
-        return ITEMS.register(id, key -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)).stacksTo(1)));
+        return ITEMS.register(id, key -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key))
+                .humanoidArmor(ArmorMaterials.IRON, armorType(id))));
+    }
+
+    private static ArmorType armorType(String id) {
+        if (id.endsWith("_helmet")) return ArmorType.HELMET;
+        if (id.endsWith("_chestplate")) return ArmorType.CHESTPLATE;
+        if (id.endsWith("_leggings")) return ArmorType.LEGGINGS;
+        if (id.endsWith("_boots")) return ArmorType.BOOTS;
+        throw new IllegalArgumentException("Unknown armor slot: " + id);
     }
 
     private static Item.Properties combatProperties(Identifier id, String name, double damage, double speed) {

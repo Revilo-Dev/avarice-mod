@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "avarice:block/room_marker_connection"
+    "model": "avarice:block/room_marker"
   }
 }

@@ -58,10 +58,11 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         drawEmptySlotSprite(graphics, BOOTS, 3, 8, 62);
         drawSlotIcon(graphics, OFFHAND, 41);
         drawSlotIcon(graphics, MAGNET, 40);
-        drawEmptySlotSprite(graphics, SWORD, 33, AvariceInventoryMenu.hotbarSlotX(2), AvariceInventoryMenu.HOTBAR_SLOT_Y);
-        drawEmptySlotSprite(graphics, SWORD, 34, AvariceInventoryMenu.hotbarSlotX(3), AvariceInventoryMenu.HOTBAR_SLOT_Y);
-        drawEmptySlotSprite(graphics, ARTIFACT, 35, AvariceInventoryMenu.hotbarSlotX(4), AvariceInventoryMenu.HOTBAR_SLOT_Y);
+        drawEmptySlotSprite(graphics, SWORD, 33, AvariceInventoryMenu.hotbarSlotX(3), AvariceInventoryMenu.HOTBAR_SLOT_Y);
+        drawEmptySlotSprite(graphics, SWORD, 34, AvariceInventoryMenu.hotbarSlotX(4), AvariceInventoryMenu.HOTBAR_SLOT_Y);
+        drawEmptySlotSprite(graphics, ARTIFACT, 35, AvariceInventoryMenu.hotbarSlotX(5), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         extractCoins(graphics);
+        com.revilodev.avarice.client.SaleFeedbackClient.render(graphics, font, leftPos, topPos);
         extractRoleTooltip(graphics);
         extractInvalidWeaponFeedback(graphics);
     }
@@ -98,10 +99,10 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         Slot slot = getSlotAt(mouseX, mouseY);
         if (slot == null || !slot.getItem().isEmpty()) return;
         String message = switch (slot.index) {
-            case 33 -> "Secondary weapon";
-            case 34 -> "Primary weapon";
-            case 35 -> "Trinket or utility";
-            case 42 -> "Sell for 10% (discards unpriced items)";
+            case 34 -> "Secondary weapon";
+            case 35 -> "Primary weapon";
+            case 36 -> "Trinket or utility";
+            case 42 -> "Sell for 10%";
             default -> null;
         };
         if (message == null) return;
@@ -115,7 +116,8 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     protected java.util.List<Component> getTooltipFromContainerItem(net.minecraft.world.item.ItemStack stack) {
         var tooltip = new java.util.ArrayList<>(super.getTooltipFromContainerItem(stack));
         Slot slot = getSlotAt(mouseX, mouseY);
-        if (slot != null && slot.index == 33 && stack.is(AvariceInventorySlots.WEAPONS)) {
+        if (slot != null && slot.index == 42) tooltip.add(Component.literal("Sell for 10%"));
+        if (slot != null && slot.index == 34 && stack.is(AvariceInventorySlots.WEAPONS)) {
             tooltip.add(Component.literal("Secondary weapon: -2% attack speed, -1% attack damage"));
         }
         return tooltip;
@@ -140,11 +142,11 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     }
 
     private static boolean isWeaponSlot(int index) {
-        return index == 33 || index == 34;
+        return index == 34 || index == 35;
     }
 
     private static AvariceInventorySlots.Role weaponRole(int index) {
-        return index == 33 ? AvariceInventorySlots.Role.SECONDARY : AvariceInventorySlots.Role.PRIMARY;
+        return index == 34 ? AvariceInventorySlots.Role.SECONDARY : AvariceInventorySlots.Role.PRIMARY;
     }
 
     private void drawTrash(GuiGraphicsExtractor graphics, String name, int x, int y, int width, int height) {

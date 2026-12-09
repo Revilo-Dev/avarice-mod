@@ -141,6 +141,32 @@ class RoomFrameworkTest {
     }
 
     @Test
+    void branchingPlannerUsesMultipleParentsAndRoomVariants() throws Exception {
+        var root = java.nio.file.Path.of("src/main/resources/data/avarice/structures");
+        while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
+        var rooms = new java.util.ArrayList<RoomSnapshot>();
+        try (var files = Files.walk(root)) {
+            for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
+                try (var reader = Files.newBufferedReader(file)) { rooms.add(RoomStore.readJson(reader)); }
+            }
+        }
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.HALLWAY, RoomType.ROOM,
+                RoomType.CORRIDOR, RoomType.ROOM, RoomType.SPECIAL_ROOM, RoomType.TREASURE_ROOM, RoomType.EXIT_ROOM),
+                10000, 36, 1.65D, 3, 2);
+        var layout = RoomAssembler.plan(rooms, rules, BlockPos.ZERO, 17L,
+                new Selection(new BlockPos(-160, -48, -160), new BlockPos(160, 200, 160)), 1);
+        var degrees = layout.rooms().stream().mapToInt(room -> (int) layout.links().stream()
+                .filter(link -> link.from().equals(room) || link.to().equals(room)).count()).toArray();
+        var commonVariants = layout.rooms().stream()
+                .filter(room -> room.room().definition().type() == RoomType.ROOM)
+                .map(room -> room.room().definition().id()).distinct().count();
+
+        assertTrue(java.util.Arrays.stream(degrees).anyMatch(degree -> degree >= 3));
+        assertTrue(java.util.Arrays.stream(degrees).filter(degree -> degree >= 2).count() >= 4);
+        assertTrue(commonVariants >= 4);
+    }
+
+    @Test
     void markerAndAuthoredIdentitySurviveCompressedSave() throws Exception {
         var root = Files.createTempDirectory("avarice-structure");
         var marker = new RoomMarker(RoomMarkerType.CONNECTION, 0, 1, 1, "west", "minecraft:stone", "door", 3, 2);

@@ -155,6 +155,13 @@ public final class AvariceServerEvents {
     }
 
     @SubscribeEvent
+    public static void playerRespawned(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var manager = DungeonRunManager.get(player.level().getServer());
+        if (manager.findActiveRun(player.getUUID()).isPresent()) manager.failAfterDeath(player);
+    }
+
+    @SubscribeEvent
     public static void playerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             DungeonPreview.close(player);

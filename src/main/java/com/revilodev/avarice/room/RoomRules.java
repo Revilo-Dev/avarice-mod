@@ -41,7 +41,7 @@ public record RoomRules(String theme, List<RoomType> sequence, int attempts, int
     }
 
     public int floorRadius(int floor) {
-        return Math.toIntExact(Math.round(120.0D * Math.pow(growth, floor - 1)));
+        return Math.toIntExact(Math.round(160.0D * Math.pow(growth, floor - 1)));
     }
 
     public String connectionId(int floor) {

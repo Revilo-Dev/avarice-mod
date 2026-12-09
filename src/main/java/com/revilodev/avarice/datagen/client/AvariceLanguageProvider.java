@@ -10,7 +10,6 @@ public final class AvariceLanguageProvider extends LanguageProvider {
     public AvariceLanguageProvider(PackOutput output) { super(output, Avarice.MODID, "en_us"); }
 
     @Override protected void addTranslations() {
-        add(AvariceItems.DEV_RELIC.get(), "Developer Relic");
         add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Dungeon Gateway");
         add(AvariceBlocks.DUNGEON_EXIT.get(), "Dungeon Exit");
         add(AvariceBlocks.STASH.get(), "Stash");
@@ -23,11 +22,17 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add("message.avarice.daylight.abyss_only", "The Daylight Generator only works in The Abyss.");
         add("message.avarice.daylight.busy", "Wait for the sky to settle or use the active generator.");
         add(AvariceItems.POUCH.get(), "Pouch");
+        add(AvariceItems.POUCH_8.get(), "Pouch (8 stacks)");
+        add(AvariceItems.POUCH_16.get(), "Pouch (16 stacks)");
+        add(AvariceItems.POUCH_32.get(), "Pouch (32 stacks)");
         AvariceItems.MATERIALS.forEach(item -> add(item.get(), title(item.getId().getPath())));
         add(AvariceItems.KNOWLEDGE_BOOK.get(), "Knowledge Point Book");
         add(AvariceBlocks.COIN_PILE.get(), "Coin Pile");
         add(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get(), "Knowledge Book");
         add(AvariceBlocks.LOOT_CRATE.get(), "Loot Crate");
+        add("item.avarice.coin_pile", "Coin Pile");
+        add("item.avarice.knowledge_book_block", "Knowledge Book");
+        add("item.avarice.loot_crate", "Loot Crate");
         AvariceItems.ARMOR.forEach(item -> add(item.get(), title(item.getId().getPath())));
         add(AvariceItems.MANA_STEEL_SWORD.get(), "Mana Steel Sword");
         add(AvariceItems.ELIXRITE_SWORD.get(), "Elixrite Sword");
@@ -79,7 +84,6 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceItems.MAGNETITE_SCRAP.get(), "Magnetite Scrap");
         add("itemGroup.avarice", "Avarice");
         add("itemGroup.avarice.armor_and_gear", "Armor and Gear");
-        add("item.avarice.dev_relic.description", "A reloadable development item");
         add("key.category.avarice.development", "Avarice Development");
         add("message.avarice.abyss.entered", "Entered The Abyss. The illuminated gateway near the centre starts a dungeon run.");
         add("message.avarice.dimension.missing", "The required Avarice dimension is unavailable.");

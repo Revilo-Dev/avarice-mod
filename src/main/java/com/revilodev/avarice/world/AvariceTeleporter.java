@@ -1,5 +1,6 @@
 package com.revilodev.avarice.world;
 
+import com.revilodev.avarice.Avarice;
 import com.revilodev.avarice.dungeon.DungeonLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,11 @@ public final class AvariceTeleporter {
 
     public static boolean teleport(ServerPlayer player, ServerLevel destination, DungeonLocation location) {
         BlockPos feet = findSafe(destination, location.blockPosition());
-        if (feet == null) return false;
+        if (feet == null) {
+            Avarice.LOGGER.warn("No safe teleport position for player={} dimension={} target={}",
+                    player.getGameProfile().name(), destination.dimension().identifier(), location.blockPosition());
+            return false;
+        }
         destination.getChunkAt(feet);
         player.resetFallDistance();
         TeleportTransition transition = new TeleportTransition(
@@ -23,7 +28,12 @@ public final class AvariceTeleporter {
                 location.pitch(),
                 TeleportTransition.DO_NOTHING
         );
-        return player.teleport(transition) != null;
+        boolean moved = player.teleport(transition) != null;
+        if (!moved) {
+            Avarice.LOGGER.warn("Teleport transition was rejected for player={} dimension={} target={}",
+                    player.getGameProfile().name(), destination.dimension().identifier(), feet);
+        }
+        return moved;
     }
 
     public static boolean isSafe(ServerLevel level, BlockPos feet) {
@@ -35,12 +45,18 @@ public final class AvariceTeleporter {
     private static BlockPos findSafe(ServerLevel level, BlockPos target) {
         level.getChunkAt(target);
         if (isSafe(level, target)) return target;
-        for (int radius = 1; radius <= 8; radius++) {
+        for (int vertical = -4; vertical <= 8; vertical++) {
+            BlockPos levelTarget = target.above(vertical);
+            if (isSafe(level, levelTarget)) return levelTarget;
+        }
+        for (int radius = 1; radius <= 16; radius++) {
             for (int x = -radius; x <= radius; x++) {
                 for (int z = -radius; z <= radius; z++) {
                     if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
-                    BlockPos candidate = target.offset(x, 0, z);
-                    if (isSafe(level, candidate)) return candidate;
+                    for (int vertical = -4; vertical <= 8; vertical++) {
+                        BlockPos candidate = target.offset(x, vertical, z);
+                        if (isSafe(level, candidate)) return candidate;
+                    }
                 }
             }
         }

@@ -36,7 +36,10 @@ public final class AvariceModelProvider extends ModelProvider {
                 .put(TextureSlot.SIDE, new Material(Identifier.withDefaultNamespace("block/lodestone_side")))
                 .put(TextureSlot.TOP, new Material(Identifier.withDefaultNamespace("block/copper_bulb_lit")))));
         var flat = net.minecraft.client.data.models.model.ModelTemplates.FLAT_ITEM;
-        itemModels.generateFlatItem(AvariceItems.POUCH.get(), net.minecraft.world.item.Items.BUNDLE, flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH.get(), Items.BUNDLE, flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH_8.get(), Identifier.withDefaultNamespace("item/bundle_red"), flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH_16.get(), Identifier.withDefaultNamespace("item/bundle_blue"), flat);
+        itemModels.generateFlatItem(AvariceItems.POUCH_32.get(), Identifier.withDefaultNamespace("item/bundle_purple"), flat);
         itemModels.generateFlatItem(AvariceItems.KNOWLEDGE_BOOK.get(), Identifier.fromNamespaceAndPath(Avarice.MODID, "item/loot/knowledge_book"), flat);
         for (var item : AvariceItems.MATERIALS) {
             String path = item.getId().getPath();
@@ -64,7 +67,7 @@ public final class AvariceModelProvider extends ModelProvider {
         );
         blockModels.createTrivialBlock(
                 AvariceBlocks.DUNGEON_EXIT.get(),
-                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/respawn_anchor_side"))))
+                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/crying_obsidian"))))
         );
     }
 
@@ -75,8 +78,8 @@ public final class AvariceModelProvider extends ModelProvider {
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
-        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH,
-                AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER, AvariceItems.DUNGEON_SPACE));
+        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH, AvariceItems.POUCH_8, AvariceItems.POUCH_16, AvariceItems.POUCH_32,
+                AvariceItems.COIN_PILE, AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER, AvariceItems.DUNGEON_SPACE));
     }
 
     private static void markerModels(BlockModelGenerators blockModels) {

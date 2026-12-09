@@ -28,10 +28,12 @@ public final class AvariceCreativeTabs {
                         output.accept(AvariceItems.DAYLIGHT.get());
                         output.accept(AvariceItems.TEST_CRAFTER.get());
                         output.accept(AvariceItems.POUCH.get());
+                        output.accept(AvariceItems.POUCH_8.get());
+                        output.accept(AvariceItems.POUCH_16.get());
+                        output.accept(AvariceItems.POUCH_32.get());
                         output.accept(AvariceItems.KNOWLEDGE_BOOK.get());
                         AvariceItems.MATERIALS.forEach(item -> output.accept(item.get()));
                         AvariceItems.CONTENT.stream().filter(item -> !isGear(item.getId().getPath())).forEach(item -> output.accept(item.get()));
-                        output.accept(AvariceItems.DEV_RELIC.get());
                     })
                     .build()
     );

@@ -1,5 +1,6 @@
 package com.revilodev.avarice.client.ui;
 
+import com.revilodev.avarice.network.StashDeposit;
 import com.revilodev.avarice.network.StashSearch;
 import com.revilodev.avarice.stash.StashMenu;
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     @Override
     protected void init() {
         super.init();
-        EditBox search = new EditBox(font, leftPos + 39, topPos + 5, 109, 11, Component.literal("Search stash"));
+        EditBox search = new EditBox(font, leftPos + 40, topPos + 6, 109, 11, Component.literal("Search stash"));
         search.setBordered(false);
         search.setMaxLength(80);
         search.setValue(query);
@@ -60,7 +61,7 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0 && isHovering(INPUT_X, INPUT_Y, INPUT_WIDTH, INPUT_HEIGHT, event.x(), event.y())) {
-            sendButton(StashMenu.DEPOSIT);
+            ClientPacketDistributor.sendToServer(new StashDeposit(menu.containerId));
             return true;
         }
         return super.mouseClicked(event, doubleClick);

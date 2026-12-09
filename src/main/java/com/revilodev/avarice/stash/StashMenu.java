@@ -54,7 +54,7 @@ public final class StashMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, index, X + index % COLUMNS * 18, 141 + (index / COLUMNS - 1) * 18));
         }
         for (int index = 0; index < COLUMNS; index++) {
-            addSlot(new Slot(inventory, index, X + index * 18, 199));
+            addSlot(new Slot(inventory, index, X + index * 18, 198));
         }
         if (inventory.player instanceof ServerPlayer player) refresh(player);
     }
@@ -93,7 +93,7 @@ public final class StashMenu extends AbstractContainerMenu {
         return true;
     }
 
-    private void depositAll(ServerPlayer player) {
+    public void depositAll(ServerPlayer player) {
         int added = Stash.get(player).collect(player);
         long total = deposited() + added;
         depositedLow.set((short) total);
@@ -145,7 +145,7 @@ public final class StashMenu extends AbstractContainerMenu {
             setCarried(Stash.get(player).take(entry, amount, player));
             return;
         }
-        if (!Stash.isLoot(carried) || (entry != null && !ItemStack.isSameItemSameComponents(carried, entry.item()))) return;
+        if (!Stash.isStashable(carried) || (entry != null && !ItemStack.isSameItemSameComponents(carried, entry.item()))) return;
         int amount = one ? 1 : carried.getCount();
         ItemStack deposit = carried.copyWithCount(amount);
         int moved = Stash.get(player).deposit(player, deposit);
@@ -156,7 +156,7 @@ public final class StashMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int slotIndex) {
         if (!(player instanceof ServerPlayer serverPlayer) || slotIndex < SIZE || slotIndex >= slots.size()) return ItemStack.EMPTY;
         ItemStack source = getSlot(slotIndex).getItem();
-        if (!Stash.isLoot(source)) return ItemStack.EMPTY;
+        if (!Stash.isStashable(source)) return ItemStack.EMPTY;
         ItemStack moved = source.copy();
         int deposited = Stash.get(serverPlayer).deposit(serverPlayer, source);
         if (deposited <= 0) return ItemStack.EMPTY;

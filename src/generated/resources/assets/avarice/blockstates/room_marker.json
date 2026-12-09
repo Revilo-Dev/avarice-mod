@@ -6,6 +6,9 @@
     "type=connection": {
       "model": "avarice:block/room_marker_connection"
     },
+    "type=loot_spawn": {
+      "model": "avarice:block/room_marker_loot_spawn"
+    },
     "type=mob_spawn": {
       "model": "avarice:block/room_marker_mob_spawn"
     },

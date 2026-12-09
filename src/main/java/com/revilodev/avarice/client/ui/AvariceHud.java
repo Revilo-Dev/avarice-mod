@@ -64,7 +64,7 @@ public final class AvariceHud {
         if (healthRatio > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, HEALTH, x + 82, y + 21 - healthHeight, 0, 18 - healthHeight, 19, healthHeight, 19, 18);
         outlinedCenteredSmall(graphics, font, Math.round(player.experienceProgress * 100) + "%", x + 43, y + 14, 0xFFE9B8FF);
         outlinedCenteredSmall(graphics, font, Integer.toString(level), x + 139, y + 14, 0xFFB8DEFF);
-        outlinedCentered(graphics, font, Integer.toString(Mth.ceil(player.getHealth())), x + 92, y + 9, 0xFFFFB8B8);
+        outlinedCentered(graphics, font, Integer.toString(Mth.ceil(player.getHealth())), x + 92, y + 6, 0xFFFFB8B8);
     }
 
     private static void renderHotbar(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {

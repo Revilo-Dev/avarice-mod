@@ -16,14 +16,21 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.ItemStackTemplate;
 
 public final class Pouch extends Item {
+    private final int capacity;
+
     public Pouch(Properties properties) {
+        this(properties, 4);
+    }
+
+    public Pouch(Properties properties, int capacity) {
         super(properties.component(DataComponents.CONTAINER, ItemContainerContents.EMPTY));
+        this.capacity = capacity;
     }
 
     @Override
     public boolean overrideStackedOnOther(ItemStack pouch, Slot slot, ClickAction action, Player player) {
         if (action != ClickAction.SECONDARY || pouch.getCount() != 1) return false;
-        var contents = contents(pouch);
+        var contents = contentsCopy(pouch);
         ItemStack target = slot.getItem();
         if (target.isEmpty()) {
             if (contents.isEmpty()) return false;
@@ -34,7 +41,7 @@ public final class Pouch extends Item {
             slot.setByPlayer(next.split(amount));
             if (next.isEmpty()) contents.removeLast();
         } else {
-            int room = room(contents, target);
+            int room = room(contents, target, capacity);
             if (room == 0) return true;
             insert(contents, slot.safeTake(Math.min(room, target.getCount()), room, player));
         }
@@ -46,12 +53,12 @@ public final class Pouch extends Item {
     public boolean overrideOtherStackedOnMe(ItemStack pouch, ItemStack carried, Slot slot, ClickAction action,
                                             Player player, SlotAccess cursor) {
         if (action != ClickAction.SECONDARY || pouch.getCount() != 1 || !slot.allowModification(player)) return false;
-        var contents = contents(pouch);
+        var contents = contentsCopy(pouch);
         if (carried.isEmpty()) {
             if (contents.isEmpty() || !cursor.set(contents.getLast())) return false;
             contents.removeLast();
         } else {
-            int room = room(contents, carried);
+            int room = room(contents, carried, capacity);
             if (room == 0) return true;
             insert(contents, carried.split(room));
         }
@@ -60,16 +67,20 @@ public final class Pouch extends Item {
         return true;
     }
 
-    private static ArrayList<ItemStack> contents(ItemStack pouch) {
+    public static ArrayList<ItemStack> contentsCopy(ItemStack pouch) {
         return new ArrayList<>(pouch.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY)
                 .nonEmptyItemCopyStream().toList());
     }
 
-    private static int room(List<ItemStack> contents, ItemStack target) {
+    public static void setContents(ItemStack pouch, List<ItemStack> contents) {
+        pouch.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
+    }
+
+    private int room(List<ItemStack> contents, ItemStack target, int capacity) {
         if (!target.getItem().canFitInsideContainerItems() || target.has(DataComponents.CONTAINER)
                 || target.has(DataComponents.BUNDLE_CONTENTS)
                 || (!contents.isEmpty() && !ItemStack.isSameItemSameComponents(contents.getFirst(), target))) return 0;
-        return Math.max(0, 4 * target.getMaxStackSize() - count(contents));
+        return Math.max(0, capacity * target.getMaxStackSize() - count(contents));
     }
 
     private static int count(List<ItemStack> contents) {
@@ -90,7 +101,7 @@ public final class Pouch extends Item {
 
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-        var bundle = contents(stack).stream().map(ItemStackTemplate::fromNonEmptyStack).toList();
+        var bundle = contentsCopy(stack).stream().map(ItemStackTemplate::fromNonEmptyStack).toList();
         return Optional.of(new PouchTooltip(new net.minecraft.world.item.component.BundleContents(bundle)));
     }
 

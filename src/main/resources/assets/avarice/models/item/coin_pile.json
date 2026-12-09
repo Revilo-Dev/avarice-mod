@@ -1,1 +1,3 @@
-{"parent":"avarice:block/coin-pile"}
+{
+  "parent": "avarice:block/coin-pile"
+}

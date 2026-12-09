@@ -13,7 +13,7 @@ import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class AvariceInventoryMenu extends AbstractContainerMenu {
-    public static final int TRASH_X = 179;
+    public static final int TRASH_X = 177;
     public static final int TRASH_Y = 141;
     public static final int HOTBAR_SLOT_Y = 142;
     private final net.minecraft.world.SimpleContainer trash = new net.minecraft.world.SimpleContainer(1);
@@ -57,7 +57,9 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         if (stack.isEmpty()) return;
         long payout = com.revilodev.avarice.currency.LootValue.value(stack) / 10;
         long balance = com.revilodev.avarice.currency.Coins.balance(serverPlayer);
-        com.revilodev.avarice.currency.Coins.add(serverPlayer, Math.min(payout, Long.MAX_VALUE - balance));
+        long paid = Math.min(payout, Long.MAX_VALUE - balance);
+        com.revilodev.avarice.currency.Coins.add(serverPlayer, paid);
+        com.revilodev.avarice.network.Network.sendSaleFeedback(serverPlayer, paid);
         trash.setItem(0, ItemStack.EMPTY);
     }
 
@@ -78,7 +80,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     private void addHotbarSlots(Inventory inventory) {
         for (int index = 0; index < 9; index++) {
-            AvariceInventorySlots.Role role = switch (index) { case 2 -> AvariceInventorySlots.Role.SECONDARY; case 3 -> AvariceInventorySlots.Role.PRIMARY; case 4 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
+            AvariceInventorySlots.Role role = switch (index) { case 3 -> AvariceInventorySlots.Role.SECONDARY; case 4 -> AvariceInventorySlots.Role.PRIMARY; case 5 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
             addSlot(new RestrictedSlot(inventory, index, hotbarSlotX(index), HOTBAR_SLOT_Y, player, role));
         }
     }

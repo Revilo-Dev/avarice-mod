@@ -4,6 +4,7 @@ import com.revilodev.avarice.registry.AvariceBlocks;
 import com.revilodev.avarice.world.block.RoomEditData;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +55,7 @@ public final class RoomAssembler {
         var searchFailure = new StringBuilder();
         var result = frontierLayout(pools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
         if (result == null) {
-            var fallbackPools = branchingPools(rooms, rules, floor, false);
+            var fallbackPools = branchingPools(rooms, rules, floor, true);
             var fallbackRooms = new ArrayList<RoomPlacement>();
             var fallbackLinks = new ArrayList<RoomLink>();
             int[] attempts = {rules.attempts()};
@@ -111,7 +112,8 @@ public final class RoomAssembler {
         if (index == pools.size()) return true;
         state.maxPlaced = Math.max(state.maxPlaced, layout.size());
         boolean exit = index == pools.size() - 1;
-        var options = frontierOptions(pools.get(index), layout, links, bounds, exit, minimumExitDistance, random);
+        var options = frontierOptions(pools.get(index), layout, links, bounds, exit, minimumExitDistance,
+                pools.size() >= 30, random);
         if (options.isEmpty()) {
             state.failure = "pool " + index + " (" + pools.get(index).getFirst().definition().type()
                     + ") has no compatible, in-bounds, non-overlapping connector placement after "
@@ -141,12 +143,17 @@ public final class RoomAssembler {
 
     private static List<PlacementOption> frontierOptions(List<RoomSnapshot> pool, List<RoomPlacement> layout,
                                                          List<RoomLink> links, Selection bounds, boolean exit,
-                                                         int minimumExitDistance, Random random) {
+                                                         int minimumExitDistance, boolean allowRoomPair, Random random) {
         var options = new ArrayList<PlacementOption>();
+        var usedVariants = new HashMap<String, Integer>();
+        for (var placed : layout) {
+            usedVariants.merge(RoomLibrary.key(placed.room()), 1, Integer::sum);
+        }
         for (var parent : layout) {
             int distance = graphDistance(layout.getFirst(), parent, links);
             if (exit && distance < minimumExitDistance - 1) continue;
             var parentConnections = connections(parent);
+            int parentFree = parentConnections.size() - degree(parent, links);
             for (var out : parentConnections) {
                 if (used(parent, out, links)) continue;
                 var direction = facing(parent, out);
@@ -155,6 +162,8 @@ public final class RoomAssembler {
                     for (var rotation : rotations) {
                         var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
                         for (var in : connections(zero)) {
+                            boolean roomPair = requiresConnector(parent, room);
+                            if (roomPair && !allowRoomPair) continue;
                             if (!compatible(out, direction, in, facing(zero, in))) continue;
                             var placement = new RoomPlacement(room,
                                     parent.at(out).relative(direction).subtract(zero.at(in)), rotation);
@@ -162,8 +171,19 @@ public final class RoomAssembler {
                             int free = connections(placement).size() - 1;
                             int alternateLinks = potentialLinks(placement, layout);
                             int parentDegree = degree(parent, links);
-                            int score = alternateLinks * 30 + free * 100 + distance * 4 - parentDegree * 8
-                                    + (random.nextInt(4));
+                            int reuse = usedVariants.getOrDefault(RoomLibrary.key(room), 0);
+                            int variety = reuse == 0 ? 140 : reuse == 1 ? 10 : -reuse * 50;
+                            int weight = Math.min(room.definition().selectionWeight(), 100);
+                            boolean largeLayout = allowRoomPair;
+                            int connectorParent = isConnector(parent) ? (largeLayout ? -120 : 450) : 0;
+                            int connectorPair = largeLayout && isConnector(parent) && isConnector(room) ? -500 : 0;
+                            int roomPairPenalty = roomPair ? -700 : 0;
+                            int route = routeScore(room, parent, layout.getFirst(), bounds);
+                            if (exit) route += (int) Math.min(600, horizontalDistance(placement, layout.getFirst()) / 8);
+                            int score = alternateLinks * 30 + free * 100 + parentFree * 55
+                                    + connectorParent + connectorPair + roomPairPenalty + route + variety + weight
+                                    - distance * 7 - parentDegree * 10
+                                    + random.nextInt(40);
                             options.add(new PlacementOption(parent, placement, out, in, score));
                         }
                     }
@@ -177,6 +197,46 @@ public final class RoomAssembler {
     private static boolean fits(RoomPlacement placement, List<RoomPlacement> layout, Selection bounds) {
         return bounds.contains(placement.origin()) && bounds.contains(placement.end())
                 && layout.stream().noneMatch(existing -> overlaps(existing, placement));
+    }
+
+    private static boolean requiresConnector(RoomPlacement parent, RoomSnapshot child) {
+        return !isConnector(parent) && !isConnector(child);
+    }
+
+    private static boolean isConnector(RoomPlacement placement) {
+        return isConnector(placement.room());
+    }
+
+    private static boolean isConnector(RoomSnapshot room) {
+        return room.definition().type() == RoomType.CORRIDOR || room.definition().type() == RoomType.HALLWAY;
+    }
+
+    private static int routeScore(RoomSnapshot child, RoomPlacement parent, RoomPlacement start, Selection bounds) {
+        if (!isConnector(child)) return 0;
+        long distance = horizontalDistance(parent, start);
+        long threshold = Math.round(bounds.width() * 0.30D);
+        boolean far = distance >= threshold * threshold;
+        boolean hallway = child.definition().type() == RoomType.HALLWAY;
+        return hallway == far ? 320 : -320;
+    }
+
+    private static boolean farEnoughFromStart(RoomPlacement candidate, RoomPlacement start, Selection bounds) {
+        long minimum = Math.round(bounds.width() * 0.35D);
+        return horizontalDistance(candidate, start) >= minimum * minimum;
+    }
+
+    private static long horizontalDistance(RoomPlacement first, RoomPlacement second) {
+        long x = centerX(first) - centerX(second);
+        long z = centerZ(first) - centerZ(second);
+        return x * x + z * z;
+    }
+
+    private static long centerX(RoomPlacement placement) {
+        return ((long) placement.origin().getX() + placement.end().getX()) / 2;
+    }
+
+    private static long centerZ(RoomPlacement placement) {
+        return ((long) placement.origin().getZ() + placement.end().getZ()) / 2;
     }
 
     private static boolean used(RoomPlacement placement, RoomMarker marker, List<RoomLink> links) {
@@ -230,14 +290,20 @@ public final class RoomAssembler {
         pools.add(entry);
         int middle = rules.roomCount(floor) - 2;
         int treasureCount = Math.min(rules.treasureRooms(), middle);
+        int treasureStart = Math.max(1, middle - treasureCount - 1);
+        int specialIndex = special.isEmpty() ? -1 : Math.min(middle - treasureCount - 2, treasureStart - 1);
+        int ordinaryIndex = 0;
+        boolean largeLayout = rules.roomCount(floor) >= 36;
         for (int index = 0; index < middle; index++) {
-            if (index < treasureCount) pools.add(treasure);
-            else if (index == treasureCount && !special.isEmpty()) pools.add(special);
+            if (index >= treasureStart && index < treasureStart + treasureCount) pools.add(treasure);
+            else if (index == specialIndex) pools.add(special);
             else {
-                int ordinaryIndex = index - treasureCount - (special.isEmpty() ? 0 : 1);
-                List<RoomSnapshot> pool = includeConnectors ? switch (ordinaryIndex % 4) {
-                    case 1 -> corridors;
-                    case 3 -> hallways;
+                List<RoomSnapshot> pool = includeConnectors ? largeLayout ? switch (ordinaryIndex++ % 3) {
+                    case 0 -> ordinaryIndex % 3 == 0 ? hallways : corridors;
+                    default -> common;
+                } : switch (ordinaryIndex++ % 3) {
+                    case 0 -> corridors;
+                    case 1 -> hallways;
                     default -> common;
                 } : common;
                 pools.add(pool.isEmpty() ? ordinary : pool);
@@ -273,10 +339,7 @@ public final class RoomAssembler {
         if (attempts[0] <= 0) return false;
         var candidates = new ArrayList<>(pools.get(index).stream().map(room ->
                 new Weighted(room, -Math.log(1 - random.nextDouble()) / room.definition().selectionWeight())).toList());
-        candidates.sort(java.util.Comparator
-                .comparingInt((Weighted candidate) -> candidate.room().definition().width()
-                        * candidate.room().definition().depth())
-                .thenComparingDouble(Weighted::key));
+        candidates.sort(java.util.Comparator.comparingDouble(Weighted::key));
         var parents = index == 0 ? java.util.Collections.<RoomPlacement>singletonList(null) : new ArrayList<>(layout);
         if (index == pools.size() - 1) {
             parents.removeIf(parent -> graphDistance(layout.getFirst(), parent, links) < minimumExitDistance - 1);
@@ -285,7 +348,9 @@ public final class RoomAssembler {
         } else if (index > 0 && index <= minimumExitDistance) {
             parents = List.of(layout.getLast());
         } else {
-            parents.sort(java.util.Comparator.comparingInt(parent -> isUnfinishedHallway(parent, links) ? 0 : 1));
+            boolean largeLayout = pools.size() >= 30;
+            parents.sort(java.util.Comparator.comparingInt(parent ->
+                    isUnfinishedConnector(parent, links) == largeLayout ? 1 : 0));
         }
         if (parents.isEmpty()) return false;
         for (var parent : parents) {
@@ -309,6 +374,7 @@ public final class RoomAssembler {
                             if (!compatible(out, direction, in, facing(zero, in))) continue;
                             var start = parent.at(out).relative(direction).subtract(zero.at(in));
                             var next = new RoomPlacement(room, start, rotation);
+                            if (index == pools.size() - 1 && !farEnoughFromStart(next, layout.getFirst(), bounds)) continue;
                             var link = new RoomLink(parent, next, List.of(parent.at(out), next.at(in)));
                             if (tryPiece(next, link, pools, origin, bounds, random, layout, links, attempts,
                                     minimumExitDistance, enforceHallwayRule)) return true;
@@ -358,6 +424,11 @@ public final class RoomAssembler {
     private static boolean isUnfinishedHallway(RoomPlacement placement, List<RoomLink> links) {
         return placement.room().definition().type() == RoomType.HALLWAY
                 && links.stream().filter(link -> link.from().equals(placement) || link.to().equals(placement)).count() <= 1;
+    }
+
+    private static boolean isUnfinishedConnector(RoomPlacement placement, List<RoomLink> links) {
+        return isConnector(placement) && links.stream()
+                .filter(link -> link.from().equals(placement) || link.to().equals(placement)).count() <= 1;
     }
 
     private static void addCrossLinks(List<RoomPlacement> layout, List<RoomLink> links) {

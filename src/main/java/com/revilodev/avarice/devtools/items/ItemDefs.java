@@ -22,7 +22,7 @@ public final class ItemDefs {
     private ItemDefs() { }
     public static synchronized void initialize() { if (ACTIVE.get().isEmpty()) reload(); }
     public static ItemDefinition get(String id) { return ACTIVE.get().get(id); }
-    public static synchronized boolean reload() { try { if (Files.notExists(FILE)) { Files.createDirectories(FILE.getParent()); Files.writeString(FILE, "[{\"id\":\"dev_relic\",\"name\":\"Developer Relic\",\"description\":\"Reloadable test item\",\"color\":\"#A78BFA\",\"tooltip\":[\"Edit config/avarice-dev/items.json\",\"Existing stacks update live\"],\"stats\":{\"power\":25.0},\"percentages\":{\"crit\":20.0},\"multipliers\":{\"damage\":1.25}}]"); } apply(parse(Files.readString(FILE))); Avarice.LOGGER.info("Reloaded {} item definitions", ACTIVE.get().size()); return true; } catch (IOException | RuntimeException exception) { Avarice.LOGGER.error("Item definitions reload failed; keeping prior definitions", exception); return false; } }
+    public static synchronized boolean reload() { try { if (Files.notExists(FILE)) { Files.createDirectories(FILE.getParent()); Files.writeString(FILE, "[]"); } apply(parse(Files.readString(FILE))); Avarice.LOGGER.info("Reloaded {} item definitions", ACTIVE.get().size()); return true; } catch (IOException | RuntimeException exception) { Avarice.LOGGER.error("Item definitions reload failed; keeping prior definitions", exception); return false; } }
     public static String serializeCurrent() { return GSON.toJson(ACTIVE.get().values()); }
     public static Map<String, ItemDefinition> parse(String json) {
         Type type = new TypeToken<List<ItemDefinition>>() {}.getType();
