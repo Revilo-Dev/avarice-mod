@@ -60,6 +60,10 @@ public final class DungeonRunSavedData extends SavedData {
         return runs.values().stream().filter(run -> !run.status().isTerminal() && run.participants().contains(playerId)).findFirst();
     }
 
+    public Optional<DungeonRun> activeRunOwnedBy(UUID playerId) {
+        return activeRunFor(playerId);
+    }
+
     public void put(DungeonRun run) {
         runs.put(run.runId(), run);
         setDirty();

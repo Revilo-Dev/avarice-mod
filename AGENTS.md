@@ -288,3 +288,16 @@ Proposed examples:
 Board: https://miro.com/app/board/uXjVL1pfGss=/
 
 Do not edit AGENTS.md solely to reflect tentative proposals unless they are clearly labeled as tentative.
+
+17. Locked loadout specification
+    The current loadout direction is explicit and overrides older loadout proposals:
+- A dungeon run presents loadout selection before booster selection.
+- Each selection offers three unique loadouts plus one random button that chooses from those three.
+- The selected loadout remains the player's dungeon build and is the target of future upgrades until the run ends in death.
+- Every floor grants a booster selection; the active loadout is not rerolled between floors.
+- All supplied loadout values are fixed at their midpoint. Do not add random stat ranges unless the user explicitly reopens this decision.
+- The twelve canonical presets are assassin, knight, berserker, vanguard, samurai, reaper, ranger, marksman, gladiator, spellblade, warlord and nomad.
+- Fixed armor, weapon, effect, supply and ammunition metadata is defined in `LoadoutPresetRegistry` and `LoadoutModels`.
+- Runic stat and effect metadata must remain defined for future implementation, but runic application is deferred while the Runic dependency is absent.
+- Do not add rune slots to generated gear or display rune-slot tooltips. Base item equipment only is active for this milestone.
+- Arsenal weapon and utility identifiers may be resolved when available; safe vanilla or Avarice fallbacks are required when those entries are absent.

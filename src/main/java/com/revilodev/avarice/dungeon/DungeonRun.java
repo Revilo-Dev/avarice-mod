@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Set;
 import java.util.UUID;
+import java.util.HashSet;
 import net.minecraft.core.UUIDUtil;
 
 public record DungeonRun(
@@ -76,6 +77,22 @@ public record DungeonRun(
         if (!target.isTerminal()) throw new IllegalArgumentException("target status is not terminal");
         if (!status.canTransitionTo(target)) throw new IllegalStateException("invalid run transition " + status + " to " + target);
         return copy(target, currentFloor, tick, NO_TRANSITION);
+    }
+
+    public DungeonRun addParticipant(UUID playerId, long tick) {
+        if (participants.contains(playerId)) return this;
+        Set<UUID> updated = new HashSet<>(participants);
+        updated.add(playerId);
+        return new DungeonRun(runId, status, currentFloor, startedTick, tick, updated, instanceId, allocationSlot,
+                startLocation, returnLocation, transitionTargetFloor);
+    }
+
+    public DungeonRun removeParticipant(UUID playerId, long tick) {
+        if (!participants.contains(playerId) || participants.size() == 1) return this;
+        Set<UUID> updated = new HashSet<>(participants);
+        updated.remove(playerId);
+        return new DungeonRun(runId, status, currentFloor, startedTick, tick, updated, instanceId, allocationSlot,
+                startLocation, returnLocation, transitionTargetFloor);
     }
 
     private DungeonRun copy(DungeonRunStatus newStatus, int floor, long tick, int targetFloor) {

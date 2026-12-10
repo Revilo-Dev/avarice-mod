@@ -153,7 +153,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
             return Pouch.contentsCopy(stack).stream().anyMatch(AvariceInventoryMenu::canSell);
         }
         if (protectedItem(stack)) return false;
-        return LootValue.value(stack) > 0 && payout(stack) > 0;
+        return LootValue.isSellable(stack) && payout(stack) > 0;
     }
 
     private static boolean protectedItem(ItemStack stack) {

@@ -5,6 +5,10 @@ import com.revilodev.avarice.item.PaxelItem;
 import com.revilodev.avarice.item.PaxelTier;
 import com.revilodev.avarice.item.TierItem;
 import com.revilodev.avarice.item.MagnetItem;
+import com.revilodev.avarice.item.BoosterPackItem;
+import com.revilodev.avarice.item.GatewayCardItem;
+import com.revilodev.avarice.item.BailStoneItem;
+import com.revilodev.avarice.card.BoosterRarity;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -14,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -42,6 +47,13 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> KNOWLEDGE_BOOK_BLOCK = ITEMS.registerSimpleBlockItem(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK);
     public static final DeferredItem<BlockItem> LOOT_CRATE = ITEMS.registerSimpleBlockItem(AvariceBlocks.LOOT_CRATE);
     public static final DeferredItem<BlockItem> DUNGEON_EXIT = ITEMS.registerSimpleBlockItem(AvariceBlocks.DUNGEON_EXIT);
+    public static final DeferredItem<GatewayCardItem> GATEWAY_CARD = ITEMS.registerItem("gateway_card", GatewayCardItem::new, properties -> properties.stacksTo(99).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<BailStoneItem> BAIL_STONE = ITEMS.registerItem("bail_stone", BailStoneItem::new, properties -> properties.stacksTo(1).rarity(Rarity.RARE));
+    public static final DeferredItem<BoosterPackItem> COMMON_BOOSTER_PACK = booster("common_booster_pack", BoosterRarity.COMMON, Rarity.COMMON);
+    public static final DeferredItem<BoosterPackItem> UNCOMMON_BOOSTER_PACK = booster("uncommon_booster_pack", BoosterRarity.UNCOMMON, Rarity.UNCOMMON);
+    public static final DeferredItem<BoosterPackItem> RARE_BOOSTER_PACK = booster("rare_booster_pack", BoosterRarity.RARE, Rarity.RARE);
+    public static final DeferredItem<BoosterPackItem> EPIC_BOOSTER_PACK = booster("epic_booster_pack", BoosterRarity.EPIC, Rarity.EPIC);
+    public static final DeferredItem<BoosterPackItem> LEGENDARY_BOOSTER_PACK = booster("legendary_booster_pack", BoosterRarity.LEGENDARY, Rarity.EPIC);
 
     public static final DeferredItem<TierItem> MANA_STEEL_SWORD = sword("mana_steel_sword", 8.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");
     public static final DeferredItem<TierItem> ELIXRITE_SWORD = sword("elixrite_sword", 9.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");
@@ -181,10 +193,14 @@ public final class AvariceItems {
         return ITEMS.registerItem(id, properties -> new com.revilodev.avarice.item.Pouch(properties, capacity), properties -> properties.stacksTo(1));
     }
 
+    private static DeferredItem<BoosterPackItem> booster(String id, BoosterRarity rarity, Rarity itemRarity) {
+        return ITEMS.registerItem(id, properties -> new BoosterPackItem(rarity, properties), properties -> properties.stacksTo(99).rarity(itemRarity));
+    }
+
     private AvariceItems() { }
 
     private static DeferredItem<TierItem> sword(String id, double damage, double speed, int slots, String slowness, String poison, String fire, String critDamage) {
-        return combat(id, damage, speed, List.of("Rune slots: " + slots, "Slowness: " + slowness, "Poison: " + poison, "Fire: " + fire, "Crit damage: " + critDamage));
+        return combat(id, damage, speed, List.of("Slowness: " + slowness, "Poison: " + poison, "Fire: " + fire, "Crit damage: " + critDamage));
     }
 
     private static DeferredItem<PaxelItem> paxel(String id, float damage, float speed, int slots, PaxelTier tier) {
@@ -193,7 +209,7 @@ public final class AvariceItems {
                 tier,
                 damage,
                 speed,
-                List.of("Rune slots: " + slots)
+                List.of()
         ));
     }
 
@@ -206,8 +222,7 @@ public final class AvariceItems {
                 "Bonus range: +" + bonusRange,
                 "Pull speed: " + pullSpeed,
                 "Attraction range: " + (3 + bonusRange) + " blocks",
-                "Attraction force: " + String.format(java.util.Locale.ROOT, "%.3f", 0.025 + pullSpeed * 0.03),
-                "Rune slots: " + slots
+                "Attraction force: " + String.format(java.util.Locale.ROOT, "%.3f", 0.025 + pullSpeed * 0.03)
         ), bonusRange, pullSpeed));
     }
 

@@ -1,5 +1,6 @@
 package com.revilodev.avarice.world.block;
 
+import com.revilodev.avarice.loot.LootRarity;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.RandomSource;
 
@@ -11,12 +12,7 @@ public enum LootboxRarity implements StringRepresentable {
     LEGENDARY;
 
     public static LootboxRarity random(RandomSource random) {
-        int roll = random.nextInt(100);
-        if (roll < 55) return COMMON;
-        if (roll < 80) return UNCOMMON;
-        if (roll < 92) return RARE;
-        if (roll < 98) return EPIC;
-        return LEGENDARY;
+        return valueOf(LootRarity.weightedRandom(random).name());
     }
 
     public int itemCount(RandomSource random) {

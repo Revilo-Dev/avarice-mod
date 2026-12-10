@@ -1,6 +1,7 @@
 package com.revilodev.avarice.dungeon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.revilodev.avarice.world.AvariceDimensions;
@@ -42,6 +43,17 @@ final class DungeonRunTest {
         assertEquals(DungeonRunStatus.PREPARING, recovered.status());
         assertEquals(0, recovered.currentFloor());
         assertEquals(DungeonRun.NO_TRANSITION, recovered.transitionTargetFloor());
+    }
+
+    @Test
+    void a_new_run_starts_with_a_fresh_dungeon_identity() {
+        DungeonRun previous = newRun();
+        DungeonRun replacement = newRun();
+
+        assertNotEquals(previous.runId(), replacement.runId());
+        assertNotEquals(previous.instanceId(), replacement.instanceId());
+        assertEquals(0, replacement.currentFloor());
+        assertEquals(DungeonRunStatus.CREATED, replacement.status());
     }
 
     private static DungeonRun newRun() {

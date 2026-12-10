@@ -34,6 +34,29 @@ public final class FloorBuilder {
         return state != null && state.complete() && state.run().equals(run);
     }
 
+    public void reset(ServerLevel level, DungeonArea area) {
+        FloorData floorData = data(level);
+        String prefix = area.slot() + "/";
+        for (var entry : floorData.floors.entrySet()) {
+            if (!entry.getKey().startsWith(prefix)) continue;
+            int floor = Integer.parseInt(entry.getKey().substring(prefix.length()));
+            String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
+            level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
+                    entity -> entity.entityTags().contains(mobTag)).forEach(net.minecraft.world.entity.Entity::discard);
+            for (Box box : entry.getValue().boxes()) {
+                Selection selection = box.selection();
+                for (long index = 0; index < selection.volume(); index++) {
+                    BlockPos pos = selection.at(index);
+                    if (!level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+                    }
+                }
+            }
+        }
+        floorData.floors.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
+        floorData.setDirty();
+    }
+
     public void prepare(ServerLevel level, DungeonArea area, int floor, UUID run, Runnable complete, Consumer<String> failed) {
         long seed = run.getMostSignificantBits() ^ run.getLeastSignificantBits() ^ (floor * 31L);
         prepare(level, area, floor, run, run, seed, complete, failed);

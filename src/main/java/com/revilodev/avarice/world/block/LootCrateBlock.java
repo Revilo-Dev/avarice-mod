@@ -1,6 +1,7 @@
 package com.revilodev.avarice.world.block;
 
 import com.revilodev.avarice.registry.AvariceItems;
+import com.revilodev.avarice.loot.LootRarityRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,7 +11,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,37 +77,8 @@ public final class LootCrateBlock extends Block {
     }
 
     private static ItemStack loot(LootboxRarity rarity, RandomSource random) {
-        return switch (rarity) {
-            case COMMON -> switch (random.nextInt(4)) {
-                case 0 -> new ItemStack(Items.IRON_INGOT);
-                case 1 -> new ItemStack(AvariceItems.RUSTY_COIN.get());
-                case 2 -> new ItemStack(AvariceItems.SCRAP_METAL.get());
-                default -> new ItemStack(AvariceItems.HARDENED_FLESH.get());
-            };
-            case UNCOMMON -> switch (random.nextInt(4)) {
-                case 0 -> new ItemStack(Items.EMERALD);
-                case 1 -> new ItemStack(AvariceItems.ARCANE_ESSENCE.get());
-                case 2 -> new ItemStack(AvariceItems.SILK_SPOOL.get());
-                default -> new ItemStack(AvariceItems.MAGNETITE_INGOT.get());
-            };
-            case RARE -> switch (random.nextInt(4)) {
-                case 0 -> new ItemStack(AvariceItems.DARK_ESSENCE.get());
-                case 1 -> new ItemStack(AvariceItems.SOLAR_SHARD.get());
-                case 2 -> new ItemStack(AvariceItems.RUBY.get());
-                default -> new ItemStack(AvariceItems.LUNARIUM_INGOT.get());
-            };
-            case EPIC -> switch (random.nextInt(4)) {
-                case 0 -> new ItemStack(AvariceItems.OPAL.get());
-                case 1 -> new ItemStack(AvariceItems.IRIDIUM_INGOT.get());
-                case 2 -> new ItemStack(AvariceItems.MYTHRIL_INGOT.get());
-                default -> new ItemStack(AvariceItems.ARCANIUM_INGOT.get());
-            };
-            case LEGENDARY -> switch (random.nextInt(4)) {
-                case 0 -> new ItemStack(AvariceItems.PRISMATIC_SHARD.get());
-                case 1 -> new ItemStack(AvariceItems.PRISMATIC_CORE.get());
-                case 2 -> new ItemStack(AvariceItems.PRISMATIC_DIAMOND.get());
-                default -> new ItemStack(AvariceItems.PRISMATIC_STEEL_INGOT.get());
-            };
-        };
+        ItemStack stack = LootRarityRegistry.randomStack(
+                com.revilodev.avarice.loot.LootRarity.valueOf(rarity.name()), random);
+        return stack.isEmpty() ? new ItemStack(AvariceItems.RUSTY_COIN.get()) : stack;
     }
 }

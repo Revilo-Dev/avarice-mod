@@ -11,6 +11,6 @@ import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactori
 @EventBusSubscriber(modid = Avarice.MODID, value = Dist.CLIENT)
 public final class AvariceMenuScreens {
     private AvariceMenuScreens() { }
-    @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(AvariceMenus.INVENTORY.get(), InventoryOverrideScreen::new); event.register(AvariceMenus.STASH.get(), StashScreen::new); event.register(AvariceMenus.ARCHIVE.get(), ArchiveScreen::new); }
+    @SubscribeEvent public static void register(RegisterMenuScreensEvent event) { event.register(AvariceMenus.INVENTORY.get(), InventoryOverrideScreen::new); event.register(AvariceMenus.STASH.get(), StashScreen::new); event.register(AvariceMenus.ARCHIVE.get(), ArchiveScreen::new); event.register(AvariceMenus.DUNGEON_WAVE.get(), DungeonWaveScreen::new); }
     @SubscribeEvent public static void registerTooltips(RegisterClientTooltipComponentFactoriesEvent event) { event.register(com.revilodev.avarice.item.PouchTooltip.class, PouchTooltipRenderer::new); }
 }

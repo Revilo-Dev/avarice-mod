@@ -48,6 +48,14 @@ public final class Network {
                 }))
                 .playToClient(ItemDefinitionsPayload.TYPE, ItemDefinitionsPayload.STREAM_CODEC, Network::handleItemDefinitions)
                 .playToClient(PlayerDataPayload.TYPE, PlayerDataPayload.STREAM_CODEC, Network::handlePlayerData)
+                .playToClient(PartyHudPayload.TYPE, PartyHudPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    try {
+                        Class.forName("com.revilodev.avarice.client.PartyHudClient")
+                                .getMethod("apply", PartyHudPayload.class).invoke(null, payload);
+                    } catch (ReflectiveOperationException exception) {
+                        Avarice.LOGGER.warn("Could not update party hud", exception);
+                    }
+                }))
                 .playToClient(RoomAuthoringPayload.TYPE, RoomAuthoringPayload.CODEC, (payload, context) -> context.enqueueWork(() -> openClientRoomEditor(payload)))
                 .playToServer(ItemDefinitionsRequestPayload.TYPE, ItemDefinitionsRequestPayload.STREAM_CODEC, Network::handleItemDefinitionsRequest)
                 .playToServer(StashSearch.TYPE, StashSearch.CODEC, (payload, context) -> context.enqueueWork(() -> {
@@ -102,6 +110,10 @@ public final class Network {
 
     public static void sendPlayerData(ServerPlayer player, PlayerData data) {
         PacketDistributor.sendToPlayer(player, new PlayerDataPayload(data.playerId(), data.revision(), data.coins()));
+    }
+
+    public static void sendPartyHud(ServerPlayer player, PartyHudPayload payload) {
+        PacketDistributor.sendToPlayer(player, payload);
     }
 
     public static void openRoomAuthoring(ServerPlayer player, RoomEditData editor, int mode) {

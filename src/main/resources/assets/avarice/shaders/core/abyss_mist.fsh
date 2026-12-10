@@ -50,7 +50,7 @@ void main() {
 
     color = color * transmittance + mist;
     float phase = daylight.w;
-    float veil = 1.0;
+    float veil = 1.0 - smoothstep(0.62, 0.98, daylight.w);
     if (phase > 0.01) {
         float angularDistance = acos(clamp(dot(ray, daylight.xyz), -1.0, 1.0));
         float opening = smoothstep(0.19, 0.96, phase) * 3.40;

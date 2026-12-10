@@ -52,7 +52,11 @@ public final class DungeonReturn {
             Avarice.LOGGER.warn("Rejected dungeon return run={} status={} outcome={}", run.runId(), run.status(), outcome);
             return DungeonOperationResult.failure("message.avarice.run.invalid_transition", run);
         }
-        for (ServerPlayer participant : moved) com.revilodev.avarice.stash.Stash.get(participant).collect(participant);
+        for (ServerPlayer participant : moved) {
+            participant.setHealth(participant.getMaxHealth());
+            participant.closeContainer();
+            com.revilodev.avarice.stash.Stash.get(participant).collect(participant);
+        }
         data.put(terminal);
         com.revilodev.avarice.room.RoomTasks.cancel(server, run.runId());
         String message = outcome == DungeonRunStatus.COMPLETED

@@ -9,6 +9,9 @@ import com.revilodev.avarice.currency.Coins;
 import com.revilodev.avarice.dungeon.DungeonOperationResult;
 import com.revilodev.avarice.dungeon.DungeonPreview;
 import com.revilodev.avarice.dungeon.DungeonRunManager;
+import com.revilodev.avarice.dungeon.DungeonCommands;
+import com.revilodev.avarice.party.PartyCommands;
+import com.revilodev.avarice.party.PartyManager;
 import com.revilodev.avarice.inventory.AvariceInventoryMenu;
 import com.revilodev.avarice.inventory.AvariceInventorySlots;
 import com.revilodev.avarice.devtools.DevEnv;
@@ -44,6 +47,8 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
+        DungeonCommands.register(event.getDispatcher());
+        PartyCommands.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("coins")
                 .executes(context -> showCoins(context.getSource().getPlayerOrException(), context.getSource()))
                 .then(Commands.literal("set").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -141,6 +146,7 @@ public final class AvariceServerEvents {
             if (StructureWorld.isGallery((ServerLevel) player.level())) {
                 if (RoomAuthoring.enabled(player)) player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             } else DungeonRunManager.get(player.level().getServer()).reconcile(player);
+            PartyManager.refreshHud(player);
             syncDaylight(player);
             com.revilodev.avarice.network.Network.sendPlayerData(player, com.revilodev.avarice.persistence.PlayerDataStore.get(player.level().getServer()).getOrCreate(player.getUUID()));
         }
@@ -150,6 +156,10 @@ public final class AvariceServerEvents {
     public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             RoomAuthoring.forget(player);
+            PartyManager.refreshHud(player);
+            if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
+                DungeonRunManager.get(player.level().getServer()).openSelectionMenu(player);
+            }
             syncDaylight(player);
         }
     }
@@ -167,6 +177,7 @@ public final class AvariceServerEvents {
             DungeonPreview.close(player);
             RoomAuthoring.forget(player);
             RoomTasks.cancel(player.level().getServer(), player.getUUID());
+            PartyManager.handleDisconnect(player);
         }
     }
 
@@ -206,6 +217,10 @@ public final class AvariceServerEvents {
         AvariceInventorySlots.updateWeaponModifiers(player, player.getInventory().getSelectedSlot());
         player.getFoodData().setFoodLevel(20);
         event.getEntity().getFoodData().setSaturation(20.0F);
+        if (player instanceof ServerPlayer serverPlayer && player.tickCount % 10 == 0 && PartyManager.isInParty(serverPlayer)) PartyManager.refreshHud(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer && player.tickCount % 10 == 0) {
+            DungeonRunManager.get(serverPlayer.level().getServer()).reconcileOutsideRun(serverPlayer);
+        }
     }
 
     @SubscribeEvent
@@ -233,7 +248,12 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void awardDungeonMobCoins(LivingDeathEvent event) {
-        if (event.getEntity().level().isClientSide() || !event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON) || !(event.getEntity() instanceof Mob)) return;
+        if (event.getEntity().level().isClientSide() || !event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON)) return;
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DungeonRunManager.get(player.level().getServer()).failAfterDeath(player);
+            return;
+        }
+        if (!(event.getEntity() instanceof Mob)) return;
         if (event.getSource().getEntity() instanceof ServerPlayer player) Coins.add(player, 1 + player.getRandom().nextInt(5));
     }
 

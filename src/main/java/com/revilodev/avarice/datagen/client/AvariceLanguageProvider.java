@@ -27,6 +27,13 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceItems.POUCH_32.get(), "Pouch (32 stacks)");
         AvariceItems.MATERIALS.forEach(item -> add(item.get(), title(item.getId().getPath())));
         add(AvariceItems.KNOWLEDGE_BOOK.get(), "Knowledge Point Book");
+        add(AvariceItems.GATEWAY_CARD.get(), "Gateway Card");
+        add(AvariceItems.BAIL_STONE.get(), "Bail Stone");
+        add(AvariceItems.COMMON_BOOSTER_PACK.get(), "Common Booster Pack");
+        add(AvariceItems.UNCOMMON_BOOSTER_PACK.get(), "Uncommon Booster Pack");
+        add(AvariceItems.RARE_BOOSTER_PACK.get(), "Rare Booster Pack");
+        add(AvariceItems.EPIC_BOOSTER_PACK.get(), "Epic Booster Pack");
+        add(AvariceItems.LEGENDARY_BOOSTER_PACK.get(), "Legendary Booster Pack");
         add(AvariceBlocks.COIN_PILE.get(), "Coin Pile");
         add(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get(), "Knowledge Book");
         add(AvariceBlocks.LOOT_CRATE.get(), "Loot Crate");
@@ -100,10 +107,12 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add("message.avarice.run.floor_entered", "Entered placeholder floor %s.");
         add("message.avarice.run.invalid_floor", "That floor transition is not valid.");
         add("message.avarice.run.invalid_transition", "The dungeon run cannot perform that transition.");
+        add("message.avarice.run.loadout_required", "Choose a loadout before entering the dungeon.");
         add("message.avarice.run.missing", "The dungeon run no longer exists.");
         add("message.avarice.run.no_online_participants", "No run participants are online for the transition.");
         add("message.avarice.run.none", "You do not have an active dungeon run.");
         add("message.avarice.run.not_complete", "This run has not reached the final placeholder floor.");
+        add("message.avarice.run.owner_required", "Only the dungeon owner can advance this run.");
         add("message.avarice.run.recovered", "Recovered dungeon run on floor %s.");
         add("message.avarice.run.recovery_failed", "The saved dungeon run could not be recovered.");
         add("message.avarice.run.recovery_fallback", "Run recovery failed. You were returned safely to The Abyss.");

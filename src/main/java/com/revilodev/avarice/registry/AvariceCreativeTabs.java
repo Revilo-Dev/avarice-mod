@@ -32,6 +32,13 @@ public final class AvariceCreativeTabs {
                         output.accept(AvariceItems.POUCH_16.get());
                         output.accept(AvariceItems.POUCH_32.get());
                         output.accept(AvariceItems.KNOWLEDGE_BOOK.get());
+                        output.accept(AvariceItems.GATEWAY_CARD.get());
+                        output.accept(AvariceItems.BAIL_STONE.get());
+                        output.accept(AvariceItems.COMMON_BOOSTER_PACK.get());
+                        output.accept(AvariceItems.UNCOMMON_BOOSTER_PACK.get());
+                        output.accept(AvariceItems.RARE_BOOSTER_PACK.get());
+                        output.accept(AvariceItems.EPIC_BOOSTER_PACK.get());
+                        output.accept(AvariceItems.LEGENDARY_BOOSTER_PACK.get());
                         AvariceItems.MATERIALS.forEach(item -> output.accept(item.get()));
                         AvariceItems.CONTENT.stream().filter(item -> !isGear(item.getId().getPath())).forEach(item -> output.accept(item.get()));
                     })

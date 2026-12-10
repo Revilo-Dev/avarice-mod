@@ -1,0 +1,216 @@
+package com.revilodev.avarice.dungeon;
+
+import com.revilodev.avarice.dungeon.LoadoutModels.LoadoutOption;
+import com.revilodev.avarice.registry.AvariceMenus;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.extensions.IMenuProviderExtension;
+import net.neoforged.neoforge.network.IContainerFactory;
+
+public final class DungeonWaveMenu extends AbstractContainerMenu {
+    public static final int STAGE_BOOSTER = 0;
+    public static final int STAGE_LOADOUT = 2;
+
+    private final int stage;
+    private final int floor;
+    private final boolean ownerCanSelect;
+    private final List<WaveOptionView> options;
+    private final DungeonDeck.RunState serverState;
+
+    public DungeonWaveMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf data) {
+        super(AvariceMenus.DUNGEON_WAVE.get(), containerId);
+        this.serverState = null;
+        if (data == null) {
+            stage = STAGE_LOADOUT;
+            floor = 1;
+            ownerCanSelect = false;
+            options = List.of();
+            return;
+        }
+        stage = data.readVarInt();
+        floor = data.readVarInt();
+        ownerCanSelect = data.readBoolean();
+        int count = data.readVarInt();
+        ArrayList<WaveOptionView> views = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) views.add(readView(data, stage));
+        options = List.copyOf(views);
+    }
+
+    private DungeonWaveMenu(int containerId, Inventory inventory, DungeonDeck.RunState state, int floor) {
+        super(AvariceMenus.DUNGEON_WAVE.get(), containerId);
+        this.serverState = state;
+        this.stage = state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER ? STAGE_BOOSTER : STAGE_LOADOUT;
+        this.floor = floor;
+        this.ownerCanSelect = stage == STAGE_BOOSTER
+                ? inventory.player.getUUID().equals(state.ownerId())
+                : state.participants().contains(inventory.player.getUUID())
+                && !state.loadoutSelections().contains(inventory.player.getUUID());
+        this.options = createViews(state, stage);
+    }
+
+    public static MenuProvider provider(DungeonDeck.RunState state, int floor) {
+        return new Provider(state, floor);
+    }
+
+    public static IContainerFactory<DungeonWaveMenu> clientFactory() {
+        return DungeonWaveMenu::new;
+    }
+
+    public int stage() { return stage; }
+    public int floor() { return floor; }
+    public boolean ownerCanSelect() { return ownerCanSelect; }
+    public List<WaveOptionView> options() { return options; }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (!(player instanceof ServerPlayer serverPlayer) || serverState == null || !stillValid(player)) return false;
+        DungeonRunManager manager = DungeonRunManager.get(serverPlayer.level().getServer());
+        if (stage == STAGE_LOADOUT) {
+            if (!ownerCanSelect || serverState.loadoutOptions().isEmpty()) return false;
+            int selected = id == serverState.loadoutOptions().size()
+                    ? serverPlayer.getRandom().nextInt(serverState.loadoutOptions().size()) : id;
+            if (selected < 0 || selected >= serverState.loadoutOptions().size()) return false;
+            if (!manager.selectLoadout(serverPlayer, selected)) return false;
+            serverPlayer.closeContainer();
+            DungeonRun run = manager.findActiveRun(serverPlayer.getUUID()).orElse(null);
+            if (run != null && serverState.phase() == DungeonDeck.Phase.SELECTING_BOOSTER
+                    && run.status() == DungeonRunStatus.ACTIVE
+                    && serverPlayer.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON)) {
+                manager.openSelectionMenus(run, serverState);
+            }
+            return true;
+        }
+        if (stage == STAGE_BOOSTER && id >= 0 && id < serverState.boosterOptions().size()
+                && serverPlayer.getUUID().equals(serverState.ownerId())) {
+            if (!manager.selectBooster(serverPlayer, serverState, id)) return false;
+            manager.closeSelectionMenus(serverState);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        if (serverState == null || !(player instanceof ServerPlayer serverPlayer)) return true;
+        DungeonRun run = DungeonRunManager.get(serverPlayer.level().getServer()).findActiveRun(player.getUUID()).orElse(null);
+        return run != null && serverState.participants().contains(player.getUUID())
+                && ((stage == STAGE_LOADOUT && serverState.phase() == DungeonDeck.Phase.SELECTING_LOADOUT)
+                || (stage == STAGE_BOOSTER && serverState.phase() == DungeonDeck.Phase.SELECTING_BOOSTER));
+    }
+
+    public void writeClientData(RegistryFriendlyByteBuf data) {
+        data.writeVarInt(stage);
+        data.writeVarInt(floor);
+        data.writeBoolean(ownerCanSelect);
+        data.writeVarInt(options.size());
+        for (WaveOptionView view : options) writeView(data, view, stage);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+
+    private static List<WaveOptionView> createViews(DungeonDeck.RunState state, int stage) {
+        if (stage == STAGE_BOOSTER) {
+            return state.boosterOptions().stream().map(option -> new WaveOptionView(
+                    option.title().getString(), option.description().getString(), option.difficulty(), option.cost(),
+                    option.pulledCardCounts(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of())).toList();
+        }
+        ArrayList<WaveOptionView> views = new ArrayList<>();
+        for (LoadoutOption option : state.loadoutOptions()) views.add(new WaveOptionView(
+                option.title().getString(), option.description().getString(), 0, 0, new int[0],
+                option.head(), option.chest(), option.legs(), option.feet(), option.primary(), option.secondary(), option.utility(), option.supplies()));
+        views.add(new WaveOptionView("Random", "selects a random loadout", 0, 0, new int[0],
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of()));
+        return List.copyOf(views);
+    }
+
+    private static void writeView(RegistryFriendlyByteBuf data, WaveOptionView view, int stage) {
+        data.writeUtf(view.title(), 256);
+        data.writeUtf(view.description(), 1024);
+        data.writeVarInt(view.difficulty());
+        data.writeVarInt(view.cost());
+        if (stage == STAGE_BOOSTER) {
+            data.writeVarInt(view.cardCounts().length);
+            for (int count : view.cardCounts()) data.writeVarInt(count);
+            return;
+        }
+        writeStack(data, view.head());
+        writeStack(data, view.chest());
+        writeStack(data, view.legs());
+        writeStack(data, view.feet());
+        writeStack(data, view.primary());
+        writeStack(data, view.secondary());
+        writeStack(data, view.utility());
+        data.writeVarInt(view.supplies().size());
+        for (ItemStack supply : view.supplies()) writeStack(data, supply);
+    }
+
+    private static WaveOptionView readView(RegistryFriendlyByteBuf data, int stage) {
+        String title = data.readUtf(256);
+        String description = data.readUtf(1024);
+        int difficulty = data.readVarInt();
+        int cost = data.readVarInt();
+        if (stage == STAGE_BOOSTER) {
+            int size = data.readVarInt();
+            int[] counts = new int[size];
+            for (int index = 0; index < size; index++) counts[index] = data.readVarInt();
+            return new WaveOptionView(title, description, difficulty, cost, counts,
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of());
+        }
+        ItemStack head = readStack(data);
+        ItemStack chest = readStack(data);
+        ItemStack legs = readStack(data);
+        ItemStack feet = readStack(data);
+        ItemStack primary = readStack(data);
+        ItemStack secondary = readStack(data);
+        ItemStack utility = readStack(data);
+        int size = data.readVarInt();
+        ArrayList<ItemStack> supplies = new ArrayList<>(size);
+        for (int index = 0; index < size; index++) supplies.add(readStack(data));
+        return new WaveOptionView(title, description, difficulty, cost, new int[0], head, chest, legs, feet, primary, secondary, utility, List.copyOf(supplies));
+    }
+
+    private static void writeStack(RegistryFriendlyByteBuf data, ItemStack stack) {
+        boolean present = !stack.isEmpty();
+        data.writeBoolean(present);
+        if (present) ItemStack.STREAM_CODEC.encode(data, stack);
+    }
+
+    private static ItemStack readStack(RegistryFriendlyByteBuf data) {
+        return data.readBoolean() ? ItemStack.STREAM_CODEC.decode(data) : ItemStack.EMPTY;
+    }
+
+    public record WaveOptionView(String title, String description, int difficulty, int cost, int[] cardCounts,
+                                 ItemStack head, ItemStack chest, ItemStack legs, ItemStack feet,
+                                 ItemStack primary, ItemStack secondary, ItemStack utility, List<ItemStack> supplies) {
+        public WaveOptionView {
+            cardCounts = cardCounts.clone();
+            supplies = supplies.stream().map(ItemStack::copy).toList();
+        }
+        @Override public int[] cardCounts() { return cardCounts.clone(); }
+    }
+
+    private static final class Provider implements MenuProvider, IMenuProviderExtension {
+        private final DungeonDeck.RunState state;
+        private final int floor;
+
+        private Provider(DungeonDeck.RunState state, int floor) {
+            this.state = state;
+            this.floor = floor;
+        }
+
+        @Override public Component getDisplayName() { return Component.literal("Dungeon Selection"); }
+        @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new DungeonWaveMenu(id, inventory, state, floor); }
+        @Override public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf data) { ((DungeonWaveMenu) menu).writeClientData(data); }
+    }
+}

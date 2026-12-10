@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import com.revilodev.avarice.client.PartyHudClient;
 import net.neoforged.neoforge.client.gui.GuiLayer;
 
 public final class AvariceHud {
@@ -48,7 +49,26 @@ public final class AvariceHud {
         graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x, y, 0, 0, 182, 44, 182, 44);
         renderBars(graphics, minecraft.font, player, x, y);
         renderHotbar(graphics, minecraft.font, player, x, y + 4);
+        renderParty(graphics, minecraft.font);
         ScreenInspectorOverlay.renderCursorCoordinates(graphics);
+    }
+
+    private static void renderParty(GuiGraphicsExtractor graphics, Font font) {
+        if (PartyHudClient.members().isEmpty() || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
+        int x = 4;
+        int y = 40;
+        int width = 174;
+        int lineHeight = 11;
+        int height = 18 + lineHeight * PartyHudClient.members().size();
+        graphics.fill(x, y, x + width, y + height, 0xD0101010);
+        graphics.fill(x, y, x + width, y + 1, 0x806EC8E8);
+        graphics.text(font, "Party: " + PartyHudClient.partyName(), x + 6, y + 5, 0xFF8FE9FF, false);
+        for (int index = 0; index < PartyHudClient.members().size(); index++) {
+            String[] parts = PartyHudClient.members().get(index).split("\\|", -1);
+            if (parts.length < 3) continue;
+            int color = "OFFLINE".equals(parts[1]) ? 0xFF777777 : "IN DUNGEON".equals(parts[1]) ? 0xFF8DFF9D : 0xFFFFE28A;
+            graphics.text(font, parts[0] + "  " + parts[1] + "  ♥" + parts[2], x + 6, y + 18 + index * lineHeight, color, false);
+        }
     }
 
     private static void renderBars(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {

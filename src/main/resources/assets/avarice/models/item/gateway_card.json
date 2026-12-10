@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "avarice:item/cards/stat_card" },
+  "overrides": [
+    { "predicate": { "custom_model_data": 1 }, "model": "avarice:item/gateway_card_stat" },
+    { "predicate": { "custom_model_data": 2 }, "model": "avarice:item/gateway_card_damage" },
+    { "predicate": { "custom_model_data": 3 }, "model": "avarice:item/gateway_card_effect" },
+    { "predicate": { "custom_model_data": 4 }, "model": "avarice:item/gateway_card_ability" },
+    { "predicate": { "custom_model_data": 5 }, "model": "avarice:item/gateway_card_rarity" },
+    { "predicate": { "custom_model_data": 6 }, "model": "avarice:item/gateway_card_challenge" },
+    { "predicate": { "custom_model_data": 7 }, "model": "avarice:item/gateway_card_stat_multiplier" },
+    { "predicate": { "custom_model_data": 8 }, "model": "avarice:item/gateway_card_damage_multiplier" },
+    { "predicate": { "custom_model_data": 9 }, "model": "avarice:item/gateway_card_effect_multiplier" },
+    { "predicate": { "custom_model_data": 10 }, "model": "avarice:item/gateway_card_ability_multiplier" },
+    { "predicate": { "custom_model_data": 11 }, "model": "avarice:item/gateway_card_rarity_multiplier" },
+    { "predicate": { "custom_model_data": 12 }, "model": "avarice:item/gateway_card_challenge_multiplier" },
+    { "predicate": { "custom_model_data": 13 }, "model": "avarice:item/gateway_card_ability" }
+  ]
+}
