@@ -17,6 +17,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Unit;
+import com.revilodev.avarice.stash.Stash;
+import com.revilodev.avarice.inventory.AvariceInventoryMenu;
 
 import static com.revilodev.avarice.dungeon.LoadoutModels.AmmoSupplySpec;
 import static com.revilodev.avarice.dungeon.LoadoutModels.ArmorSetDefinition;
@@ -70,23 +73,51 @@ public final class LoadoutPresetRegistry {
                         .map(supply -> new ItemStack(supply.item(), rollCount(supply, random)))
                         .filter(stack -> !stack.isEmpty())
                         .toList(),
-                definition.ammunition()
+                definition.ammunition(),
+                details(definition.armorStats(), definition.armorEffects()),
+                details(definition.primaryStats(), definition.primaryEffects()),
+                details(definition.secondaryStats(), definition.secondaryEffects())
         );
     }
 
     public static void grant(ServerPlayer player, LoadoutOption loadout) {
+        stashNonLoadoutItems(player);
         clearDungeonEquipment(player);
         player.setItemSlot(EquipmentSlot.HEAD, bound(loadout.head()));
         player.setItemSlot(EquipmentSlot.CHEST, bound(loadout.chest()));
         player.setItemSlot(EquipmentSlot.LEGS, bound(loadout.legs()));
         player.setItemSlot(EquipmentSlot.FEET, bound(loadout.feet()));
-        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, bound(loadout.primary()));
-        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, bound(loadout.secondary()));
-        if (!loadout.utility().isEmpty()) addBound(player, loadout.utility());
-        loadout.supplies().forEach(supply -> addBound(player, supply));
+        player.getInventory().setItem(AvariceInventoryMenu.PRIMARY_SLOT, weaponBound(loadout.primary()));
+        player.getInventory().setItem(AvariceInventoryMenu.SECONDARY_SLOT, loadout.secondary().is(Items.SHIELD) ? ItemStack.EMPTY : weaponBound(loadout.secondary()));
+        player.getInventory().setItem(AvariceInventoryMenu.UTILITY_SLOT, bound(loadout.utility()));
+        player.setItemSlot(EquipmentSlot.OFFHAND, loadout.secondary().is(Items.SHIELD) ? bound(loadout.secondary()) : ItemStack.EMPTY);
+        player.getInventory().setSelectedSlot(AvariceInventoryMenu.PRIMARY_SLOT);
+        placeSupplies(player, loadout.supplies());
         player.setHealth(player.getMaxHealth());
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
+    }
+
+    public static void replenishUtility(ServerPlayer player, String loadoutId) {
+        byId(loadoutId).ifPresent(definition -> {
+            ItemStack utility = new ItemStack(definition.utilityItem());
+            player.getInventory().setItem(AvariceInventoryMenu.UTILITY_SLOT, bound(utility));
+            player.getInventory().setChanged();
+            player.inventoryMenu.broadcastChanges();
+        });
+    }
+
+    private static void stashNonLoadoutItems(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int index = 0; index < 36; index++) {
+            if (index == AvariceInventoryMenu.PRIMARY_SLOT || index == AvariceInventoryMenu.SECONDARY_SLOT
+                    || index == AvariceInventoryMenu.UTILITY_SLOT) continue;
+            ItemStack stack = inventory.getItem(index);
+            if (stack.isEmpty()) continue;
+            int moved = Stash.get(player).deposit(player, stack.copy());
+            if (moved > 0) inventory.setItem(index, ItemStack.EMPTY);
+        }
+        inventory.setChanged();
     }
 
     private static LoadoutDefinition assassin() {
@@ -189,6 +220,27 @@ public final class LoadoutPresetRegistry {
         return "Spec: " + definition.specType().name().replace('_', ' ') + " | Armor: " + definition.armorSet().displayName();
     }
 
+    private static List<String> details(List<StatRollRange> stats, List<EffectSpec> effects) {
+        ArrayList<String> details = new ArrayList<>();
+        stats.forEach(stat -> details.add(formatId(stat.statId()) + ": " + formatValue(stat.min())));
+        effects.forEach(effect -> details.add(formatId(effect.effectId()) + " " + effect.minLevel()));
+        return List.copyOf(details);
+    }
+
+    private static String formatId(String id) {
+        StringBuilder result = new StringBuilder();
+        for (String word : id.split("_")) {
+            if (!result.isEmpty()) result.append(' ');
+            result.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return result.toString();
+    }
+
+    private static String formatValue(float value) {
+        if (Math.abs(value) < 1.0F) return String.format(java.util.Locale.ROOT, "%.2f%%", value * 100.0F);
+        return String.format(java.util.Locale.ROOT, "%.2f", value).replaceAll("\\.00$", "");
+    }
+
     private static String title(String id) {
         return Character.toUpperCase(id.charAt(0)) + id.substring(1);
     }
@@ -245,6 +297,21 @@ public final class LoadoutPresetRegistry {
     private static void addBound(ServerPlayer player, ItemStack stack) {
         ItemStack copy = bound(stack);
         if (!player.getInventory().add(copy)) player.drop(copy, false, Prediction.SERVER_ONLY);
+    }
+
+    private static void placeSupplies(ServerPlayer player, List<ItemStack> supplies) {
+        if (supplies.isEmpty()) return;
+        var inventory = player.getInventory();
+        ItemStack first = bound(supplies.getFirst());
+        if (inventory.getItem(0).isEmpty()) inventory.setItem(0, first);
+        else addBound(player, first);
+        for (int index = 1; index < supplies.size(); index++) addBound(player, supplies.get(index));
+    }
+
+    private static ItemStack weaponBound(ItemStack stack) {
+        ItemStack copy = bound(stack);
+        if (!copy.isEmpty()) copy.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+        return copy;
     }
 
     private static boolean isBound(ItemStack stack) {

@@ -1,13 +1,12 @@
 package com.revilodev.avarice.client;
 
+import com.revilodev.avarice.registry.AvariceParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 public final class CoinParticle extends SingleQuadParticle {
@@ -43,7 +42,8 @@ public final class CoinParticle extends SingleQuadParticle {
         this.zd = (this.zd + pull.z) * 0.92D;
         this.move(this.xd, this.yd, this.zd);
         if ((this.age++ & 1) == 0) {
-            this.level.addParticle(net.minecraft.core.particles.ParticleTypes.WITCH, this.x, this.y, this.z, 0.0D, 0.0D, 0.0D);
+            this.level.addParticle(AvariceParticles.GLITTER.get(), this.x, this.y, this.z,
+                    (this.random.nextDouble() - 0.5D) * 0.02D, 0.01D, (this.random.nextDouble() - 0.5D) * 0.02D);
         }
         if (this.age >= this.lifetime) remove();
     }

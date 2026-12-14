@@ -1,5 +1,7 @@
 {
   "values": [
+    "avarice:bail_stone",
+    "minecraft:tnt",
     {
       "required": false,
       "id": "#arsenal:amethyst_bomb"

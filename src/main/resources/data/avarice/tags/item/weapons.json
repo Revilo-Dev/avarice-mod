@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    {
+      "required": false,
+      "id": "#arsenal:weapons"
+    },
     "avarice:mana_steel_sword",
     "avarice:elixrite_sword",
     "avarice:astrite_sword",

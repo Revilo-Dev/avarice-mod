@@ -41,3 +41,10 @@ Example mod description.
     versionRange="[26.3-neo-6.0,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="aura"
+    type="required"
+    versionRange="[26.3-neo-7,)"
+    ordering="AFTER"
+    side="BOTH"

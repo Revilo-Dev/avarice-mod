@@ -2,6 +2,7 @@ package com.revilodev.avarice.inventory;
 
 import com.revilodev.avarice.Avarice;
 import com.revilodev.avarice.world.AvariceDimensions;
+import com.revilodev.avarice.item.BailStoneItem;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,9 +15,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.ThrowablePotionItem;
 
 public final class AvariceInventorySlots {
     public static final TagKey<Item> WEAPONS = TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "weapons"));
+    private static final TagKey<Item> ARSENAL_WEAPONS = TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.fromNamespaceAndPath("arsenal", "weapons"));
     public static final TagKey<Item> TRINKETS = TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "trinkets"));
     public static final TagKey<Item> MAGNETS = TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "magnets"));
     private static final TagKey<Item> UTILITY = TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.fromNamespaceAndPath(Avarice.MODID, "utility"));
@@ -31,16 +36,19 @@ public final class AvariceInventorySlots {
     public static boolean mayPlace(Player player, Role role, ItemStack stack) {
         if (stack.isEmpty()) return true;
         return switch (role) {
-            case GENERAL -> !stack.is(WEAPONS) && !stack.is(TRINKETS);
-            case PRIMARY, SECONDARY -> stack.is(WEAPONS) && !onCooldown(player, role);
-            case TRINKET -> (stack.is(TRINKETS) || stack.is(UTILITY)) && !onCooldown(player, role);
+            case GENERAL -> !isWeapon(stack) && !stack.is(TRINKETS);
+            case PRIMARY, SECONDARY -> isWeapon(stack) && !onCooldown(player, role);
+            case TRINKET -> (stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
+                    || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)
+                    || stack.getItem() instanceof PotionItem || stack.getItem() instanceof ThrowablePotionItem)
+                    && !onCooldown(player, role);
         };
     }
 
     public static void updateWeaponModifiers(Player player, int selectedSlot) {
-        boolean weapon = player.getMainHandItem().is(WEAPONS);
-        boolean secondary = weapon && selectedSlot == 2;
-        double speed = secondary ? -0.02 : weapon && selectedSlot == 3 ? 0.05 : 0;
+        boolean weapon = isWeapon(player.getMainHandItem()) && isWeaponSlot(selectedSlot);
+        boolean secondary = weapon && selectedSlot == AvariceInventoryMenu.SECONDARY_SLOT;
+        double speed = secondary ? -0.02 : 0;
         updateModifier(player, Attributes.ATTACK_SPEED, WEAPON_SPEED, speed);
         updateModifier(player, Attributes.ATTACK_DAMAGE, WEAPON_DAMAGE, secondary ? -0.01 : 0);
     }
@@ -76,6 +84,20 @@ public final class AvariceInventorySlots {
     private static boolean inDungeon(Player player) { return player.level().dimension().equals(AvariceDimensions.DUNGEON); }
     private static boolean isCooldownRole(Role role) { return role != Role.GENERAL; }
     private static int cooldownIndex(Role role) { return switch (role) { case PRIMARY -> 0; case SECONDARY -> 1; case TRINKET -> 2; case GENERAL -> throw new IllegalArgumentException("General slots have no cooldown"); }; }
+
+    public static boolean isWeapon(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(WEAPONS) || stack.is(ARSENAL_WEAPONS));
+    }
+
+    public static boolean isWeaponSlot(int inventorySlot) {
+        return inventorySlot == AvariceInventoryMenu.PRIMARY_SLOT || inventorySlot == AvariceInventoryMenu.SECONDARY_SLOT;
+    }
+
+    public static boolean canUseWeapon(Player player, net.minecraft.world.InteractionHand hand) {
+        if (!isWeapon(player.getItemInHand(hand))) return true;
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                && isWeaponSlot(player.getInventory().getSelectedSlot());
+    }
 
     public enum Role { GENERAL, PRIMARY, SECONDARY, TRINKET }
 }

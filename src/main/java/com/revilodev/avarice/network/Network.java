@@ -13,6 +13,7 @@ import com.revilodev.avarice.devtools.items.ItemDefs;
 import com.revilodev.avarice.devtools.Profiler;
 import com.revilodev.avarice.persistence.PlayerData;
 import com.revilodev.avarice.inventory.AvariceInventoryMenu;
+import com.revilodev.avarice.dungeon.DungeonDeck;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -56,6 +57,10 @@ public final class Network {
                         Avarice.LOGGER.warn("Could not update party hud", exception);
                     }
                 }))
+                .playToClient(DungeonLoadingPayload.TYPE, DungeonLoadingPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.DungeonLoadingClient", "apply", DungeonLoadingPayload.class, payload)))
+                .playToClient(DungeonModifiersPayload.TYPE, DungeonModifiersPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.DungeonModifiersClient", "apply", DungeonModifiersPayload.class, payload)))
+                .playToClient(EnemyCounterPayload.TYPE, EnemyCounterPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.EnemyCounterClient", "apply", EnemyCounterPayload.class, payload)))
+                .playToClient(DungeonCompletePayload.TYPE, DungeonCompletePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.DungeonCompleteClient", "open", DungeonCompletePayload.class, payload)))
                 .playToClient(RoomAuthoringPayload.TYPE, RoomAuthoringPayload.CODEC, (payload, context) -> context.enqueueWork(() -> openClientRoomEditor(payload)))
                 .playToServer(ItemDefinitionsRequestPayload.TYPE, ItemDefinitionsRequestPayload.STREAM_CODEC, Network::handleItemDefinitionsRequest)
                 .playToServer(StashSearch.TYPE, StashSearch.CODEC, (payload, context) -> context.enqueueWork(() -> {
@@ -113,6 +118,29 @@ public final class Network {
     }
 
     public static void sendPartyHud(ServerPlayer player, PartyHudPayload payload) {
+        PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    public static void sendDungeonLoading(ServerPlayer player, boolean loading, int floor) {
+        PacketDistributor.sendToPlayer(player, new DungeonLoadingPayload(loading, floor));
+    }
+
+    public static void sendDungeonModifiers(ServerPlayer player, DungeonDeck.RunState state) {
+        int[] counts = state.deckCardCounts();
+        java.util.ArrayList<Integer> values = new java.util.ArrayList<>(counts.length);
+        for (int count : counts) values.add(Math.max(0, count));
+        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(state.phase() == DungeonDeck.Phase.ACTIVE, DungeonDeck.deckCapacity(state), values));
+    }
+
+    public static void clearDungeonModifiers(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(false, 0, java.util.List.of()));
+    }
+
+    public static void sendEnemyCounter(ServerPlayer player, boolean visible, int remaining) {
+        PacketDistributor.sendToPlayer(player, new EnemyCounterPayload(visible, remaining));
+    }
+
+    public static void sendDungeonComplete(ServerPlayer player, DungeonCompletePayload payload) {
         PacketDistributor.sendToPlayer(player, payload);
     }
 
@@ -259,6 +287,14 @@ public final class Network {
                     .invoke(null, payload);
         } catch (ReflectiveOperationException exception) {
             Avarice.LOGGER.warn("Could not open room authoring screen", exception);
+        }
+    }
+
+    private static void invokeClient(String className, String method, Class<?> payloadType, Object payload) {
+        try {
+            Class.forName(className).getMethod(method, payloadType).invoke(null, payload);
+        } catch (ReflectiveOperationException exception) {
+            Avarice.LOGGER.warn("Could not update client dungeon state", exception);
         }
     }
 }

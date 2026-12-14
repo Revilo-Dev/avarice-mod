@@ -1,0 +1,166 @@
+package com.revilodev.avarice.room;
+
+import com.revilodev.avarice.network.Network;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+
+@EventBusSubscriber(modid = "avarice")
+public final class RoomCombat {
+    private static final int ACTIVATION_RADIUS = 12;
+    private static final Map<MinecraftServer, List<Encounter>> ENCOUNTERS = new WeakHashMap<>();
+    private static final Map<MinecraftServer, Map<UUID, Boolean>> VISIBLE = new WeakHashMap<>();
+
+    private RoomCombat() { }
+
+    public static void register(MinecraftServer server, UUID runId, ServerLevel level, List<RoomPlacement> rooms,
+                                FloorLayout layout, String mobTag, int floor) {
+        clearRun(server, runId);
+        List<Encounter> encounters = new ArrayList<>();
+        for (int roomIndex = 0; roomIndex < rooms.size(); roomIndex++) {
+            RoomPlacement room = rooms.get(roomIndex);
+            List<MobSpawn> spawns = room.room().definition().markers().stream()
+                    .filter(marker -> marker.type() == RoomMarkerType.MOB_SPAWN)
+                    .map(marker -> new MobSpawn(room, marker))
+                    .toList();
+            if (spawns.isEmpty()) continue;
+            List<BlockPos> doorways = new ArrayList<>();
+            for (RoomMarker marker : room.room().definition().markers()) {
+                if (marker.type() != RoomMarkerType.CONNECTION) continue;
+                boolean linked = layout.links().stream().anyMatch(link ->
+                        (link.from().equals(room) || link.to().equals(room)) && link.path().contains(room.at(marker)));
+                if (linked) doorways.addAll(RoomAssembler.doorwayPositions(room, marker));
+            }
+            encounters.add(new Encounter(runId, level, room, mobTag + "_room_" + roomIndex, mobTag,
+                    List.copyOf(doorways), List.copyOf(spawns), floor));
+        }
+        ENCOUNTERS.computeIfAbsent(server, ignored -> new ArrayList<>()).addAll(encounters);
+    }
+
+    public static void clearRun(MinecraftServer server, UUID runId) {
+        var encounters = ENCOUNTERS.get(server);
+        if (encounters == null) return;
+        encounters.removeIf(encounter -> encounter.runId().equals(runId));
+        if (encounters.isEmpty()) ENCOUNTERS.remove(server);
+    }
+
+    @SubscribeEvent
+    public static void tick(ServerTickEvent.Post event) {
+        var encounters = ENCOUNTERS.get(event.getServer());
+        if (encounters == null || encounters.isEmpty()) return;
+        var seen = new java.util.HashSet<UUID>();
+        for (Encounter encounter : List.copyOf(encounters)) update(event.getServer(), encounter, seen);
+        var visible = VISIBLE.computeIfAbsent(event.getServer(), ignored -> new HashMap<>());
+        for (UUID playerId : new java.util.HashSet<>(visible.keySet())) {
+            if (!seen.contains(playerId)) {
+                ServerPlayer player = event.getServer().getPlayerList().getPlayer(playerId);
+                if (player != null) Network.sendEnemyCounter(player, false, 0);
+                visible.remove(playerId);
+            }
+        }
+    }
+
+    private static void update(MinecraftServer server, Encounter encounter, java.util.Set<UUID> seen) {
+        if (!encounter.spawned() && isApproaching(server, encounter)) {
+            for (MobSpawn spawn : encounter.spawns()) {
+                RoomAssembler.spawnMobs(encounter.level(), spawn.room(), spawn.marker(), encounter.floor(),
+                        encounter.mobTag(), encounter.floorMobTag());
+            }
+            encounter.spawned(true);
+        }
+        int remaining = encounter.level().getEntities(EntityTypeTest.forClass(Entity.class),
+                entity -> entity.entityTags().contains(encounter.mobTag())).size();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() != encounter.level() || !encounter.room().contains(player.blockPosition())) continue;
+            if (remaining > 0 && !encounter.entered()) {
+                encounter.entered(true);
+                encounter.sealed(true);
+                setDoorways(encounter, Blocks.IRON_BARS.defaultBlockState());
+            } else if (remaining == 0 && encounter.sealed()) {
+                encounter.sealed(false);
+                setDoorways(encounter, Blocks.AIR.defaultBlockState());
+            }
+            boolean active = encounter.entered() && remaining > 0;
+            Network.sendEnemyCounter(player, active, remaining);
+            if (active) {
+                seen.add(player.getUUID());
+                VISIBLE.computeIfAbsent(server, ignored -> new HashMap<>()).put(player.getUUID(), true);
+            }
+        }
+    }
+
+    private static boolean isApproaching(MinecraftServer server, Encounter encounter) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() != encounter.level()) continue;
+            BlockPos pos = player.blockPosition();
+            BlockPos origin = encounter.room().origin();
+            BlockPos end = encounter.room().end();
+            if (pos.getX() >= origin.getX() - ACTIVATION_RADIUS && pos.getX() <= end.getX() + ACTIVATION_RADIUS
+                    && pos.getY() >= origin.getY() - ACTIVATION_RADIUS && pos.getY() <= end.getY() + ACTIVATION_RADIUS
+                    && pos.getZ() >= origin.getZ() - ACTIVATION_RADIUS && pos.getZ() <= end.getZ() + ACTIVATION_RADIUS) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void setDoorways(Encounter encounter, net.minecraft.world.level.block.state.BlockState state) {
+        for (BlockPos pos : encounter.doorways()) encounter.level().setBlock(pos, state, 3);
+    }
+
+    private record MobSpawn(RoomPlacement room, RoomMarker marker) { }
+
+    private static final class Encounter {
+        private final UUID runId;
+        private final ServerLevel level;
+        private final RoomPlacement room;
+        private final String mobTag;
+        private final String floorMobTag;
+        private final List<BlockPos> doorways;
+        private final List<MobSpawn> spawns;
+        private final int floor;
+        private boolean entered;
+        private boolean sealed;
+        private boolean spawned;
+
+        private Encounter(UUID runId, ServerLevel level, RoomPlacement room, String mobTag, String floorMobTag,
+                          List<BlockPos> doorways, List<MobSpawn> spawns, int floor) {
+            this.runId = runId;
+            this.level = level;
+            this.room = room;
+            this.mobTag = mobTag;
+            this.floorMobTag = floorMobTag;
+            this.doorways = doorways;
+            this.spawns = spawns;
+            this.floor = floor;
+        }
+
+        private UUID runId() { return runId; }
+        private ServerLevel level() { return level; }
+        private RoomPlacement room() { return room; }
+        private String mobTag() { return mobTag; }
+        private String floorMobTag() { return floorMobTag; }
+        private List<BlockPos> doorways() { return doorways; }
+        private List<MobSpawn> spawns() { return spawns; }
+        private int floor() { return floor; }
+        private boolean entered() { return entered; }
+        private void entered(boolean value) { entered = value; }
+        private boolean sealed() { return sealed; }
+        private void sealed(boolean value) { sealed = value; }
+        private boolean spawned() { return spawned; }
+        private void spawned(boolean value) { spawned = value; }
+    }
+}

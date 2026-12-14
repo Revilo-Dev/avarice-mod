@@ -47,7 +47,6 @@ public class Avarice {
         AvariceItems.ITEMS.register(modEventBus);
         AvariceMenus.MENUS.register(modEventBus);
         AvariceParticles.PARTICLES.register(modEventBus);
-        registerClientParticles(modEventBus);
         AvariceCreativeTabs.TABS.register(modEventBus);
         UiConfigStore.initialize();
         Values.initialize();
@@ -55,13 +54,4 @@ public class Avarice {
         AvariceReloads.initialize();
     }
 
-    private static void registerClientParticles(IEventBus modEventBus) {
-        if (!net.neoforged.fml.loading.FMLEnvironment.getDist().isClient()) return;
-        try {
-            Class.forName("com.revilodev.avarice.client.CoinParticleClient")
-                    .getMethod("register", IEventBus.class).invoke(null, modEventBus);
-        } catch (ReflectiveOperationException exception) {
-            LOGGER.warn("Could not register coin particle provider", exception);
-        }
-    }
 }

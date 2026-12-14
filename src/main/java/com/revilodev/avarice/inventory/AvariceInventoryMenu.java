@@ -24,6 +24,9 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     public static final int TRASH_X = 175;
     public static final int TRASH_Y = 142;
     public static final int HOTBAR_SLOT_Y = 142;
+    public static final int PRIMARY_SLOT = 3;
+    public static final int SECONDARY_SLOT = 4;
+    public static final int UTILITY_SLOT = 5;
     private final net.minecraft.world.SimpleContainer trash = new net.minecraft.world.SimpleContainer(1);
     private final Player player;
 
@@ -38,6 +41,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 1; }
         });
         addSlot(new Slot(inventory, 40, 80, 62) {
+            @Override public boolean mayPlace(ItemStack stack) { return !AvariceInventorySlots.isWeapon(stack); }
             @Override public void setByPlayer(ItemStack itemStack, ItemStack previous) { player.onEquipItem(EquipmentSlot.OFFHAND, previous, itemStack); super.setByPlayer(itemStack, previous); }
         });
         addSlot(new Slot(trash, 0, TRASH_X, TRASH_Y) {
@@ -79,7 +83,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     private void addHotbarSlots(Inventory inventory) {
         for (int index = 0; index < 9; index++) {
-            AvariceInventorySlots.Role role = switch (index) { case 4 -> AvariceInventorySlots.Role.SECONDARY; case 5 -> AvariceInventorySlots.Role.PRIMARY; case 6 -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
+            AvariceInventorySlots.Role role = switch (index) { case SECONDARY_SLOT -> AvariceInventorySlots.Role.SECONDARY; case PRIMARY_SLOT -> AvariceInventorySlots.Role.PRIMARY; case UTILITY_SLOT -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
             addSlot(new RestrictedSlot(inventory, index, hotbarSlotX(index), HOTBAR_SLOT_Y, player, role));
         }
     }
@@ -158,9 +162,16 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     private static boolean protectedItem(ItemStack stack) {
         return stack.getItem() instanceof Pouch || stack.getItem() instanceof KnowledgeBook
-                || stack.isDamageableItem() || stack.getItem() instanceof TierItem
-                || stack.is(AvariceInventorySlots.WEAPONS) || stack.is(Items.BOOK)
+                || stack.isDamageableItem() || stack.getItem() instanceof TierItem && !isMetal(stack)
+                || AvariceInventorySlots.isWeapon(stack) || stack.is(Items.BOOK)
                 || stack.is(Items.ENCHANTED_BOOK) || stack.is(Items.WRITABLE_BOOK) || stack.is(Items.WRITTEN_BOOK);
+    }
+
+    private static boolean isMetal(ItemStack stack) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id != null && id.getNamespace().equals(com.revilodev.avarice.Avarice.MODID)
+                && (id.getPath().endsWith("_ingot") || id.getPath().endsWith("_scrap")
+                || id.getPath().equals("metal_ingot") || id.getPath().equals("scrap_metal"));
     }
 
     private static long payout(ItemStack stack) {
@@ -184,6 +195,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         private final AvariceInventorySlots.Role role;
         private RestrictedSlot(Inventory inventory, int index, int x, int y, Player player, AvariceInventorySlots.Role role) { super(inventory, index, x, y); this.player = player; this.role = role; }
         @Override public boolean mayPlace(ItemStack stack) { return AvariceInventorySlots.mayPlace(player, role, stack); }
+        @Override public boolean mayPickup(Player player) { return !AvariceInventorySlots.onCooldown(this.player, role); }
         @Override public void setByPlayer(ItemStack stack, ItemStack previous) { super.setByPlayer(stack, previous); AvariceInventorySlots.markPlaced(player, role, previous, stack); }
     }
 

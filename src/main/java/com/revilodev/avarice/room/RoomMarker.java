@@ -18,6 +18,7 @@ public record RoomMarker(
         if (type == RoomMarkerType.CHEST_SPAWN) type = RoomMarkerType.LOOT_SPAWN;
         if (type == null) throw new IllegalArgumentException("marker type is required");
         if (dataId == null) dataId = "";
+        if (type == RoomMarkerType.MOB_SPAWN && dataId.isBlank()) dataId = "pool:d1-random";
         if (connectionId == null) connectionId = "";
         if (facing == null) facing = "north";
         if (!java.util.Set.of("north", "south", "east", "west").contains(facing)) throw new IllegalArgumentException("Invalid marker facing");

@@ -20,10 +20,7 @@ public final class LootRarityRegistry {
             "avarice:mana_steel_scrap",
             "avarice:mana_steel_ingot",
             "avarice:scrap_metal",
-            "avarice:rusty_coin",
-            "avarice:mana_steel_magnet",
-            "avarice:mana_steel_sword",
-            "avarice:mana_steel_paxel"
+            "avarice:rusty_coin"
     );
 
     private static final List<String> UNCOMMON = List.of(
@@ -34,14 +31,8 @@ public final class LootRarityRegistry {
             "avarice:magnetite_ingot",
             "avarice:elixrite_scrap",
             "avarice:elixrite_ingot",
-            "avarice:elixrite_magnet",
-            "avarice:elixrite_sword",
-            "avarice:elixrite_paxel",
             "avarice:astrite_scrap",
-            "avarice:astrite_ingot",
-            "avarice:astrite_magnet",
-            "avarice:astrite_sword",
-            "avarice:astrite_paxel"
+            "avarice:astrite_ingot"
     );
 
     private static final List<String> RARE = List.of(
@@ -52,19 +43,10 @@ public final class LootRarityRegistry {
             "avarice:ruby",
             "avarice:lunarium_scrap",
             "avarice:lunarium_ingot",
-            "avarice:lunarium_magnet",
-            "avarice:lunarium_sword",
-            "avarice:lunarium_paxel",
             "avarice:ignium_scrap",
             "avarice:ignium_ingot",
-            "avarice:ignite_magnet",
-            "avarice:ignite_sword",
-            "avarice:ignite_paxel",
             "avarice:iridium_scrap",
-            "avarice:iridium_ingot",
-            "avarice:iridium_magnet",
-            "avarice:iridium_sword",
-            "avarice:iridium_paxel"
+            "avarice:iridium_ingot"
     );
 
     private static final List<String> EPIC = List.of(
@@ -72,24 +54,15 @@ public final class LootRarityRegistry {
             "avarice:prismatic_shard",
             "avarice:mythril_scrap",
             "avarice:mythril_ingot",
-            "avarice:mythril_magnet",
-            "avarice:mythril_sword",
-            "avarice:mythril_paxel",
             "avarice:prismatic_steel_scrap",
-            "avarice:prismatic_steel_ingot",
-            "avarice:prismatic_steel_magnet",
-            "avarice:prismatic_steel_sword",
-            "avarice:prismatic_steel_paxel"
+            "avarice:prismatic_steel_ingot"
     );
 
     private static final List<String> LEGENDARY = List.of(
             "avarice:prismatic_core",
             "avarice:prismatic_diamond",
             "avarice:arcanium_scrap",
-            "avarice:arcanium_ingot",
-            "avarice:arcanium_magnet",
-            "avarice:arcanium_sword",
-            "avarice:arcanium_paxel"
+            "avarice:arcanium_ingot"
     );
 
     private LootRarityRegistry() { }

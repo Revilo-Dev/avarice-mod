@@ -69,17 +69,22 @@ public final class AvariceModelProvider extends ModelProvider {
                 AvariceBlocks.DUNGEON_EXIT.get(),
                 TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/crying_obsidian"))))
         );
+        blockModels.createTrivialBlock(
+                AvariceBlocks.NEXT_FLOOR.get(),
+                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL,
+                        new Material(Identifier.fromNamespaceAndPath(Avarice.MODID, "block/next_floor"))))
+        );
     }
 
     @Override
     protected Stream<? extends Holder<Block>> getKnownBlocks() {
-        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.DUNGEON_SPACE);
+        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.NEXT_FLOOR, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.TEST_CRAFTER, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.DUNGEON_SPACE);
     }
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
-        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH, AvariceItems.POUCH_8, AvariceItems.POUCH_16, AvariceItems.POUCH_32,
-                AvariceItems.COIN_PILE, AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.ROOM_MARKER, AvariceItems.DUNGEON_SPACE));
+        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.NEXT_FLOOR, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH, AvariceItems.POUCH_8, AvariceItems.POUCH_16, AvariceItems.POUCH_32,
+                AvariceItems.COIN_PILE, AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.TEST_CRAFTER, AvariceItems.ROOM_CONTROLLER, AvariceItems.DUNGEON_SPACE));
     }
 
     private static void markerModels(BlockModelGenerators blockModels) {

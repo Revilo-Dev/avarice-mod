@@ -47,6 +47,7 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> KNOWLEDGE_BOOK_BLOCK = ITEMS.registerSimpleBlockItem(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK);
     public static final DeferredItem<BlockItem> LOOT_CRATE = ITEMS.registerSimpleBlockItem(AvariceBlocks.LOOT_CRATE);
     public static final DeferredItem<BlockItem> DUNGEON_EXIT = ITEMS.registerSimpleBlockItem(AvariceBlocks.DUNGEON_EXIT);
+    public static final DeferredItem<BlockItem> NEXT_FLOOR = ITEMS.registerSimpleBlockItem(AvariceBlocks.NEXT_FLOOR);
     public static final DeferredItem<GatewayCardItem> GATEWAY_CARD = ITEMS.registerItem("gateway_card", GatewayCardItem::new, properties -> properties.stacksTo(99).rarity(Rarity.UNCOMMON));
     public static final DeferredItem<BailStoneItem> BAIL_STONE = ITEMS.registerItem("bail_stone", BailStoneItem::new, properties -> properties.stacksTo(1).rarity(Rarity.RARE));
     public static final DeferredItem<BoosterPackItem> COMMON_BOOSTER_PACK = booster("common_booster_pack", BoosterRarity.COMMON, Rarity.COMMON);

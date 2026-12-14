@@ -35,10 +35,11 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
 
     @Override
     public boolean renderSky(LevelRenderState levelRenderState, SkyRenderState skyRenderState, Matrix4fc modelViewMatrix, GpuBufferSlice skyFog) {
-        if (usesMist(Minecraft.getInstance())) {
+        boolean active = usesMist(Minecraft.getInstance());
+        if (active) {
             skyRenderState.shouldRenderDarkDisc = false;
         }
-        return false;
+        return active;
     }
 
     static void shade(LevelRenderState levelRenderState, Matrix4fc modelViewMatrix) {

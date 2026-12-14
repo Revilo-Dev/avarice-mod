@@ -12,6 +12,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
     @Override protected void addTranslations() {
         add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Dungeon Gateway");
         add(AvariceBlocks.DUNGEON_EXIT.get(), "Dungeon Exit");
+        add(AvariceBlocks.NEXT_FLOOR.get(), "Next Floor");
         add(AvariceBlocks.STASH.get(), "Stash");
         add(AvariceBlocks.ARCHIVE.get(), "Archive Keeper");
         add(AvariceBlocks.DAYLIGHT.get(), "Daylight Generator");

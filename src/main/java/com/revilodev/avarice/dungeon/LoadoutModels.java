@@ -89,11 +89,17 @@ public final class LoadoutModels {
             ItemStack secondary,
             ItemStack utility,
             List<ItemStack> supplies,
-            List<AmmoSupplySpec> ammunition
+            List<AmmoSupplySpec> ammunition,
+            List<String> armorDetails,
+            List<String> primaryDetails,
+            List<String> secondaryDetails
     ) {
         public LoadoutOption {
             supplies = supplies.stream().map(ItemStack::copy).toList();
             ammunition = List.copyOf(ammunition);
+            armorDetails = List.copyOf(armorDetails);
+            primaryDetails = List.copyOf(primaryDetails);
+            secondaryDetails = List.copyOf(secondaryDetails);
         }
     }
 }

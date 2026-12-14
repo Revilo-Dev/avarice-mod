@@ -50,25 +50,9 @@ public final class Stash extends SavedData {
     public int collect(ServerPlayer player) {
         int collected = 0;
         var inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+        for (int slot = 9; slot < 36; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.getItem() instanceof com.revilodev.avarice.item.Pouch) {
-                var contents = com.revilodev.avarice.item.Pouch.contentsCopy(stack);
-                boolean changed = false;
-                for (int index = contents.size() - 1; index >= 0; index--) {
-                    ItemStack stored = contents.get(index);
-                    if (!isLoot(stored)) continue;
-                    int amount = deposit(player, stored.copy());
-                    if (amount <= 0) continue;
-                    collected += amount;
-                    stored.shrink(amount);
-                    if (stored.isEmpty()) contents.remove(index);
-                    changed = true;
-                }
-                if (changed) com.revilodev.avarice.item.Pouch.setContents(stack, contents);
-                continue;
-            }
-            if (!isLoot(stack)) continue;
+            if (!isStashable(stack)) continue;
             int amount = deposit(player, stack.copy());
             if (amount <= 0) continue;
             collected += amount;
@@ -82,6 +66,11 @@ public final class Stash extends SavedData {
     public int deposit(ServerPlayer player, ItemStack stack) {
         if (!isStashable(stack)) return 0;
         var entries = players.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
+        if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(stack)) {
+            for (int amount = 0; amount < stack.getCount(); amount++) entries.add(new Entry(stack.copyWithCount(1), 1));
+            setDirty();
+            return stack.getCount();
+        }
         int index = 0;
         while (index < entries.size() && !ItemStack.isSameItemSameComponents(entries.get(index).item(), stack)) index++;
         if (index == entries.size()) {

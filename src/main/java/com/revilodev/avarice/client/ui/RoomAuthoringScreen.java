@@ -28,6 +28,8 @@ public final class RoomAuthoringScreen extends Screen {
     private static final int PANEL_HEIGHT = 235;
     private static final int OPTION_HEIGHT = 18;
     private static final int VISIBLE_OPTIONS = 6;
+    private static final List<String> MOB_GROUPS = List.of(
+            "pool:d1-random", "pool:d1-hoard", "pool:d1-mixed", "pool:d1-ranged", "pool:d1-hard");
     private final RoomAuthoringPayload target;
     private final List<Field> fields = new ArrayList<>();
     private final List<String> connections = new ArrayList<>();
@@ -41,6 +43,7 @@ public final class RoomAuthoringScreen extends Screen {
     private SliceButton connectionButton;
     private EditBox customConnection;
     private EditBox markerData;
+    private SliceButton mobGroupButton;
     private EditBox markerFacing;
     private EditBox markerWidth;
     private EditBox markerHeight;
@@ -48,6 +51,7 @@ public final class RoomAuthoringScreen extends Screen {
     private EditBox markerWeight;
     private SliceButton lootTypeButton;
     private String lootType = "any";
+    private String mobGroup = MOB_GROUPS.get(0);
     private static final List<String> LOOT_TYPES = List.of("any", "common", "uncommon", "rare", "epic", "legendary", "coins");
     private String error = "";
 
@@ -105,8 +109,13 @@ public final class RoomAuthoringScreen extends Screen {
             if (!marker.connectionId().isBlank() && !connections.contains(marker.connectionId())) connections.add(marker.connectionId());
             connections.sort(String::compareTo);
             connectionId = marker.connectionId().isBlank() ? connections.stream().findFirst().orElse(null) : marker.connectionId();
+            mobGroup = MOB_GROUPS.contains(marker.dataId()) ? marker.dataId() : MOB_GROUPS.get(0);
         }
         markerData = field(x, y + 43, "Reference / door closure block", marker.dataId(), 308);
+        mobGroupButton = cycle(x, y + 43, 308, mobGroupLabel(), button -> {
+            mobGroup = MOB_GROUPS.get((MOB_GROUPS.indexOf(mobGroup) + 1) % MOB_GROUPS.size());
+            button.setMessage(Component.literal(mobGroupLabel()));
+        });
         markerFacing = field(x + 194, y + 75, "Facing", marker.facing(), 114);
         markerWidth = field(x, y + 137, "Opening width", Integer.toString(marker.openingWidth()), 76);
         markerHeight = field(x + 86, y + 137, "Opening height", Integer.toString(marker.openingHeight()), 76);
@@ -140,6 +149,7 @@ public final class RoomAuthoringScreen extends Screen {
         connectionButton.visible = show;
         customConnection.setVisible(show && connectionId == null);
         markerData.setVisible(markerType == RoomMarkerType.CONNECTION || markerType == RoomMarkerType.POINT_OF_INTEREST);
+        mobGroupButton.visible = markerType == RoomMarkerType.MOB_SPAWN;
         markerFacing.setVisible(show);
         markerWidth.setVisible(show);
         markerHeight.setVisible(show);
@@ -151,6 +161,10 @@ public final class RoomAuthoringScreen extends Screen {
     private String connectionLabel() {
         String name = connectionId == null ? "New ID…" : font.plainSubstrByWidth(connectionId, 153);
         return name + " ▾";
+    }
+
+    private String mobGroupLabel() {
+        return mobGroup.substring("pool:".length());
     }
 
     private EditBox field(int x, int y, String label, String value, int w) {
@@ -191,7 +205,8 @@ public final class RoomAuthoringScreen extends Screen {
                 } else {
                     String id = markerType == RoomMarkerType.CONNECTION ? (connectionId == null ? customId.strip() : connectionId) : "";
                     if (markerType == RoomMarkerType.CONNECTION && id.isBlank()) throw new IllegalArgumentException("Choose or enter a connection ID.");
-                    String markerId = markerType == RoomMarkerType.LOOT_SPAWN ? "minecraft:chests/simple_dungeon" : markerData.getValue();
+                    String markerId = markerType == RoomMarkerType.LOOT_SPAWN ? "minecraft:chests/simple_dungeon"
+                            : markerType == RoomMarkerType.MOB_SPAWN ? mobGroup : markerData.getValue();
                     data = GSON.toJson(new RoomMarker(markerType, 0, 0, 0, markerFacing.getValue().toLowerCase(Locale.ROOT), markerId, id,
                             Integer.parseInt(markerWidth.getValue()), Integer.parseInt(markerHeight.getValue()),
                             Integer.parseInt(markerRadius.getValue()), Integer.parseInt(markerWeight.getValue()), lootType));

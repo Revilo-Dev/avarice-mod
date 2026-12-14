@@ -12,7 +12,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import com.revilodev.avarice.client.PartyHudClient;
+import com.revilodev.avarice.client.EnemyCounterClient;
+import com.revilodev.avarice.client.DungeonModifiersClient;
+import com.revilodev.avarice.world.AvariceDimensions;
+import java.util.List;
 import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.revilodev.aura.abilities.AbilitiesAttachments;
+import net.revilodev.aura.abilities.PlayerAbilities;
 
 public final class AvariceHud {
     private static final Identifier HUD = texture("hud");
@@ -24,6 +30,14 @@ public final class AvariceHud {
     private static final int HOTBAR_START_X = 2;
     private static final int HOTBAR_SLOT_Y = 21;
     private static final int SLOT_CONTENT_INSET = 1;
+    private static final List<Identifier> MODIFIER_ICONS = List.of(
+            texture("cards/modifiers/more-health"),
+            texture("cards/modifiers/more-damage"),
+            texture("cards/modifiers/more-mobs"),
+            texture("cards/modifiers/more-speed"),
+            texture("cards/modifiers/more-leech"));
+    private static final String[] MODIFIER_NAMES = {"Enemy health", "Enemy damage", "Enemy quantity", "Enemy speed", "Enemy leech", "Coins", "Loot quantity", "Loot quality", "Dungeon xp"};
+    private static final int[] MODIFIER_PERCENT = {5, 5, 10, 3, 0, 5, 5, 5, 3};
 
     private AvariceHud() { }
 
@@ -49,8 +63,49 @@ public final class AvariceHud {
         graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x, y, 0, 0, 182, 44, 182, 44);
         renderBars(graphics, minecraft.font, player, x, y);
         renderHotbar(graphics, minecraft.font, player, x, y + 4);
+        renderModifiers(graphics, minecraft.font, player);
         renderParty(graphics, minecraft.font);
+        renderEnemyCounter(graphics, minecraft.font);
         ScreenInspectorOverlay.renderCursorCoordinates(graphics);
+    }
+
+    private static void renderEnemyCounter(GuiGraphicsExtractor graphics, Font font) {
+        if (!EnemyCounterClient.visible()) return;
+        String value = "Enemies remaining: " + EnemyCounterClient.remaining();
+        int x = graphics.guiWidth() - font.width(value) - 8;
+        graphics.fill(x - 5, 4, graphics.guiWidth() - 4, 19, 0xA0101010);
+        graphics.text(font, value, x, 8, 0xFFFF7777, true);
+    }
+
+    private static void renderModifiers(GuiGraphicsExtractor graphics, Font font, Player player) {
+        if (!DungeonModifiersClient.active() || !player.level().dimension().equals(AvariceDimensions.DUNGEON)
+                || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
+        List<Integer> counts = DungeonModifiersClient.cardCounts();
+        int entries = 0;
+        for (int count : counts) if (count > 0) entries++;
+        int panelX = 4;
+        int panelY = graphics.guiHeight() / 2 - 70;
+        int panelWidth = 184;
+        int panelHeight = 27 + Math.max(1, entries) * 18;
+        graphics.fill(panelX + 3, panelY + 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x60000000);
+        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xD0100D18);
+        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF8C5BCA);
+        graphics.text(font, "MODIFIERS", panelX + 10, panelY + 8, 0xFFF3D78A, true);
+        graphics.text(font, DungeonModifiersClient.cardCounts().stream().mapToInt(Integer::intValue).sum() + "/" + DungeonModifiersClient.capacity(), panelX + panelWidth - 35, panelY + 8, 0xFFB9B4C8, false);
+        if (entries == 0) {
+            graphics.text(font, "No active modifiers", panelX + 10, panelY + 34, 0xFF8F879A, false);
+            return;
+        }
+        int row = 0;
+        for (int index = 0; index < counts.size() && index < MODIFIER_NAMES.length; index++) {
+            int count = counts.get(index);
+            if (count <= 0) continue;
+            int rowY = panelY + 28 + row++ * 18;
+            if (index < MODIFIER_ICONS.size()) graphics.blit(RenderPipelines.GUI_TEXTURED, MODIFIER_ICONS.get(index), panelX + 8, rowY, 0, 0, 16, 16, 16, 32);
+            graphics.text(font, MODIFIER_NAMES[index], panelX + 29, rowY + 1, 0xFFE5DFEC, false);
+            String value = index == 4 ? "+" + count + " leech" : "+" + (count * MODIFIER_PERCENT[index]) + "%";
+            graphics.text(font, value, panelX + panelWidth - font.width(value) - 8, rowY + 1, index < 5 ? 0xFFFF9D9D : 0xFF9DFFB0, false);
+        }
     }
 
     private static void renderParty(GuiGraphicsExtractor graphics, Font font) {
@@ -72,8 +127,13 @@ public final class AvariceHud {
     }
 
     private static void renderBars(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {
-        int soulsWidth = Mth.clamp(Math.round(player.experienceProgress * 84), 0, 84);
-        if (soulsWidth > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, SOULS, x + 3, y + 18, 0, 0, soulsWidth, 3, 84, 3);
+        PlayerAbilities abilities = player.getData(AbilitiesAttachments.PLAYER_ABILITIES);
+        int souls = Mth.clamp(abilities.souls(), 0, abilities.maxSouls());
+        int maxSouls = Math.max(1, abilities.maxSouls());
+        int soulsWidth = Mth.clamp(Math.round(84.0F * souls / maxSouls), 0, 84);
+        if (soulsWidth > 0) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SOULS, x + 3, y + 18, 0, 0, soulsWidth, 3, 84, 3);
+        }
         var levelDisplay = LevelUpClientApi.getLocalLevelProgressDisplay();
         float levelProgress = levelDisplay == null ? 0.0F : levelDisplay.progress();
         int level = levelDisplay == null ? 0 : levelDisplay.level();
@@ -82,9 +142,9 @@ public final class AvariceHud {
         float healthRatio = player.getMaxHealth() <= 0 ? 0 : player.getHealth() / player.getMaxHealth();
         int healthHeight = Math.max(1, Math.round(18 * healthRatio));
         if (healthRatio > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, HEALTH, x + 82, y + 21 - healthHeight, 0, 18 - healthHeight, 19, healthHeight, 19, 18);
-        outlinedCenteredSmall(graphics, font, Math.round(player.experienceProgress * 100) + "%", x + 43, y + 14, 0xFFE9B8FF);
         outlinedCenteredSmall(graphics, font, Integer.toString(level), x + 139, y + 14, 0xFFB8DEFF);
         outlinedCentered(graphics, font, Integer.toString(Mth.ceil(player.getHealth())), x + 92, y + 6, 0xFFFFB8B8);
+        outlinedCenteredSmall(graphics, font, souls + "/" + maxSouls, x + 43, y + 14, 0xFFE9B8FF);
     }
 
     private static void renderHotbar(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {

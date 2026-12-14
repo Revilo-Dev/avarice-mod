@@ -194,6 +194,15 @@ public final class DungeonDeck {
         return true;
     }
 
+    public static boolean selectRetainedLoadout(RunState run, UUID playerId, String loadoutId, RandomSource random) {
+        if (run.phase() != Phase.SELECTING_LOADOUT || !run.participants.contains(playerId)
+                || run.loadoutSelections.contains(playerId) || LoadoutPresetRegistry.byId(loadoutId).isEmpty()) return false;
+        run.addSelection(playerId);
+        run.addLoadout(playerId, loadoutId);
+        if (run.loadoutSelections.containsAll(run.participants)) rollBoosterOptions(run, random);
+        return true;
+    }
+
     public static void rebuildDeckModifiers(RunState run) {
         double enemyCount = 1.0D, health = 1.0D, damage = 1.0D, speed = 1.0D, leech = 0.0D, coins = 0.0D, quantity = 0.0D, rarity = 0.0D, xp = 1.0D;
         for (CardType type : CardType.values()) {

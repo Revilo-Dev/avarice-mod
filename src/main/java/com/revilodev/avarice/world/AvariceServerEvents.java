@@ -6,6 +6,8 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.revilodev.avarice.Avarice;
 import com.revilodev.avarice.currency.Coins;
+import com.revilodev.avarice.currency.CoinEffects;
+import com.revilodev.avarice.room.MobPool;
 import com.revilodev.avarice.dungeon.DungeonOperationResult;
 import com.revilodev.avarice.dungeon.DungeonPreview;
 import com.revilodev.avarice.dungeon.DungeonRunManager;
@@ -14,6 +16,8 @@ import com.revilodev.avarice.party.PartyCommands;
 import com.revilodev.avarice.party.PartyManager;
 import com.revilodev.avarice.inventory.AvariceInventoryMenu;
 import com.revilodev.avarice.inventory.AvariceInventorySlots;
+import com.revilodev.avarice.loot.LootRarity;
+import com.revilodev.avarice.loot.LootRarityRegistry;
 import com.revilodev.avarice.devtools.DevEnv;
 import com.revilodev.avarice.room.RoomAuthoring;
 import com.revilodev.avarice.room.RoomLibrary;
@@ -34,6 +38,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -158,7 +163,9 @@ public final class AvariceServerEvents {
             RoomAuthoring.forget(player);
             PartyManager.refreshHud(player);
             if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
-                DungeonRunManager.get(player.level().getServer()).openSelectionMenu(player);
+                var manager = DungeonRunManager.get(player.level().getServer());
+                manager.openSelectionMenu(player);
+                manager.syncDungeonModifiers(player);
             }
             syncDaylight(player);
         }
@@ -169,6 +176,7 @@ public final class AvariceServerEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         var manager = DungeonRunManager.get(player.level().getServer());
         if (manager.findActiveRun(player.getUUID()).isPresent()) manager.failAfterDeath(player);
+        manager.flushCompletion(player);
     }
 
     @SubscribeEvent
@@ -225,6 +233,10 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void collectCoinPile(PlayerInteractEvent.RightClickBlock event) {
+        if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), event.getHand())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && axeCorner(event.getEntity(), event.getItemStack(), event.getPos(), false)) {
             event.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
@@ -242,8 +254,37 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
+        if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), event.getHand())) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
+                && event.getEntity() instanceof ServerPlayer player
+                && !player.isCreative()
+                && player.level().dimension().equals(AvariceDimensions.DUNGEON)
+                && !(player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem)
+                && DungeonRunManager.get(player.level().getServer()).isGeneratedBlock(
+                        (ServerLevel) player.level(), event.getPos())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
                 && axeCorner(event.getEntity(), event.getItemStack(), event.getPos(), true)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void restrictWeaponItemUse(PlayerInteractEvent.RightClickItem event) {
+        if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), event.getHand())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void restrictWeaponEntityUse(PlayerInteractEvent.EntityInteract event) {
+        if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), event.getHand())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void restrictWeaponAttack(AttackEntityEvent event) {
+        if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), net.minecraft.world.InteractionHand.MAIN_HAND)) event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -253,8 +294,18 @@ public final class AvariceServerEvents {
             DungeonRunManager.get(player.level().getServer()).failAfterDeath(player);
             return;
         }
-        if (!(event.getEntity() instanceof Mob)) return;
-        if (event.getSource().getEntity() instanceof ServerPlayer player) Coins.add(player, 1 + player.getRandom().nextInt(5));
+        if (!(event.getEntity() instanceof Mob mob) || !isDungeonMob(mob)) return;
+        if (event.getSource().getEntity() instanceof ServerPlayer player && MobPool.isCoinMob(mob.getType())) {
+            int value = 1 + player.getRandom().nextInt(5);
+            Coins.add(player, value);
+            CoinEffects.burst(player, mob.blockPosition(), value);
+        }
+        var loot = LootRarityRegistry.randomStack(LootRarity.COMMON, mob.getRandom());
+        if (!loot.isEmpty()) mob.spawnAtLocation((ServerLevel) mob.level(), loot);
+    }
+
+    private static boolean isDungeonMob(Mob mob) {
+        return mob.entityTags().stream().anyMatch(tag -> tag.startsWith("avarice_floor_"));
     }
 
     private static int execute(CommandSourceStack source, DungeonOperationResult result) {

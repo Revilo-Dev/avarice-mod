@@ -27,6 +27,9 @@ public final class AvariceBlocks {
     public static final DeferredBlock<com.revilodev.avarice.world.block.DungeonExitBlock> DUNGEON_EXIT = BLOCKS.registerBlock(
             "dungeon_exit", com.revilodev.avarice.world.block.DungeonExitBlock::new,
             properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 12).sound(SoundType.AMETHYST).noLootTable());
+    public static final DeferredBlock<com.revilodev.avarice.world.block.NextFloorBlock> NEXT_FLOOR = BLOCKS.registerBlock(
+            "next_floor", com.revilodev.avarice.world.block.NextFloorBlock::new,
+            properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 12).sound(SoundType.AMETHYST).noLootTable());
 
     public static final DeferredBlock<com.revilodev.avarice.world.block.StashBlock> STASH = BLOCKS.registerBlock(
             "stash", com.revilodev.avarice.world.block.StashBlock::new,

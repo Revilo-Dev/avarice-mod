@@ -58,7 +58,7 @@
     {
       "type": "MOB_SPAWN",
       "connectionId": "",
-      "dataId": "minecraft:zombie",
+      "dataId": "pool:archive",
       "facing": "north",
       "openingHeight": 1,
       "openingWidth": 1,

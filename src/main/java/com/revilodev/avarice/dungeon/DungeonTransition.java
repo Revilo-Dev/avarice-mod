@@ -39,6 +39,9 @@ public final class DungeonTransition {
             return reject(run, "message.avarice.run.invalid_transition");
         }
         data.put(transitioning);
+        for (ServerPlayer participant : onlineParticipants(transitioning)) {
+            com.revilodev.avarice.network.Network.sendDungeonLoading(participant, true, targetFloor);
+        }
         return finishTransition(transitioning);
     }
 
@@ -109,6 +112,10 @@ public final class DungeonTransition {
             }
             DungeonRun active = transitioning.completeFloorTransition(tick());
             data.put(active);
+            DungeonRunManager.get(server).replenishUtilities(active, participants);
+            for (ServerPlayer participant : participants) {
+                com.revilodev.avarice.network.Network.sendDungeonLoading(participant, false, active.currentFloor());
+            }
             return DungeonOperationResult.success("message.avarice.run.floor_entered", active);
         } catch (RuntimeException exception) {
             rollbackPlayers(moved, transitioning, area);
@@ -128,6 +135,9 @@ public final class DungeonTransition {
     private DungeonOperationResult recover(DungeonRun run, String messageKey) {
         DungeonRun recovered = run.recoverInterruptedTransition(tick());
         data.put(recovered);
+        for (ServerPlayer participant : onlineParticipants(recovered)) {
+            com.revilodev.avarice.network.Network.sendDungeonLoading(participant, false, recovered.currentFloor());
+        }
         return DungeonOperationResult.failure(messageKey, recovered);
     }
 

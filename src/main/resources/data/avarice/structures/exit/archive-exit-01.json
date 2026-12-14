@@ -61,7 +61,7 @@
       "y": 1,
       "z": 5,
       "facing": "north",
-      "dataId": "avarice:dungeon_exit",
+      "dataId": "avarice:next_floor",
       "connectionId": "",
       "openingWidth": 1,
       "openingHeight": 1

@@ -9,6 +9,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.phys.AABB;
@@ -45,7 +46,7 @@ public final class RoomGuides {
         var markers = RoomEditData.nearby(level, client.player.blockPosition(), RoomAuthoring.AXE_RANGE).stream()
                 .filter(editor -> !editor.isController() && editor.marker() != null)
                 .filter(editor -> editor.marker().type() == RoomMarkerType.MOB_SPAWN || editor.marker().type() == RoomMarkerType.LOOT_SPAWN)
-                .map(editor -> new MarkerGuide(editor.getBlockPos(), editor.marker().radius()))
+                .map(editor -> new MarkerGuide(level, editor.getBlockPos(), editor.marker().radius()))
                 .toList();
         snapshot = new Snapshot(level, guides, markers);
     }
@@ -76,14 +77,42 @@ public final class RoomGuides {
                 }
             }
             for (var marker : visible.markers()) {
-                Gizmos.circle(net.minecraft.world.phys.Vec3.atCenterOf(marker.pos()), marker.radius(),
-                        GizmoStyle.stroke(0xffff4f65, 2.0F)).setAlwaysOnTop();
+                renderMarkerRadius(marker);
             }
         }
+    }
+
+    private static void renderMarkerRadius(MarkerGuide marker) {
+        var center = net.minecraft.world.phys.Vec3.atCenterOf(marker.pos());
+        net.minecraft.world.phys.Vec3 previous = null;
+        int segments = 96;
+        for (int index = 0; index <= segments; index++) {
+            double angle = Math.PI * 2.0D * index / segments;
+            double radius = visibleRadius(marker.level(), marker.pos(), marker.radius(), angle);
+            var current = center.add(Math.cos(angle) * radius, 0.05D, Math.sin(angle) * radius);
+            if (previous != null) Gizmos.line(previous, current, 0xffff4f65, 2.0F).setAlwaysOnTop();
+            previous = current;
+        }
+    }
+
+    private static double visibleRadius(ClientLevel level, BlockPos center, int radius, double angle) {
+        for (double distance = 0.25D; distance <= radius; distance += 0.25D) {
+            int x = Mth.floor(center.getX() + 0.5D + Math.cos(angle) * distance);
+            int z = Mth.floor(center.getZ() + 0.5D + Math.sin(angle) * distance);
+            BlockPos position = new BlockPos(x, center.getY(), z);
+            if (!position.equals(center) && (blocksMarkerPath(level, position) || blocksMarkerPath(level, position.above()))) {
+                return Math.max(0.15D, distance - 0.2D);
+            }
+        }
+        return radius;
+    }
+
+    private static boolean blocksMarkerPath(ClientLevel level, BlockPos position) {
+        return !level.getBlockState(position).getCollisionShape(level, position).isEmpty();
     }
 
     private record Snapshot(ClientLevel level, List<Guide> guides, List<MarkerGuide> markers) { }
 
     private record Guide(BlockPos controller, BlockPos first, BlockPos second, boolean editing, String name) { }
-    private record MarkerGuide(BlockPos pos, int radius) { }
+    private record MarkerGuide(ClientLevel level, BlockPos pos, int radius) { }
 }

@@ -70,6 +70,12 @@ public final class PlayerDataStore extends SavedData {
         setDirty();
     }
 
+    public String retainedLoadout(UUID playerId) { return getOrCreate(playerId).retainedLoadout(); }
+    public void setRetainedLoadout(UUID playerId, String loadoutId) {
+        players.put(playerId, getOrCreate(playerId).withRetainedLoadout(loadoutId == null ? "" : loadoutId));
+        setDirty();
+    }
+
     public long coins(UUID playerId) { return getOrCreate(playerId).coins(); }
     public void setCoins(UUID playerId, long amount) { players.put(playerId, getOrCreate(playerId).withCoins(amount)); setDirty(); }
 }

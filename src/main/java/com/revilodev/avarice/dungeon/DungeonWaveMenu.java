@@ -122,14 +122,15 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
             return state.boosterOptions().stream().map(option -> new WaveOptionView(
                     option.title().getString(), option.description().getString(), option.difficulty(), option.cost(),
                     option.pulledCardCounts(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
-                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of())).toList();
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of())).toList();
         }
         ArrayList<WaveOptionView> views = new ArrayList<>();
         for (LoadoutOption option : state.loadoutOptions()) views.add(new WaveOptionView(
                 option.title().getString(), option.description().getString(), 0, 0, new int[0],
-                option.head(), option.chest(), option.legs(), option.feet(), option.primary(), option.secondary(), option.utility(), option.supplies()));
+                option.head(), option.chest(), option.legs(), option.feet(), option.primary(), option.secondary(), option.utility(), option.supplies(),
+                option.armorDetails(), option.primaryDetails(), option.secondaryDetails()));
         views.add(new WaveOptionView("Random", "selects a random loadout", 0, 0, new int[0],
-                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of()));
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of()));
         return List.copyOf(views);
     }
 
@@ -152,6 +153,9 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
         writeStack(data, view.utility());
         data.writeVarInt(view.supplies().size());
         for (ItemStack supply : view.supplies()) writeStack(data, supply);
+        writeDetails(data, view.armorDetails());
+        writeDetails(data, view.primaryDetails());
+        writeDetails(data, view.secondaryDetails());
     }
 
     private static WaveOptionView readView(RegistryFriendlyByteBuf data, int stage) {
@@ -165,7 +169,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
             for (int index = 0; index < size; index++) counts[index] = data.readVarInt();
             return new WaveOptionView(title, description, difficulty, cost, counts,
                     ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
-                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of());
+                    ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of());
         }
         ItemStack head = readStack(data);
         ItemStack chest = readStack(data);
@@ -177,7 +181,19 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
         int size = data.readVarInt();
         ArrayList<ItemStack> supplies = new ArrayList<>(size);
         for (int index = 0; index < size; index++) supplies.add(readStack(data));
-        return new WaveOptionView(title, description, difficulty, cost, new int[0], head, chest, legs, feet, primary, secondary, utility, List.copyOf(supplies));
+        return new WaveOptionView(title, description, difficulty, cost, new int[0], head, chest, legs, feet, primary, secondary, utility, List.copyOf(supplies), readDetails(data), readDetails(data), readDetails(data));
+    }
+
+    private static void writeDetails(RegistryFriendlyByteBuf data, List<String> details) {
+        data.writeVarInt(details.size());
+        for (String detail : details) data.writeUtf(detail, 256);
+    }
+
+    private static List<String> readDetails(RegistryFriendlyByteBuf data) {
+        int size = data.readVarInt();
+        ArrayList<String> details = new ArrayList<>(size);
+        for (int index = 0; index < size; index++) details.add(data.readUtf(256));
+        return List.copyOf(details);
     }
 
     private static void writeStack(RegistryFriendlyByteBuf data, ItemStack stack) {
@@ -192,10 +208,14 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
 
     public record WaveOptionView(String title, String description, int difficulty, int cost, int[] cardCounts,
                                  ItemStack head, ItemStack chest, ItemStack legs, ItemStack feet,
-                                 ItemStack primary, ItemStack secondary, ItemStack utility, List<ItemStack> supplies) {
+                                 ItemStack primary, ItemStack secondary, ItemStack utility, List<ItemStack> supplies,
+                                 List<String> armorDetails, List<String> primaryDetails, List<String> secondaryDetails) {
         public WaveOptionView {
             cardCounts = cardCounts.clone();
             supplies = supplies.stream().map(ItemStack::copy).toList();
+            armorDetails = List.copyOf(armorDetails);
+            primaryDetails = List.copyOf(primaryDetails);
+            secondaryDetails = List.copyOf(secondaryDetails);
         }
         @Override public int[] cardCounts() { return cardCounts.clone(); }
     }

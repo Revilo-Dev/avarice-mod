@@ -93,6 +93,7 @@ public final class PaxelItem extends TierItem {
                 .build();
 
         return properties
+                .stacksTo(1)
                 .durability(tier.durability())
                 .enchantable(tier.enchantmentValue())
                 .repairable(tier.repairItems())

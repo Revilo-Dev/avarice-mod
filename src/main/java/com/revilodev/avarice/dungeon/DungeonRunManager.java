@@ -6,6 +6,7 @@ import com.revilodev.avarice.world.AvariceDimensions;
 import com.revilodev.avarice.currency.Coins;
 import com.revilodev.avarice.network.Network;
 import com.revilodev.avarice.network.PartyHudPayload;
+import com.revilodev.avarice.persistence.PlayerDataStore;
 import com.revilodev.avarice.party.PartyManager;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +23,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.revilodev.aura.abilities.AbilitiesAttachments;
+import net.revilodev.aura.abilities.PlayerAbilities;
 
 public final class DungeonRunManager {
     private static final int TERMINAL_HISTORY_LIMIT = 32;
@@ -35,6 +39,7 @@ public final class DungeonRunManager {
     private final DungeonTransition transitions;
     private final DungeonReturn returns;
     private final Map<UUID, DungeonDeck.RunState> deckStates = new HashMap<>();
+    private final Map<UUID, com.revilodev.avarice.network.DungeonCompletePayload> pendingCompletion = new HashMap<>();
 
     private DungeonRunManager(MinecraftServer server) {
         this.server = server;
@@ -88,7 +93,21 @@ public final class DungeonRunManager {
         data.put(created);
         DungeonRun preparing = created.changeStatus(DungeonRunStatus.PREPARING, tick());
         data.put(preparing);
-        createDeckState(player);
+        fillSouls(player);
+        DungeonDeck.RunState state = createDeckState(player).orElseThrow();
+        String retainedLoadout = PlayerDataStore.get(server).retainedLoadout(player.getUUID());
+        if (!retainedLoadout.isEmpty() && DungeonDeck.selectRetainedLoadout(state, player.getUUID(), retainedLoadout, player.getRandom())) {
+            LoadoutPresetRegistry.byId(retainedLoadout).ifPresent(definition ->
+                    LoadoutPresetRegistry.grant(player, LoadoutPresetRegistry.buildOption(definition, player.getRandom())));
+            DungeonOperationResult result = transitions.transition(preparing.runId(), FloorBuilder.MIN_FLOOR);
+            if (!result.success()) {
+                terminateAndReset(result.run() == null ? preparing : result.run(), DungeonRunStatus.FAILED);
+                return result;
+            }
+            openSelectionMenus(result.run(), state);
+            return DungeonOperationResult.success("message.avarice.run.started", result.run());
+        }
+        if (!retainedLoadout.isEmpty()) PlayerDataStore.get(server).setRetainedLoadout(player.getUUID(), "");
         openSelectionMenu(player);
         return DungeonOperationResult.success("message.avarice.run.loadout_required", preparing);
     }
@@ -110,6 +129,15 @@ public final class DungeonRunManager {
         return result;
     }
 
+    public void replenishUtilities(DungeonRun run, List<ServerPlayer> participants) {
+        DungeonDeck.RunState state = deckStates.get(run.runId());
+        if (state == null) return;
+        for (ServerPlayer participant : participants) {
+            String loadoutId = state.activeLoadouts().get(participant.getUUID());
+            if (loadoutId != null) LoadoutPresetRegistry.replenishUtility(participant, loadoutId);
+        }
+    }
+
     public DungeonOperationResult completeRun(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
@@ -117,8 +145,12 @@ public final class DungeonRunManager {
         if (run.status() != DungeonRunStatus.ACTIVE || run.currentFloor() != FloorBuilder.MAX_FLOOR) {
             return reject(run, "message.avarice.run.not_complete");
         }
+        var payloads = completion(run, true);
         DungeonOperationResult result = returns.returnRun(run, DungeonRunStatus.COMPLETED);
-        if (result.success()) deckStates.remove(run.runId());
+        if (result.success()) {
+            deckStates.remove(run.runId());
+            sendCompletion(payloads);
+        }
         return result;
     }
 
@@ -129,8 +161,12 @@ public final class DungeonRunManager {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
         if (!isRunOwner(player, run)) return removeParticipant(player);
+        var payloads = completion(run, true);
         DungeonOperationResult result = returns.returnRun(run, DungeonRunStatus.COMPLETED);
-        if (result.success()) deckStates.remove(run.runId());
+        if (result.success()) {
+            deckStates.remove(run.runId());
+            sendCompletion(payloads);
+        }
         return result;
     }
 
@@ -154,8 +190,20 @@ public final class DungeonRunManager {
     public DungeonOperationResult failAfterDeath(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
-        DungeonRun terminal = terminateAndReset(run, DungeonRunStatus.FAILED);
+        PlayerDataStore store = PlayerDataStore.get(server);
+        pendingCompletion.put(player.getUUID(), completion(run, false, player));
+        for (UUID participant : run.participants()) {
+            store.setRetainedLoadout(participant, "");
+            ServerPlayer online = server.getPlayerList().getPlayer(participant);
+            if (online != null) clearInventory(online);
+        }
+        DungeonRun terminal = terminateAndReset(run, DungeonRunStatus.FAILED, player.getUUID());
         return DungeonOperationResult.success("message.avarice.run.failed", terminal);
+    }
+
+    public void flushCompletion(ServerPlayer player) {
+        var payload = pendingCompletion.remove(player.getUUID());
+        if (payload != null) Network.sendDungeonComplete(player, payload);
     }
 
     public DungeonOperationResult endRun(ServerPlayer player) {
@@ -260,6 +308,7 @@ public final class DungeonRunManager {
         } else if (run.status() != DungeonRunStatus.PREPARING && state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT) {
             DungeonDeck.resumeActiveRun(state);
         }
+        if (state.phase() == DungeonDeck.Phase.ACTIVE) Network.sendDungeonModifiers(owner, state);
         return Optional.of(state);
     }
 
@@ -268,6 +317,8 @@ public final class DungeonRunManager {
         if (run == null || run.status() != DungeonRunStatus.PREPARING) return false;
         DungeonDeck.RunState state = deckStates.get(run.runId());
         if (state == null || !DungeonDeck.selectLoadout(state, player, optionId, state.loadoutOptions(), player.getRandom())) return false;
+        fillSouls(player);
+        PlayerDataStore.get(server).setRetainedLoadout(player.getUUID(), state.activeLoadouts().getOrDefault(player.getUUID(), ""));
         if (state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER) {
             closeSelectionMenus(state);
             DungeonOperationResult result = transitions.transition(run.runId(), FloorBuilder.MIN_FLOOR);
@@ -284,7 +335,14 @@ public final class DungeonRunManager {
         DungeonDeck.BoosterOption option = state.boosterOptions().get(optionId);
         if (!DungeonDeck.canApplyBooster(state, option)) return false;
         if (!Coins.trySpend(owner, option.cost())) return false;
-        return DungeonDeck.applyBooster(state, option);
+        boolean applied = DungeonDeck.applyBooster(state, option);
+        if (applied) {
+            for (UUID participant : state.participants()) {
+                ServerPlayer player = server.getPlayerList().getPlayer(participant);
+                if (player != null) Network.sendDungeonModifiers(player, state);
+            }
+        }
+        return applied;
     }
 
     public void openSelectionMenu(ServerPlayer player) {
@@ -292,6 +350,8 @@ public final class DungeonRunManager {
         if (run == null) return;
         DungeonDeck.RunState state = deckStates.get(run.runId());
         if (state == null || state.phase() == DungeonDeck.Phase.ACTIVE) return;
+        int stage = state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER ? DungeonWaveMenu.STAGE_BOOSTER : DungeonWaveMenu.STAGE_LOADOUT;
+        if (player.containerMenu instanceof DungeonWaveMenu menu && menu.stage() == stage && menu.stillValid(player)) return;
         player.closeContainer();
         player.openMenu(DungeonWaveMenu.provider(state, displayFloor(run)));
     }
@@ -300,8 +360,28 @@ public final class DungeonRunManager {
         for (UUID participant : run.participants()) {
             if (state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT && state.loadoutSelections().contains(participant)) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(participant);
-            if (player != null) player.openMenu(DungeonWaveMenu.provider(state, displayFloor(run)));
+            if (player != null) {
+                int stage = state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER ? DungeonWaveMenu.STAGE_BOOSTER : DungeonWaveMenu.STAGE_LOADOUT;
+                if (player.containerMenu instanceof DungeonWaveMenu menu && menu.stage() == stage && menu.stillValid(player)) continue;
+                player.openMenu(DungeonWaveMenu.provider(state, displayFloor(run)));
+            }
         }
+    }
+
+    public void syncDungeonModifiers(ServerPlayer player) {
+        DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
+        DungeonDeck.RunState state = run == null ? null : deckStates.get(run.runId());
+        if (state != null && state.phase() == DungeonDeck.Phase.ACTIVE) Network.sendDungeonModifiers(player, state);
+        else Network.clearDungeonModifiers(player);
+    }
+
+    public boolean isGeneratedBlock(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        return floors.isGenerated(level, pos);
+    }
+
+    private static void fillSouls(ServerPlayer player) {
+        PlayerAbilities abilities = player.getData(AbilitiesAttachments.PLAYER_ABILITIES);
+        abilities.setSouls(abilities.maxSouls());
     }
 
     public void closeSelectionMenus(DungeonDeck.RunState state) {
@@ -318,6 +398,7 @@ public final class DungeonRunManager {
     public void reconcile(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) {
+            Network.clearDungeonModifiers(player);
             if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) abyss.teleport(player);
             return;
         }
@@ -466,18 +547,79 @@ public final class DungeonRunManager {
     }
 
     private DungeonRun terminateAndReset(DungeonRun run, DungeonRunStatus outcome) {
+        return terminateAndReset(run, outcome, null);
+    }
+
+    private DungeonRun terminateAndReset(DungeonRun run, DungeonRunStatus outcome, UUID deathPlayerId) {
         DungeonRun terminal = run.terminate(outcome, tick());
         data.put(terminal);
         DungeonDeck.RunState state = deckStates.remove(run.runId());
         if (state != null) closeSelectionMenus(state);
         com.revilodev.avarice.room.RoomTasks.cancel(server, run.runId());
+        com.revilodev.avarice.room.RoomCombat.clearRun(server, run.runId());
         var dungeon = server.getLevel(AvariceDimensions.DUNGEON);
         if (dungeon != null && allocator.isValidSlot(run.allocationSlot())) floors.reset(dungeon, allocator.area(run.allocationSlot()));
         for (UUID participant : run.participants()) {
             ServerPlayer online = server.getPlayerList().getPlayer(participant);
-            if (online != null && online.level().dimension().equals(AvariceDimensions.DUNGEON)) abyss.teleport(online);
+            if (online != null && online.level().dimension().equals(AvariceDimensions.DUNGEON)
+                    && !participant.equals(deathPlayerId)) abyss.teleport(online);
         }
         return terminal;
+    }
+
+    private void sendCompletion(Map<UUID, com.revilodev.avarice.network.DungeonCompletePayload> payloads) {
+        for (var entry : payloads.entrySet()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null) Network.sendDungeonComplete(player, entry.getValue());
+        }
+    }
+
+    private Map<UUID, com.revilodev.avarice.network.DungeonCompletePayload> completion(DungeonRun run, boolean survived) {
+        Map<UUID, com.revilodev.avarice.network.DungeonCompletePayload> payloads = new HashMap<>();
+        for (UUID participant : run.participants()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(participant);
+            if (player != null) payloads.put(participant, completion(run, survived, player));
+        }
+        return payloads;
+    }
+
+    private com.revilodev.avarice.network.DungeonCompletePayload completion(DungeonRun run, boolean survived, ServerPlayer player) {
+        List<ItemStack> loot = inventoryStacks(player);
+        long lootValue = loot.stream().mapToLong(com.revilodev.avarice.currency.LootValue::value).sum();
+        return new com.revilodev.avarice.network.DungeonCompletePayload(
+                survived,
+                Math.max(0, run.currentFloor()),
+                Math.max(0, run.currentFloor()),
+                Math.max(0L, tick() - run.startedTick()),
+                0L,
+                0,
+                loot,
+                lootValue);
+    }
+
+    private static List<ItemStack> inventoryStacks(ServerPlayer player) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            if (!stack.isEmpty()) stacks.add(stack.copy());
+        }
+        for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET,
+                net.minecraft.world.entity.EquipmentSlot.OFFHAND)) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (!stack.isEmpty()) stacks.add(stack.copy());
+        }
+        return stacks;
+    }
+
+    private static void clearInventory(ServerPlayer player) {
+        player.getInventory().clearContent();
+        PlayerDataStore store = PlayerDataStore.get(player.level().getServer());
+        store.setMagnetSlot(player.getUUID(), ItemStack.EMPTY);
+        store.setRetainedLoadout(player.getUUID(), "");
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
     }
 
     private long tick() {

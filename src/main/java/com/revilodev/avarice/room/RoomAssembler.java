@@ -14,12 +14,12 @@ import java.util.TreeMap;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Block;
@@ -488,6 +488,19 @@ public final class RoomAssembler {
         return Direction.byName(placement.rotation().facing(marker.facing()));
     }
 
+    public static List<BlockPos> doorwayPositions(RoomPlacement placement, RoomMarker marker) {
+        BlockPos pos = placement.at(marker);
+        Direction direction = facing(placement, marker);
+        int half = marker.openingWidth() / 2;
+        List<BlockPos> positions = new ArrayList<>();
+        for (int index = 0; index < marker.openingWidth() * marker.openingHeight(); index++) {
+            int width = index % marker.openingWidth() - half;
+            int height = index / marker.openingWidth();
+            positions.add(pos.offset(Math.abs(direction.getStepZ()) * width, height, Math.abs(direction.getStepX()) * width));
+        }
+        return positions;
+    }
+
     public static boolean overlaps(RoomPlacement first, RoomPlacement second) {
         var a = first.origin();
         var b = second.origin();
@@ -661,6 +674,25 @@ public final class RoomAssembler {
         }
     }
 
+    public static int spawnMobs(ServerLevel level, RoomPlacement placement, RoomMarker marker, int floor,
+                                String mobTag, String floorMobTag) {
+        var mobTypes = MobPool.resolve(marker.dataId());
+        var random = level.getRandom();
+        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, 1.0D);
+        int spawned = 0;
+        for (var spawnPos : patchPositions(level, placement.at(marker), count, marker.radius(), random)) {
+            var entity = mobTypes.get(random.nextInt(mobTypes.size())).create(level, EntitySpawnReason.STRUCTURE);
+            if (entity == null) continue;
+            entity.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
+                    facing(placement, marker).toYRot(), 0);
+            entity.addTag(floorMobTag);
+            entity.addTag(mobTag);
+            if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
+            if (level.addFreshEntity(entity)) spawned++;
+        }
+        return spawned;
+    }
+
     public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed, String mobTag) {
         return runtimeMarkers(level, rooms, layout, seed, mobTag, 1);
     }
@@ -669,9 +701,9 @@ public final class RoomAssembler {
                                                 String mobTag, int floor) {
         var openings = new HashSet<BlockPos>();
         for (var link : layout.links()) openings.addAll(link.path());
-        var random = new Random(seed);
         var work = new ArrayList<RoomTasks.Step>();
-        for (var placement : rooms) {
+        for (int roomIndex = 0; roomIndex < rooms.size(); roomIndex++) {
+            var placement = rooms.get(roomIndex);
             for (var marker : placement.room().definition().markers()) {
                 var pos = placement.at(marker);
                 switch (marker.type()) {
@@ -718,19 +750,7 @@ public final class RoomAssembler {
                         }
                         return true;
                     });
-                    case MOB_SPAWN -> work.add(() -> {
-                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D);
-                        for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
-                            var entity = entityType(marker).create(level, EntitySpawnReason.STRUCTURE);
-                            if (entity == null) throw new IllegalStateException("Could not create entity " + marker.dataId());
-                            entity.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
-                                    facing(placement, marker).toYRot(), 0);
-                            entity.addTag(mobTag);
-                            if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
-                            if (!level.addFreshEntity(entity)) throw new IllegalStateException("Could not spawn " + marker.dataId());
-                        }
-                        return true;
-                    });
+                    case MOB_SPAWN -> { }
                     case SUBSTRUCTURE_SPAWN -> { }
                 }
             }
@@ -760,6 +780,7 @@ public final class RoomAssembler {
         var result = new ArrayList<BlockPos>();
         for (var candidate : candidates) {
             if (result.size() >= count || !level.getBlockState(candidate).isAir()
+                    || !clearSpawnPath(level, center, candidate)
                     || !level.getBlockState(candidate.below()).isFaceSturdy(level, candidate.below(), Direction.UP)) continue;
             result.add(candidate);
         }
@@ -767,9 +788,25 @@ public final class RoomAssembler {
         return result;
     }
 
+    private static boolean clearSpawnPath(ServerLevel level, BlockPos center, BlockPos target) {
+        int deltaX = target.getX() - center.getX();
+        int deltaZ = target.getZ() - center.getZ();
+        int steps = Math.max(Math.abs(deltaX), Math.abs(deltaZ));
+        for (int step = 1; step < steps; step++) {
+            int x = Mth.floor(center.getX() + deltaX * step / (double) steps);
+            int z = Mth.floor(center.getZ() + deltaZ * step / (double) steps);
+            BlockPos position = new BlockPos(x, center.getY(), z);
+            if (blocksSpawnPath(level, position) || blocksSpawnPath(level, position.above())) return false;
+        }
+        return true;
+    }
+
+    private static boolean blocksSpawnPath(ServerLevel level, BlockPos position) {
+        return !level.getBlockState(position).getCollisionShape(level, position).isEmpty();
+    }
+
     private static net.minecraft.world.entity.EntityType<?> entityType(RoomMarker marker) {
-        return BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(marker.dataId())).orElseThrow(
-                () -> new IllegalArgumentException("Unknown entity " + marker.dataId())).value();
+        return MobPool.resolve(marker.dataId()).get(0);
     }
 
     private static ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot(RoomMarker marker) {

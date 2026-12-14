@@ -34,6 +34,12 @@ public final class FloorBuilder {
         return state != null && state.complete() && state.run().equals(run);
     }
 
+    public boolean isGenerated(ServerLevel level, BlockPos pos) {
+        return data(level).floors.values().stream()
+                .flatMap(state -> state.boxes().stream())
+                .anyMatch(box -> box.selection().contains(pos));
+    }
+
     public void reset(ServerLevel level, DungeonArea area) {
         FloorData floorData = data(level);
         String prefix = area.slot() + "/";
@@ -83,10 +89,10 @@ public final class FloorBuilder {
             var layout = RoomAssembler.plan(catalogue, rules, area.floorSpawn(floor), seed, limits, floor);
             var rooms = RoomAssembler.expand(layout, catalogue, limits);
             var exit = layout.rooms().getLast();
-            var exitId = Identifier.fromNamespaceAndPath("avarice", "dungeon_exit").toString();
+            var exitId = Identifier.fromNamespaceAndPath("avarice", "next_floor").toString();
             if (exit.room().definition().markers().stream().noneMatch(marker ->
                     marker.type() == com.revilodev.avarice.room.RoomMarkerType.POINT_OF_INTEREST && marker.dataId().equals(exitId))) {
-                throw new IllegalArgumentException("Exit structure requires an avarice:dungeon_exit POI");
+                throw new IllegalArgumentException("Exit structure requires an avarice:next_floor POI");
             }
             var writes = rooms.stream().map(piece -> RoomAssembler.blocks(level, piece)).iterator();
             var current = rooms.stream().map(Box::of).toList();
@@ -137,6 +143,7 @@ public final class FloorBuilder {
                 }
                 data.floors.put(key, new State(run, current, true));
                 data.setDirty();
+                com.revilodev.avarice.room.RoomCombat.register(level.getServer(), run, level, rooms, layout, mobTag, floor);
                 complete.run();
             }, failed);
         } catch (IOException e) {

@@ -20,6 +20,7 @@ public final class AvariceCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(AvariceItems.DUNGEON_GATEWAY.get());
                         output.accept(AvariceItems.DUNGEON_EXIT.get());
+                        output.accept(AvariceItems.NEXT_FLOOR.get());
                         output.accept(AvariceItems.COIN_PILE.get());
                         output.accept(AvariceItems.KNOWLEDGE_BOOK_BLOCK.get());
                         output.accept(AvariceItems.LOOT_CRATE.get());
