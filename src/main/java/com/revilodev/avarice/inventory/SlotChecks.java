@@ -1,0 +1,78 @@
+package com.revilodev.avarice.inventory;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.*;
+
+public final class SlotChecks {
+    private SlotChecks() {}
+
+    private static void require(boolean value, String message) {
+        if (!value) throw new IllegalStateException(message);
+    }
+
+    public static void check(ServerPlayer player) {
+        var arsenal =
+                net.minecraft.tags.TagKey.create(
+                        net.minecraft.core.registries.Registries.ITEM,
+                        net.minecraft.resources.Identifier.parse("arsenal:weapons"));
+        int arsenalCount = 0;
+        for (var holder :
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(arsenal)) {
+            arsenalCount++;
+            require(
+                    SlotRules.accepts(3, new ItemStack(holder))
+                            && SlotRules.accepts(4, new ItemStack(holder)),
+                    "arsenal weapon rejected " + holder);
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("arsenal"))
+            require(arsenalCount > 0, "arsenal weapons tag was empty");
+        player.getInventory().clearContent();
+        var menu = new AvariceInventoryMenu(98, player.getInventory());
+        int primary = 31 + AvariceInventoryMenu.PRIMARY_SLOT;
+        player.getInventory().setItem(3, new ItemStack(Items.IRON_SWORD));
+        for (var input :
+                new ContainerInput[] {
+                    ContainerInput.PICKUP,
+                    ContainerInput.THROW,
+                    ContainerInput.QUICK_MOVE,
+                    ContainerInput.PICKUP_ALL
+                }) {
+            require(
+                    SlotRules.click(menu, primary, 0, input, player, true),
+                    "locked weapon input was not intercepted " + input);
+            require(
+                    player.getInventory().getItem(3).is(Items.IRON_SWORD),
+                    "locked weapon was removed " + input);
+        }
+        menu.setCarried(new ItemStack(Items.COBBLESTONE));
+        require(
+                SlotRules.click(menu, primary, 0, ContainerInput.PICKUP, player, true)
+                        && player.getInventory().getItem(3).is(Items.IRON_SWORD),
+                "junk swapped into locked weapon slot");
+        menu.setCarried(new ItemStack(Items.IRON_AXE));
+        require(
+                SlotRules.click(menu, primary, 0, ContainerInput.PICKUP, player, true)
+                        && player.getInventory().getItem(3).is(Items.IRON_AXE)
+                        && menu.getCarried().is(Items.IRON_SWORD),
+                "valid weapon replacement failed");
+        menu.setCarried(ItemStack.EMPTY);
+        require(
+                SlotRules.click(menu, 4, 3, ContainerInput.SWAP, player, true)
+                        && player.getInventory().getItem(3).is(Items.IRON_AXE),
+                "empty hotkey swap removed weapon");
+        player.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
+        require(
+                !SlotRules.click(menu, 4, 3, ContainerInput.SWAP, player, true),
+                "valid hotkey weapon swap was rejected");
+        for (Item item : new Item[] {Items.GOLDEN_APPLE, Items.POTION, Items.SPLASH_POTION}) {
+            menu.setCarried(new ItemStack(item));
+            menu.clicked(31 + AvariceInventoryMenu.UTILITY_SLOT, 0, ContainerInput.PICKUP, player);
+            require(
+                    player.getInventory().getItem(5).is(item),
+                    "utility item placement failed " + item);
+        }
+        player.getInventory().clearContent();
+        menu.setCarried(ItemStack.EMPTY);
+    }
+}

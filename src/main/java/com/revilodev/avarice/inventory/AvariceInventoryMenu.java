@@ -195,7 +195,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         private final AvariceInventorySlots.Role role;
         private RestrictedSlot(Inventory inventory, int index, int x, int y, Player player, AvariceInventorySlots.Role role) { super(inventory, index, x, y); this.player = player; this.role = role; }
         @Override public boolean mayPlace(ItemStack stack) { return AvariceInventorySlots.mayPlace(player, role, stack); }
-        @Override public boolean mayPickup(Player player) { return !AvariceInventorySlots.onCooldown(this.player, role); }
+        @Override public boolean mayPickup(Player player) { return !SlotRules.locked(this, player) && !AvariceInventorySlots.onCooldown(this.player, role); }
         @Override public void setByPlayer(ItemStack stack, ItemStack previous) { super.setByPlayer(stack, previous); AvariceInventorySlots.markPlaced(player, role, previous, stack); }
     }
 

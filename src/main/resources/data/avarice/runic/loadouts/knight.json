@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "id": "knight",
+  "display_name": "Knight",
+  "theme": "KNIGHT",
+  "spec": "MELEE",
+  "primary": "longsword",
+  "secondary": "dual_crossbow",
+  "utility": {
+    "id": "minecraft:shield"
+  },
+  "armor": {
+    "id": "knight_set",
+    "name": "Knight Set",
+    "total": 11.0,
+    "resistance": 0.22,
+    "knockback": 0.22,
+    "items": {
+      "helmet": "avarice:knight_helmet",
+      "chestplate": "avarice:knight_chestplate",
+      "leggings": "avarice:knight_leggings",
+      "boots": "avarice:knight_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "resistance",
+      "value": 0.07,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "movement_speed",
+      "value": 0.06,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 3,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.15,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:skill_strength_bonus",
+      "value": 2,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "resistance",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_damage",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_range",
+      "value": 0.4,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "toughness",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "resistance",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_damage",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_range",
+      "value": 0.4,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "toughness",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [
+    {
+      "id": "expanded_combat:blocking",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "primary_effects": [],
+  "secondary_effects": [],
+  "supplies": [],
+  "ammunition": []
+}

@@ -36,6 +36,7 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     private static final int SKILLS_TAB_Y = 36;
     private long invalidWeaponAt = Long.MIN_VALUE;
     private int invalidSlot = -1;
+    private final StatPanel stats = new StatPanel();
     private float mouseX;
     private float mouseY;
 
@@ -74,12 +75,14 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         drawEmptySlotSprite(graphics, SWORD, 31 + AvariceInventoryMenu.SECONDARY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.SECONDARY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, SWORD, 31 + AvariceInventoryMenu.PRIMARY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.PRIMARY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, ARTIFACT, 31 + AvariceInventoryMenu.UTILITY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.UTILITY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
+        stats.render(graphics, leftPos, topPos, mouseX, mouseY);
         extractCoins(graphics);
         extractInvalidWeaponFeedback(graphics);
     }
 
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        if (stats.contains(mouseX, mouseY, leftPos, topPos)) { stats.tooltip(graphics, mouseX, mouseY); return; }
         super.extractTooltip(graphics, mouseX, mouseY);
         if (isTabHovered(QUESTS_TAB_Y, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(font, List.of(Component.literal("Quests")), Optional.empty(), mouseX, mouseY);
@@ -121,6 +124,11 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        return stats.scroll(mouseX, mouseY, vertical, leftPos, topPos) || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
     }
 
     private void extractInvalidWeaponFeedback(GuiGraphicsExtractor graphics) {

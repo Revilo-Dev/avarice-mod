@@ -1,0 +1,111 @@
+package com.revilodev.avarice.inventory;
+
+import com.revilodev.avarice.world.AvariceDimensions;
+
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+
+public final class SlotRules {
+    private SlotRules() {}
+
+    public static boolean inDungeon(Player player) {
+        return player.level().dimension().equals(AvariceDimensions.DUNGEON);
+    }
+
+    public static AvariceInventorySlots.Role role(int index) {
+        return switch (index) {
+            case 3 -> AvariceInventorySlots.Role.PRIMARY;
+            case 4 -> AvariceInventorySlots.Role.SECONDARY;
+            case 5 -> AvariceInventorySlots.Role.TRINKET;
+            default -> AvariceInventorySlots.Role.GENERAL;
+        };
+    }
+
+    public static boolean equipment(int index) {
+        return index >= 3 && index <= 5;
+    }
+
+    public static boolean locked(Slot slot, Player player) {
+        return locked(slot, player, inDungeon(player));
+    }
+
+    private static boolean locked(Slot slot, Player player, boolean dungeon) {
+        return slot.container == player.getInventory()
+                && AvariceInventorySlots.isWeaponSlot(slot.getContainerSlot())
+                && dungeon
+                && !slot.getItem().isEmpty();
+    }
+
+    public static boolean accepts(int index, ItemStack item) {
+        return !equipment(index)
+                || item.isEmpty()
+                || (index == 5
+                        ? AvariceInventorySlots.isUtility(item)
+                        : AvariceInventorySlots.isWeapon(item));
+    }
+
+    public static boolean click(
+            AbstractContainerMenu menu,
+            int slotId,
+            int button,
+            ContainerInput type,
+            Player player) {
+        return click(menu, slotId, button, type, player, inDungeon(player));
+    }
+
+    static boolean click(
+            AbstractContainerMenu menu,
+            int slotId,
+            int button,
+            ContainerInput type,
+            Player player,
+            boolean dungeon) {
+        Slot slot = slotId >= 0 && slotId < menu.slots.size() ? menu.getSlot(slotId) : null;
+        if (type == ContainerInput.SWAP && slot != null) {
+            int target = button == 40 ? 40 : button;
+            if (target < 0 || target > 40) return true;
+            ItemStack incoming = slot.getItem();
+            if (!accepts(target, incoming)) return true;
+            if (equipment(target) && AvariceInventorySlots.onCooldown(player, role(target)))
+                return true;
+            if (AvariceInventorySlots.isWeaponSlot(target)
+                    && dungeon
+                    && !player.getInventory().getItem(target).isEmpty()
+                    && !AvariceInventorySlots.isWeapon(incoming)) return true;
+        }
+        if (slot == null) return false;
+        if (type == ContainerInput.PICKUP
+                && slot.container == player.getInventory()
+                && equipment(slot.getContainerSlot())
+                && !accepts(slot.getContainerSlot(), menu.getCarried())) return true;
+        if (!locked(slot, player, dungeon)) return false;
+        if (type == ContainerInput.PICKUP) {
+            ItemStack incoming = menu.getCarried();
+            if (!AvariceInventorySlots.isWeapon(incoming)
+                    || incoming.getCount() != 1
+                    || !slot.mayPlace(incoming)
+                    || AvariceInventorySlots.onCooldown(player, role(slot.getContainerSlot())))
+                return true;
+            ItemStack old = slot.getItem();
+            slot.setByPlayer(incoming, old);
+            menu.setCarried(old);
+            menu.broadcastChanges();
+            return true;
+        }
+        if (type == ContainerInput.SWAP && button >= 0 && button < 9) {
+            ItemStack incoming = player.getInventory().getItem(button);
+            if (!AvariceInventorySlots.isWeapon(incoming)
+                    || incoming.getCount() != 1
+                    || !accepts(button, slot.getItem())
+                    || AvariceInventorySlots.onCooldown(player, role(slot.getContainerSlot())))
+                return true;
+            ItemStack old = slot.getItem();
+            slot.setByPlayer(incoming, old);
+            player.getInventory().setItem(button, old);
+            menu.broadcastChanges();
+            return true;
+        }
+        return type != ContainerInput.CLONE;
+    }
+}

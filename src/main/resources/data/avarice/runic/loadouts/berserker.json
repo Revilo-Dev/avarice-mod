@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "id": "berserker",
+  "display_name": "Berserker",
+  "theme": "BERSERKER",
+  "spec": "MELEE",
+  "primary": "battleaxe",
+  "secondary": "machete",
+  "utility": {
+    "id": "arsenal:golden_bomb",
+    "fallback": "minecraft:tnt"
+  },
+  "armor": {
+    "id": "berserker_set",
+    "name": "Berserker Set",
+    "total": 9.0,
+    "resistance": 0.16,
+    "knockback": 0.06,
+    "items": {
+      "helmet": "avarice:beserker_helmet",
+      "chestplate": "avarice:beserker_chestplate",
+      "leggings": "avarice:beserker_leggings",
+      "boots": "avarice:beserker_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "resistance",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "movement_speed",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.15,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_force_rampage_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:skill_strength_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "attack_damage",
+      "value": 6,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_speed",
+      "value": 0.03,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 3,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bleeding_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "leeching_chance",
+      "value": 0.01,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "attack_damage",
+      "value": 6,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_speed",
+      "value": 0.03,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 3,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bleeding_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "leeching_chance",
+      "value": 0.01,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [
+    {
+      "id": "minecraft:thorns",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "primary_effects": [
+    {
+      "id": "twilightforest:destruction",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "secondary_effects": [
+    {
+      "id": "twilightforest:destruction",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "supplies": [
+    {
+      "item": "minecraft:golden_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 5
+    }
+  ],
+  "ammunition": []
+}

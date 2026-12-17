@@ -74,6 +74,10 @@ public final class LootRarityRegistry {
         return LootRarity.COMMON;
     }
 
+    public static ItemStack randomStack(LootRarity rarity, RandomSource random, net.minecraft.server.level.ServerLevel level) {
+        return com.revilodev.avarice.runic.Gear.loot(level, rarity.name().toLowerCase(java.util.Locale.ROOT), random);
+    }
+
     public static ItemStack randomStack(LootRarity rarity, RandomSource random) {
         ArrayList<String> available = new ArrayList<>();
         for (String itemId : ids(rarity)) {

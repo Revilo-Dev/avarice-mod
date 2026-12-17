@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "type": "stat_rune",
+      "stat": "attack_damage",
+      "weight": 1
+    },
+    {
+      "type": "stat_rune",
+      "stat": "attack_speed",
+      "weight": 1
+    },
+    {
+      "type": "stat_rune",
+      "stat": "bleeding_chance",
+      "weight": 1
+    },
+    {
+      "type": "stat_rune",
+      "stat": "poison_chance",
+      "weight": 1
+    },
+    {
+      "type": "stat_rune",
+      "stat": "leeching_chance",
+      "weight": 1
+    },
+    {
+      "type": "stat_rune",
+      "stat": "draw_speed",
+      "weight": 1
+    }
+  ]
+}

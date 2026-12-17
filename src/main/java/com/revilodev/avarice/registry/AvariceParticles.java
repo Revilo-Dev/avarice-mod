@@ -8,9 +8,9 @@ public final class AvariceParticles {
     public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.PARTICLE_TYPE, Avarice.MODID);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.particles.ParticleType<?>, SimpleParticleType> COIN =
-            PARTICLES.register("coin", () -> new SimpleParticleType(false));
+            PARTICLES.register("coin", () -> new SimpleParticleType(true));
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.particles.ParticleType<?>, SimpleParticleType> GLITTER =
-            PARTICLES.register("glitter", () -> new SimpleParticleType(false));
+            PARTICLES.register("glitter", () -> new SimpleParticleType(true));
 
     private AvariceParticles() { }
 }

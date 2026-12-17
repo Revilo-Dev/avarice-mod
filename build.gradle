@@ -47,6 +47,13 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        runicCheck {
+            type = "gameTestServer"
+            gameDirectory = file('build/runic-check')
+            systemProperty 'avarice.runicChecks', 'true'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
         data {
             clientData()
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
@@ -55,7 +62,7 @@ neoForge {
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
 
-            logLevel = org.slf4j.event.Level.DEBUG
+            logLevel = name == 'runicCheck' ? org.slf4j.event.Level.INFO : org.slf4j.event.Level.DEBUG
         }
     }
 
@@ -76,6 +83,9 @@ configurations {
 }
 
 dependencies {
+    compileOnly files('run/mods/runic-26.3-neo-5.3.jar')
+    testImplementation files('run/mods/runic-26.3-neo-5.3.jar')
+    testImplementation files('run/mods/aura-26.3-neo-7.jar', 'run/mods/levelup-26.3-neo-6.0.jar')
     compileOnly fileTree(dir: 'run/mods', include: 'levelup-*.jar')
     compileOnly fileTree(dir: 'run/mods', include: 'aura-*.jar')
 
@@ -120,6 +130,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('test', Test).configure {
+    systemProperty 'avarice.projectDir', projectDir.absolutePath
     useJUnitPlatform()
 }
 

@@ -23,4 +23,9 @@ final class LoadoutPresetRegistryTest {
             definition.secondaryStats().forEach(stat -> assertEquals(stat.min(), stat.max()));
         }
     }
+
+    @Test
+    void berserkerUsesABattleaxe() {
+        assertEquals("battleaxe", LoadoutPresetRegistry.byId("berserker").orElseThrow().primaryWeaponKind());
+    }
 }

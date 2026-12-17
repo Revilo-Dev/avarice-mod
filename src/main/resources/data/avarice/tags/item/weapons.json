@@ -926,6 +926,16 @@
     {
       "required": false,
       "id": "#arsenal:wooden_spear"
-    }
+    },
+    {
+      "id": "#minecraft:enchantable/weapon",
+      "required": false
+    },
+    "minecraft:iron_sword",
+    "minecraft:iron_axe",
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "minecraft:trident",
+    "minecraft:mace"
   ]
 }

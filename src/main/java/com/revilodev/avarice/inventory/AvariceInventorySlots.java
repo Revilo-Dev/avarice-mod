@@ -38,11 +38,14 @@ public final class AvariceInventorySlots {
         return switch (role) {
             case GENERAL -> !isWeapon(stack) && !stack.is(TRINKETS);
             case PRIMARY, SECONDARY -> isWeapon(stack) && !onCooldown(player, role);
-            case TRINKET -> (stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
-                    || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)
-                    || stack.getItem() instanceof PotionItem || stack.getItem() instanceof ThrowablePotionItem)
-                    && !onCooldown(player, role);
+            case TRINKET -> isUtility(stack) && !onCooldown(player, role);
         };
+    }
+
+    public static boolean isUtility(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
+                || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)
+                || stack.getItem() instanceof PotionItem || stack.getItem() instanceof ThrowablePotionItem);
     }
 
     public static void updateWeaponModifiers(Player player, int selectedSlot) {

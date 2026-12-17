@@ -1,0 +1,278 @@
+package com.revilodev.avarice.runic;
+
+import com.mojang.serialization.JsonOps;
+import com.revilodev.avarice.dungeon.LoadoutPresetRegistry;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.resources.*;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.*;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.revilodev.runic.api.RunicGear;
+import net.revilodev.runic.registry.ModDataComponents;
+import net.revilodev.runic.runes.RuneSlots;
+import net.revilodev.runic.stat.*;
+
+import java.util.*;
+import java.util.function.Consumer;
+
+public final class GearChecks {
+    private GearChecks() {}
+
+    public static void register(IEventBus bus) {
+        var functions =
+                DeferredRegister.<Consumer<GameTestHelper>>create(
+                        Registries.TEST_FUNCTION, "avarice");
+        functions.register("runic_checks", () -> GearChecks::check);
+        functions.register(bus);
+        bus.addListener(GearChecks::tests);
+    }
+
+    private static void tests(RegisterGameTestsEvent event) {
+        var environment = event.registerEnvironment(Identifier.parse("avarice:runic_checks"));
+        var data = new TestData<>(environment, Identifier.parse("minecraft:empty"), 200, 1, true);
+        event.registerTest(
+                Identifier.parse("avarice:runic_checks"),
+                new FunctionGameTestInstance(
+                        ResourceKey.create(
+                                Registries.TEST_FUNCTION, Identifier.parse("avarice:runic_checks")),
+                        data));
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException(message);
+    }
+
+    private static void check(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var random = RandomSource.create(8192);
+        var ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        for (var preset : GearData.current().loadouts().values()) {
+            for (var slot :
+                    List.of(
+                            EquipmentSlot.HEAD,
+                            EquipmentSlot.CHEST,
+                            EquipmentSlot.LEGS,
+                            EquipmentSlot.FEET)) {
+                String part =
+                        switch (slot) {
+                            case HEAD -> "helmet";
+                            case CHEST -> "chestplate";
+                            case LEGS -> "leggings";
+                            default -> "boots";
+                        };
+                ItemStack stack =
+                        Gear.loadout(
+                                level,
+                                new ItemStack(preset.armor().get(part)),
+                                preset,
+                                slot,
+                                false,
+                                random);
+                require(
+                        RuneSlots.used(stack) == 0,
+                        "inherent armor consumes slots " + preset.definition().id());
+                require(
+                        slot == EquipmentSlot.FEET
+                                || !RuneStats.get(stack).has(RuneStatType.MOVEMENT_SPEED),
+                        "movement on wrong armor");
+                require(
+                        slot == EquipmentSlot.LEGS
+                                || !RuneStats.get(stack).has(RuneStatType.JUMP_HEIGHT),
+                        "jump on wrong armor");
+                require(
+                        slot == EquipmentSlot.CHEST
+                                || stack
+                                        .get(DataComponents.ATTRIBUTE_MODIFIERS)
+                                        .modifiers()
+                                        .stream()
+                                        .noneMatch(
+                                                e ->
+                                                        e.attribute()
+                                                                .unwrapKey()
+                                                                .orElseThrow()
+                                                                .identifier()
+                                                                .getNamespace()
+                                                                .equals("aura")),
+                        "aura on wrong armor");
+                double armor =
+                        stack.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().stream()
+                                .filter(e -> e.attribute().equals(Attributes.ARMOR))
+                                .mapToDouble(e -> e.modifier().amount())
+                                .sum();
+                require(
+                        Math.abs(
+                                        armor
+                                                - preset.definition().armorSet().armor()
+                                                        * Gear.armorShare(slot))
+                                < .00001,
+                        "duplicate base armor");
+                ItemStack decoded =
+                        ItemStack.CODEC
+                                .parse(ops, ItemStack.CODEC.encodeStart(ops, stack).getOrThrow())
+                                .getOrThrow();
+                require(
+                        RuneStats.get(decoded).equals(RuneStats.get(stack))
+                                && RuneSlots.countAppliedEnhancements(decoded) == 0,
+                        "armor serialization changed bonuses");
+                RunicGear.addStats(stack, RuneStats.single(RuneStatType.HEALTH, 1), random, false);
+                double after =
+                        stack.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().stream()
+                                .filter(e -> e.attribute().equals(Attributes.ARMOR))
+                                .mapToDouble(e -> e.modifier().amount())
+                                .sum();
+                require(Math.abs(after - armor) < .00001, "later rune duplicated armor");
+            }
+            for (boolean secondary : List.of(false, true)) {
+                String kind =
+                        secondary
+                                ? preset.definition().secondaryWeaponKind()
+                                : preset.definition().primaryWeaponKind();
+                ItemStack stack =
+                        Gear.loadout(
+                                level,
+                                LoadoutPresetRegistry.weapon(kind, 1),
+                                preset,
+                                EquipmentSlot.MAINHAND,
+                                secondary,
+                                random);
+                require(
+                        RuneSlots.countAppliedEnhancements(stack) == 0,
+                        "inherent weapon consumes slots");
+                ItemStack retry =
+                        Gear.loadout(
+                                level, stack, preset, EquipmentSlot.MAINHAND, secondary, random);
+                require(ItemStack.matches(stack, retry), "duplicate preparation");
+            }
+        }
+        for (var material : GearData.current().weapons().materials().entrySet()) {
+            var item =
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                            Identifier.parse("avarice:" + material.getKey() + "_sword"));
+            Set<Integer> capacities = new HashSet<>();
+            for (int i = 0; i < 500; i++)
+                capacities.add(
+                        Gear.ensureCapacity(
+                                new ItemStack(item), random, GearData.current().weapons()));
+            require(
+                    capacities.contains(material.getValue().min())
+                            && capacities.contains(material.getValue().max()),
+                    "material capacity endpoints missing " + material.getKey());
+            require(
+                    capacities.size() == material.getValue().max() - material.getValue().min() + 1,
+                    "wrong material capacity range " + material.getKey());
+        }
+        ItemStack stack = new ItemStack(Items.IRON_SWORD);
+        stack.set(ModDataComponents.RUNE_SLOTS_CAPACITY.get(), 7);
+        RunicGear.setInherentStats(stack, RuneStats.single(RuneStatType.RESISTANCE, 11));
+        require(
+                RuneSlots.used(stack) == 0 && RuneStacking.canAdd(stack, RuneStatType.RESISTANCE),
+                "inherent stat blocks upgrade");
+        RunicGear.addStats(stack, RuneStats.single(RuneStatType.RESISTANCE, 2), random, false);
+        require(
+                RuneStats.get(stack).get(RuneStatType.RESISTANCE) == 13
+                        && RuneSlots.used(stack) == 1,
+                "upgrade reduced inherent stat or miscounted slots");
+        for (String rarity : GearData.current().boxes().keySet()) {
+            int runes = 0, weapons = 0;
+            for (int i = 0; i < 500; i++) {
+                ItemStack loot = Gear.loot(level, rarity, random);
+                require(!loot.isEmpty(), "empty loot " + rarity);
+                if (loot.getItem() instanceof net.revilodev.runic.item.custom.RuneItem) {
+                    runes++;
+                    require(loot.getCount() == 1, "stacked rune");
+                }
+                if (loot.has(ModDataComponents.RUNE_SLOTS_CAPACITY.get())) {
+                    weapons++;
+                    require(loot.getCount() == 1, "stacked weapon");
+                    require(
+                            RuneSlots.used(loot) == RuneSlots.countAppliedEnhancements(loot),
+                            "forged slot usage");
+                    ItemStack decoded =
+                            ItemStack.CODEC
+                                    .parse(ops, ItemStack.CODEC.encodeStart(ops, loot).getOrThrow())
+                                    .getOrThrow();
+                    require(
+                            ItemStack.matches(loot, decoded),
+                            "loot serialization changed components");
+                    int capacity = RuneSlots.capacity(loot);
+                    require(
+                            capacity
+                                    == Gear.ensureCapacity(
+                                            decoded, random, GearData.current().weapons()),
+                            "capacity rerolled");
+                }
+            }
+            require(runes > 0 && weapons > 0, "missing runes or weapons from " + rarity);
+        }
+        var snapshot = GearData.current();
+        require(
+                GearData.candidate(Map.of()) == snapshot && GearData.current() == snapshot,
+                "bad reload replaced last valid snapshot");
+        var player =
+                (net.minecraft.server.level.ServerPlayer)
+                        helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        for (var preset : snapshot.loadouts().values()) {
+            player.getInventory().clearContent();
+            var option = LoadoutPresetRegistry.buildOption(preset.definition(), random);
+            LoadoutPresetRegistry.grant(player, option);
+            if (preset.definition().utilityItem() == Items.SHIELD) {
+                require(
+                        player.getOffhandItem().is(Items.SHIELD),
+                        "utility shield missing from offhand");
+                require(
+                        player.getInventory()
+                                .getItem(
+                                        com.revilodev.avarice.inventory.AvariceInventoryMenu
+                                                .UTILITY_SLOT)
+                                .isEmpty(),
+                        "duplicate utility shield");
+            }
+            for (var supply : preset.definition().supplies())
+                require(
+                        player.getInventory().getItem(0).is(supply.item())
+                                && player.getInventory().getItem(0).getCount() == supply.minCount(),
+                        "supply placement changed");
+            var before =
+                    player.getInventory()
+                            .getItem(
+                                    com.revilodev.avarice.inventory.AvariceInventoryMenu
+                                            .PRIMARY_SLOT);
+            RuneSlots.addOneSlot(before);
+            var statsBefore = RuneStats.get(before);
+            int previousCapacity = RuneSlots.capacity(before);
+            LoadoutPresetRegistry.advanceTier(player, preset.definition().id(), 10);
+            var after =
+                    player.getInventory()
+                            .getItem(
+                                    com.revilodev.avarice.inventory.AvariceInventoryMenu
+                                            .PRIMARY_SLOT);
+            require(
+                    RuneStats.get(after).equals(statsBefore),
+                    "tier upgrade changed stat allocation");
+            require(
+                    RuneSlots.capacity(after) == previousCapacity + 2,
+                    "tier upgrade lost slot expansion");
+            var once = after.copy();
+            LoadoutPresetRegistry.advanceTier(player, preset.definition().id(), 10);
+            require(
+                    ItemStack.matches(
+                            once,
+                            player.getInventory()
+                                    .getItem(
+                                            com.revilodev.avarice.inventory.AvariceInventoryMenu
+                                                    .PRIMARY_SLOT)),
+                    "tier upgrade applied twice");
+        }
+        com.revilodev.avarice.combat.CombatChecks.check(helper, player);
+        com.revilodev.avarice.Avarice.LOGGER.info(
+                "runic checks passed all twelve loadouts and 2500 loot rolls");
+        helper.succeed();
+    }
+}

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "rarity": "epic",
+  "entries": [
+    {
+      "type": "item",
+      "id": "avarice:opal",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:prismatic_shard",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:mythril_scrap",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:mythril_ingot",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:prismatic_steel_scrap",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:prismatic_steel_ingot",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "stat_rune",
+      "stat": "random",
+      "weight": 5
+    },
+    {
+      "type": "effect_rune",
+      "enchantment": "minecraft:thorns",
+      "weight": 1
+    },
+    {
+      "type": "weapon",
+      "item": "avarice:mythril_sword",
+      "weight": 5,
+      "preapplied_runes": {
+        "min": 0,
+        "max": 2,
+        "pool": "avarice:weapon_runes"
+      }
+    }
+  ]
+}

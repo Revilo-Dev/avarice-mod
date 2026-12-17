@@ -1,6 +1,13 @@
 
 license="${mod_license}"
 
+[[dependencies.${mod_id}]]
+    modId="runic"
+    type="required"
+    versionRange="[26.3-neo-5.3,)"
+    ordering="AFTER"
+    side="BOTH"
+
 [[mods]] #mandatory
 
 modId="${mod_id}" #mandatory
@@ -15,8 +22,8 @@ description='''
 Example mod description.
 '''
 
-#[[mixins]]
-#config="${mod_id}.mixins.json"
+[[mixins]]
+config="${mod_id}.mixins.json"
 
 #[[accessTransformers]]
 #file="META-INF/accesstransformer.cfg"

@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "id": "reaper",
+  "display_name": "Reaper",
+  "theme": "REAPER",
+  "spec": "SPELL_CASTER",
+  "primary": "glaive",
+  "secondary": "dagger",
+  "utility": {
+    "id": "minecraft:air"
+  },
+  "armor": {
+    "id": "reaper_set",
+    "name": "Reaper Set",
+    "total": 10.0,
+    "resistance": 0.2,
+    "knockback": 0.18,
+    "items": {
+      "helmet": "avarice:reaper_helmet",
+      "chestplate": "avarice:reaper_chestplate",
+      "leggings": "avarice:reaper_leggings",
+      "boots": "avarice:reaper_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "resistance",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "movement_speed",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.55,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_wind_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "withering_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "leeching_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "fangs",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "undead_damage",
+      "value": 3,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "sweeping_range",
+      "value": 0.3,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "withering_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "leeching_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "fangs",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "undead_damage",
+      "value": 3,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "sweeping_range",
+      "value": 0.3,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [
+    {
+      "id": "simplyswords:soul_siphoner",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "mysticalagriculture:soul_siphoner",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "primary_effects": [],
+  "secondary_effects": [],
+  "supplies": [
+    {
+      "item": "avarice:arcane_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 3
+    }
+  ],
+  "ammunition": []
+}

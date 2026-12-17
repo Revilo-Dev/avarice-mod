@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "id": "nomad",
+  "display_name": "Nomad",
+  "theme": "NOMAD",
+  "spec": "RANGED",
+  "primary": "machete",
+  "secondary": "long_bow",
+  "utility": {
+    "id": "minecraft:shield"
+  },
+  "armor": {
+    "id": "nomad_set",
+    "name": "Nomad Set",
+    "total": 7.0,
+    "resistance": 0.06,
+    "knockback": 0.06,
+    "items": {
+      "helmet": "avarice:nomad_helmet",
+      "chestplate": "avarice:nomad_chestplate",
+      "leggings": "avarice:nomad_leggings",
+      "boots": "avarice:nomad_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "movement_speed",
+      "value": 0.09,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "resistance",
+      "value": 0.03,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.35,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_fire_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_poison_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "attack_speed",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "draw_speed",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "durability",
+      "value": 12,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "attack_speed",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "draw_speed",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "durability",
+      "value": 12,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [
+    {
+      "id": "combat_roll:longfooted",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "primary_effects": [],
+  "secondary_effects": [],
+  "supplies": [],
+  "ammunition": [
+    {
+      "id": "managed_ammunition",
+      "count": 30,
+      "bonus": 2
+    }
+  ]
+}

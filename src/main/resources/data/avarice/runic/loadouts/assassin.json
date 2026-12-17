@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "id": "assassin",
+  "display_name": "Assassin",
+  "theme": "ASSASSIN",
+  "spec": "MELEE",
+  "primary": "dagger",
+  "secondary": "dagger",
+  "utility": {
+    "id": "arsenal:poison_bomb",
+    "fallback": "minecraft:tnt"
+  },
+  "armor": {
+    "id": "assassin_set",
+    "name": "Assassin Set",
+    "total": 2.0,
+    "resistance": 0.04,
+    "knockback": 0.04,
+    "items": {
+      "helmet": "avarice:assassin_helmet",
+      "chestplate": "avarice:assassin_chestplate",
+      "leggings": "avarice:assassin_leggings",
+      "boots": "avarice:assassin_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "movement_speed",
+      "value": 0.09,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_speed",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.15,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_force_rampage_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "attack_speed",
+      "value": 0.06,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bleeding_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "poison_chance",
+      "value": 0.12,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "leeching_chance",
+      "value": 0.01,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "attack_speed",
+      "value": 0.06,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bleeding_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "poison_chance",
+      "value": 0.12,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "leeching_chance",
+      "value": 0.01,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [
+    {
+      "id": "farmersdelight:backstabbing",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "primary_effects": [],
+  "secondary_effects": [],
+  "supplies": [
+    {
+      "item": "minecraft:golden_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 2
+    }
+  ],
+  "ammunition": []
+}

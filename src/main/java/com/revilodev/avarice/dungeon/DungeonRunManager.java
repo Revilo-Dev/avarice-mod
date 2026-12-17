@@ -134,7 +134,10 @@ public final class DungeonRunManager {
         if (state == null) return;
         for (ServerPlayer participant : participants) {
             String loadoutId = state.activeLoadouts().get(participant.getUUID());
-            if (loadoutId != null) LoadoutPresetRegistry.replenishUtility(participant, loadoutId);
+            if (loadoutId != null) {
+                LoadoutPresetRegistry.replenishUtility(participant, loadoutId);
+                LoadoutPresetRegistry.advanceTier(participant, loadoutId, run.currentFloor());
+            }
         }
     }
 
@@ -218,7 +221,7 @@ public final class DungeonRunManager {
         }
         if (result == null) return DungeonOperationResult.success("message.avarice.run.returned", null);
         player.closeContainer();
-        if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) abyss.teleport(player);
+        if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) leaveDungeon(player);
         return DungeonOperationResult.success("message.avarice.run.returned", result);
     }
 
@@ -249,7 +252,7 @@ public final class DungeonRunManager {
         DungeonOperationResult result = removeParticipant(player.getUUID());
         if (result.success()) {
             player.closeContainer();
-            abyss.teleport(player);
+            leaveDungeon(player);
         }
         return result;
     }
@@ -273,7 +276,7 @@ public final class DungeonRunManager {
             if (result.success()) deckStates.remove(active.get().runId());
             return result;
         }
-        if (!abyss.teleport(player)) return DungeonOperationResult.failure("message.avarice.dimension.missing", null);
+        if (!leaveDungeon(player)) return DungeonOperationResult.failure("message.avarice.dimension.missing", null);
         return DungeonOperationResult.success("message.avarice.abyss.entered", null);
     }
 
@@ -399,7 +402,7 @@ public final class DungeonRunManager {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) {
             Network.clearDungeonModifiers(player);
-            if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) abyss.teleport(player);
+            if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) leaveDungeon(player);
             return;
         }
         createDeckState(player);
@@ -425,7 +428,7 @@ public final class DungeonRunManager {
         }
         DungeonRun current = data.get(run.runId()).orElse(run);
         if (!current.status().isTerminal()) data.put(current.terminate(DungeonRunStatus.FAILED, tick()));
-        abyss.teleport(player);
+        leaveDungeon(player);
         player.sendSystemMessage(Component.translatable("message.avarice.run.recovery_fallback"));
     }
 
@@ -562,9 +565,15 @@ public final class DungeonRunManager {
         for (UUID participant : run.participants()) {
             ServerPlayer online = server.getPlayerList().getPlayer(participant);
             if (online != null && online.level().dimension().equals(AvariceDimensions.DUNGEON)
-                    && !participant.equals(deathPlayerId)) abyss.teleport(online);
+                    && !participant.equals(deathPlayerId)) leaveDungeon(online);
         }
         return terminal;
+    }
+
+    private boolean leaveDungeon(ServerPlayer player) {
+        boolean moved = abyss.teleport(player);
+        if (moved) player.setHealth(player.getMaxHealth());
+        return moved;
     }
 
     private void sendCompletion(Map<UUID, com.revilodev.avarice.network.DungeonCompletePayload> payloads) {

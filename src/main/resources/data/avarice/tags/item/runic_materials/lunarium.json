@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:lunarium_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:lunarium_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:lunarium_boots",
+      "required": false
+    }
+  ]
+}

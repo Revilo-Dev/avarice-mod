@@ -14,8 +14,8 @@ public final class CoinParticle extends SingleQuadParticle {
                          SpriteSet sprites, RandomSource random) {
         super(level, x, y, z, xd, yd, zd, sprites.get(random));
         this.setLifetime(38 + random.nextInt(16));
-        this.gravity = 0.0F;
-        this.friction = 0.86F;
+        this.gravity = 0.04F;
+        this.friction = 0.92F;
         this.quadSize = 0.12F;
     }
 
@@ -37,9 +37,9 @@ public final class CoinParticle extends SingleQuadParticle {
             return;
         }
         Vec3 pull = delta.normalize().scale(Math.min(0.16D, 0.035D + distance * 0.012D));
-        this.xd = (this.xd + pull.x) * 0.92D;
-        this.yd = (this.yd + pull.y) * 0.92D;
-        this.zd = (this.zd + pull.z) * 0.92D;
+        this.xd = this.xd * this.friction + pull.x;
+        this.yd = this.yd * this.friction - 0.04D * this.gravity + pull.y;
+        this.zd = this.zd * this.friction + pull.z;
         this.move(this.xd, this.yd, this.zd);
         if ((this.age++ & 1) == 0) {
             this.level.addParticle(AvariceParticles.GLITTER.get(), this.x, this.y, this.z,

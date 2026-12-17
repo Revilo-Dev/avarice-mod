@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:astrite_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:astrite_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:astrite_boots",
+      "required": false
+    }
+  ]
+}

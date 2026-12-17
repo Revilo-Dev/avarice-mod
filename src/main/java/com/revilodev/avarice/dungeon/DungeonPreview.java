@@ -105,6 +105,7 @@ public final class DungeonPreview {
         if (!player.level().dimension().equals(session.origin().dimension()) && !returnTo(player, session)) {
             throw new IllegalStateException("Could not return you to a safe position.");
         }
+        player.setHealth(player.getMaxHealth());
         close(player);
         RoomAuthoring.message(player, "Exited the dungeon preview.");
     }

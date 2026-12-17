@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "id": "ranger",
+  "display_name": "Ranger",
+  "theme": "RANGER",
+  "spec": "RANGED",
+  "primary": "short_bow",
+  "secondary": "machete",
+  "utility": {
+    "id": "minecraft:shield"
+  },
+  "armor": {
+    "id": "ranger_set",
+    "name": "Ranger Set",
+    "total": 7.0,
+    "resistance": 0.08,
+    "knockback": 0.06,
+    "items": {
+      "helmet": "avarice:ranger_helmet",
+      "chestplate": "avarice:ranger_chestplate",
+      "leggings": "avarice:ranger_leggings",
+      "boots": "avarice:ranger_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "movement_speed",
+      "value": 0.07,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "resistance",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.15,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:skill_power_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:skill_agility_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "draw_speed",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "projectile_resistance",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bonus_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": true
+    },
+    {
+      "id": "attack_damage",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "draw_speed",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "projectile_resistance",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bonus_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": true
+    },
+    {
+      "id": "attack_damage",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [],
+  "primary_effects": [
+    {
+      "id": "minecraft:flame",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "minecraft:punch",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "secondary_effects": [
+    {
+      "id": "minecraft:flame",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "minecraft:punch",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "supplies": [
+    {
+      "item": "avarice:arcane_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 1
+    }
+  ],
+  "ammunition": [
+    {
+      "id": "managed_ammunition",
+      "count": 30,
+      "bonus": 2
+    }
+  ]
+}

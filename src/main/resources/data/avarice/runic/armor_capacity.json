@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "default": {
+    "min": 5,
+    "max": 5
+  },
+  "materials": {
+    "mana_steel": {
+      "min": 5,
+      "max": 5
+    },
+    "elixrite": {
+      "min": 6,
+      "max": 6
+    },
+    "astrite": {
+      "min": 7,
+      "max": 7
+    },
+    "lunarium": {
+      "min": 8,
+      "max": 8
+    },
+    "ignite": {
+      "min": 9,
+      "max": 9
+    },
+    "iridium": {
+      "min": 10,
+      "max": 10
+    },
+    "mythril": {
+      "min": 11,
+      "max": 11
+    },
+    "arcanium": {
+      "min": 12,
+      "max": 12
+    },
+    "prismatic_steel": {
+      "min": 13,
+      "max": 13
+    }
+  },
+  "item_overrides": {}
+}

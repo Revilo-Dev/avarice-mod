@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:prismatic_steel_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:prismatic_steel_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:prismatic_steel_boots",
+      "required": false
+    }
+  ]
+}

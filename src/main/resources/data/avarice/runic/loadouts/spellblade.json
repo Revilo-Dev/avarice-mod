@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "id": "spellblade",
+  "display_name": "Spellblade",
+  "theme": "SPELLBLADE",
+  "spec": "SPELL_CASTER",
+  "primary": "longsword",
+  "secondary": "glaive",
+  "utility": {
+    "id": "minecraft:air"
+  },
+  "armor": {
+    "id": "spellblade_set",
+    "name": "Spellblade Set",
+    "total": 10.0,
+    "resistance": 0.18,
+    "knockback": 0.12,
+    "items": {
+      "helmet": "avarice:spellblade_helmet",
+      "chestplate": "avarice:spellblade_chestplate",
+      "leggings": "avarice:spellblade_leggings",
+      "boots": "avarice:spellblade_boots"
+    }
+  },
+  "armor_stats": [
+    {
+      "id": "resistance",
+      "value": 0.05,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "movement_speed",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_power",
+      "value": 0.75,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "health",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_blood_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    },
+    {
+      "id": "aura:ability_ice_bonus",
+      "value": 1,
+      "domain": "aura",
+      "optional": false
+    }
+  ],
+  "primary_stats": [
+    {
+      "id": "shocking_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "fangs",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bonus_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": true
+    },
+    {
+      "id": "attack_damage",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_speed",
+      "value": 0.03,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "secondary_stats": [
+    {
+      "id": "shocking_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "fangs",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "bonus_chance",
+      "value": 0.02,
+      "domain": "runic",
+      "optional": true
+    },
+    {
+      "id": "attack_damage",
+      "value": 2,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_speed",
+      "value": 0.03,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [],
+  "primary_effects": [
+    {
+      "id": "aether:renewal",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "simplyswords:catalysis",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "deeperdarker:catalysis",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "secondary_effects": [
+    {
+      "id": "aether:renewal",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "simplyswords:catalysis",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    },
+    {
+      "id": "deeperdarker:catalysis",
+      "level": 1,
+      "optional": true,
+      "kind": "runic"
+    }
+  ],
+  "supplies": [
+    {
+      "item": "avarice:arcane_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 4
+    }
+  ],
+  "ammunition": []
+}
+

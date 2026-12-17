@@ -12,6 +12,11 @@ public final class AvariceHudEvents {
     private AvariceHudEvents() { }
 
     @SubscribeEvent
+    public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        com.revilodev.avarice.network.QuiverState.clear();
+    }
+
+    @SubscribeEvent
     public static void registerLayers(RegisterGuiLayersEvent event) {
         event.wrapLayer(VanillaGuiLayers.HOTBAR, original -> (graphics, deltaTracker) -> AvariceHud.renderOrVanilla(original, graphics, deltaTracker));
         event.wrapLayer(VanillaGuiLayers.PLAYER_HEALTH, original -> (graphics, deltaTracker) -> AvariceHud.renderVanillaInCreative(original, graphics, deltaTracker));

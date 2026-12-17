@@ -12,7 +12,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -87,11 +86,6 @@ public final class RoomCombat {
             if (player.level() != encounter.level() || !encounter.room().contains(player.blockPosition())) continue;
             if (remaining > 0 && !encounter.entered()) {
                 encounter.entered(true);
-                encounter.sealed(true);
-                setDoorways(encounter, Blocks.IRON_BARS.defaultBlockState());
-            } else if (remaining == 0 && encounter.sealed()) {
-                encounter.sealed(false);
-                setDoorways(encounter, Blocks.AIR.defaultBlockState());
             }
             boolean active = encounter.entered() && remaining > 0;
             Network.sendEnemyCounter(player, active, remaining);
@@ -117,10 +111,6 @@ public final class RoomCombat {
         return false;
     }
 
-    private static void setDoorways(Encounter encounter, net.minecraft.world.level.block.state.BlockState state) {
-        for (BlockPos pos : encounter.doorways()) encounter.level().setBlock(pos, state, 3);
-    }
-
     private record MobSpawn(RoomPlacement room, RoomMarker marker) { }
 
     private static final class Encounter {
@@ -133,7 +123,6 @@ public final class RoomCombat {
         private final List<MobSpawn> spawns;
         private final int floor;
         private boolean entered;
-        private boolean sealed;
         private boolean spawned;
 
         private Encounter(UUID runId, ServerLevel level, RoomPlacement room, String mobTag, String floorMobTag,
@@ -158,8 +147,6 @@ public final class RoomCombat {
         private int floor() { return floor; }
         private boolean entered() { return entered; }
         private void entered(boolean value) { entered = value; }
-        private boolean sealed() { return sealed; }
-        private void sealed(boolean value) { sealed = value; }
         private boolean spawned() { return spawned; }
         private void spawned(boolean value) { spawned = value; }
     }

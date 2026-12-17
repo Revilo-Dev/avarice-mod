@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:mythril_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:mythril_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:mythril_boots",
+      "required": false
+    }
+  ]
+}

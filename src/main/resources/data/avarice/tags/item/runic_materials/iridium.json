@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:iridium_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:iridium_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:iridium_boots",
+      "required": false
+    }
+  ]
+}

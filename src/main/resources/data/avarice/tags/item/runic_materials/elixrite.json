@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:elixrite_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:elixrite_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:elixrite_boots",
+      "required": false
+    }
+  ]
+}

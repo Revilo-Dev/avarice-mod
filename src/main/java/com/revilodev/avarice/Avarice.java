@@ -30,6 +30,7 @@ public class Avarice {
         var maxStack = net.minecraft.core.component.DataComponents.MAX_STACK_SIZE;
         var durability = net.minecraft.core.component.DataComponents.MAX_DAMAGE;
         event.modifyMatching((item, components) -> item != net.minecraft.world.item.Items.AIR
+                        && !(item instanceof net.revilodev.runic.item.custom.RuneItem)
                         && !(item instanceof com.revilodev.avarice.item.Pouch) && components.get(durability) == null,
                 (builder, context, item) -> builder.set(maxStack,
                         item instanceof net.minecraft.world.item.PotionItem
@@ -37,6 +38,7 @@ public class Avarice {
     }
 
     public Avarice(IEventBus modEventBus, ModContainer modContainer) {
+        if (Boolean.getBoolean("avarice.runicChecks")) com.revilodev.avarice.runic.GearChecks.register(modEventBus);
         modEventBus.addListener(AvariceDataGenerators::gatherData);
         modEventBus.addListener(AvariceCreativeTabs::buildOperatorItems);
         modEventBus.addListener(Network::register);

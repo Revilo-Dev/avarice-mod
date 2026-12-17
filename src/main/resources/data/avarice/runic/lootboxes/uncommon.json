@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "rarity": "uncommon",
+  "entries": [
+    {
+      "type": "item",
+      "id": "minecraft:emerald",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:arcane_essence",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:silk_spool",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:magnetite_scrap",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:magnetite_ingot",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:elixrite_scrap",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:elixrite_ingot",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:astrite_scrap",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:astrite_ingot",
+      "weight": 10,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "stat_rune",
+      "stat": "random",
+      "weight": 5
+    },
+    {
+      "type": "effect_rune",
+      "enchantment": "minecraft:thorns",
+      "weight": 1
+    },
+    {
+      "type": "weapon",
+      "item": "avarice:astrite_sword",
+      "weight": 5,
+      "preapplied_runes": {
+        "min": 0,
+        "max": 2,
+        "pool": "avarice:weapon_runes"
+      }
+    }
+  ]
+}

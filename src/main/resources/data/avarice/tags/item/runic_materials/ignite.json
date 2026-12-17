@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:ignite_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:ignite_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:ignite_boots",
+      "required": false
+    }
+  ]
+}

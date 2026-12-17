@@ -1,0 +1,165 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "avarice:arcanium_sword",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_dagger",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_longsword",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_glaive",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_hammer",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_machete",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_broadsword",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_battleaxe",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_cleaver",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_spear",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_rapier",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_javelin",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_gaundao",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_sickle",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_pitchfork",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_paxel",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_sword",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_dagger",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_longsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_glaive",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_hammer",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_machete",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_broadsword",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_battleaxe",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_cleaver",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_spear",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_rapier",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_javelin",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_gaundao",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_sickle",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_pitchfork",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_paxel",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_helmet",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_chestplate",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_leggings",
+      "required": false
+    },
+    {
+      "id": "avarice:arcanium_boots",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_helmet",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_chestplate",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_leggings",
+      "required": false
+    },
+    {
+      "id": "arsenal:arcanium_boots",
+      "required": false
+    }
+  ]
+}

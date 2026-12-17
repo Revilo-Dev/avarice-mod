@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "6";
+    public static final String PROTOCOL_VERSION = "7";
 
     private static final Gson GSON = new Gson();
 
@@ -29,6 +29,7 @@ public final class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(QuiverPayload.TYPE, QuiverPayload.CODEC, (payload, context) -> context.enqueueWork(() -> QuiverState.apply(payload)))
                 .playToClient(DaylightPayload.TYPE, DaylightPayload.CODEC, (payload, context) ->
                         context.enqueueWork(() -> ClientDaylight.apply(payload)))
                 .playToClient(CoinBurstPayload.TYPE, CoinBurstPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {

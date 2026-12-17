@@ -66,7 +66,24 @@ public final class AvariceHud {
         renderModifiers(graphics, minecraft.font, player);
         renderParty(graphics, minecraft.font);
         renderEnemyCounter(graphics, minecraft.font);
+        renderQuiver(graphics, minecraft.font, player, x, y);
         ScreenInspectorOverlay.renderCursorCoordinates(graphics);
+    }
+
+    private static void renderQuiver(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {
+        if (!com.revilodev.avarice.combat.Ranged.weapon(player.getMainHandItem())) return;
+        var arrows = com.revilodev.avarice.network.QuiverState.arrows();
+        var selected = com.revilodev.avarice.combat.Quiver.select(arrows, player.getMainHandItem());
+        long count = arrows.stream().mapToLong(com.revilodev.avarice.combat.Quiver.Arrow::count).reduce(0, (a,b) -> Long.MAX_VALUE-a<b?Long.MAX_VALUE:a+b);
+        String value = "Quiver: " + count;
+        graphics.fill(x+185, y+17, x+194+font.width(value), y+39, 0xA0101010);
+        graphics.text(font, value, x+189, y+21, 0xFFE8DCA8, true);
+        if (!selected.isEmpty()) {
+            graphics.item(player, com.revilodev.avarice.combat.Quiver.clean(selected), x+189, y-1, 0);
+            String type = selected.getHoverName().getString();
+            graphics.pose().pushMatrix();graphics.pose().translate(x+207, y+5);graphics.pose().scale(.65F);
+            graphics.text(font, type, 0, 0, 0xFFE4E4E4, false);graphics.pose().popMatrix();
+        }
     }
 
     private static void renderEnemyCounter(GuiGraphicsExtractor graphics, Font font) {

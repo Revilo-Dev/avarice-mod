@@ -60,8 +60,8 @@ public final class LootCrateBlock extends Block {
             RandomSource random = serverLevel.getRandom();
             int count = rarity.itemCount(random);
             for (int index = 0; index < count; index++) {
-                ItemStack item = loot(rarity, random);
-                item.setCount(1 + random.nextInt(3));
+                ItemStack item = loot(serverLevel, rarity, random);
+                if (item.isEmpty()) continue;
                 serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, item));
                 serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item)),
                         pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 8,
@@ -76,9 +76,8 @@ public final class LootCrateBlock extends Block {
         level.removeBlock(pos, false);
     }
 
-    private static ItemStack loot(LootboxRarity rarity, RandomSource random) {
-        ItemStack stack = LootRarityRegistry.randomStack(
-                com.revilodev.avarice.loot.LootRarity.valueOf(rarity.name()), random);
+    private static ItemStack loot(ServerLevel level, LootboxRarity rarity, RandomSource random) {
+        ItemStack stack = LootRarityRegistry.randomStack(com.revilodev.avarice.loot.LootRarity.valueOf(rarity.name()), random, level);
         return stack.isEmpty() ? new ItemStack(AvariceItems.RUSTY_COIN.get()) : stack;
     }
 }
