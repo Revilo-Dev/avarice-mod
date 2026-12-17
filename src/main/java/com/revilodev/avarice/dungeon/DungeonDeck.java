@@ -149,6 +149,10 @@ public final class DungeonDeck {
         run.setBoosterOptions(rolled);
     }
 
+    public static void enterFloor(RunState run, int floor, RandomSource random) {
+        if (floor > 1 && run.phase() == Phase.ACTIVE) rollBoosterOptions(run, random);
+    }
+
     public static void startRun(RunState run, RandomSource random) {
         run.loadoutSelections.clear();
         run.activeLoadouts.clear();

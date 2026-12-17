@@ -66,11 +66,15 @@ public final class SaleFeedbackClient {
                     int trailAlpha = 24 + (TRAIL_SEGMENTS - segment) * 18;
                     int trailSize = segment <= 2 ? 3 : 2;
                     graphics.fill((int) trailX - trailSize / 2, (int) trailY - trailSize / 2,
-                            (int) trailX + trailSize, (int) trailY + trailSize, trailAlpha << 24 | 0xC48CFF);
+                            (int) trailX + trailSize, (int) trailY + trailSize, trailAlpha << 24 | 0xFFF07A);
                 }
                 double x = particleX(left, index, particleProgress);
                 double y = particleY(top, index, particleProgress);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, COIN, (int) x - 2, (int) y - 2, 0, 0, 5, 5, 5, 5);
+                graphics.pose().pushMatrix();
+                graphics.pose().translate((float) x - 2.5F, (float) y - 2.5F);
+                graphics.pose().scale(5F / 11F);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, COIN, 0, 0, 0, 0, 11, 11, 11, 11);
+                graphics.pose().popMatrix();
             }
         }
     }

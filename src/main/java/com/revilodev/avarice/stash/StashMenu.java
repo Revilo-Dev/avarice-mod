@@ -94,6 +94,7 @@ public final class StashMenu extends AbstractContainerMenu {
     }
 
     public void depositAll(ServerPlayer player) {
+        if (player.containerMenu != this || !stillValid(player)) return;
         int added = Stash.get(player).collect(player);
         long total = deposited() + added;
         depositedLow.set((short) total);

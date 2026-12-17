@@ -1,6 +1,5 @@
 package com.revilodev.avarice.client.ui;
 
-import com.revilodev.avarice.network.StashDeposit;
 import com.revilodev.avarice.network.StashSearch;
 import com.revilodev.avarice.stash.StashMenu;
 import java.util.ArrayList;
@@ -8,7 +7,6 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -38,6 +36,7 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
     @Override
     protected void init() {
         super.init();
+        addRenderableWidget(new DepositButton());
         EditBox search = new EditBox(font, leftPos + 40, topPos + 6, 109, 11, Component.literal("Search stash"));
         search.setBordered(false);
         search.setMaxLength(80);
@@ -58,17 +57,12 @@ public final class StashScreen extends AbstractContainerScreen<StashMenu> {
         return super.mouseScrolled(x, y, scrollX, scrollY);
     }
 
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        boolean depositButton = event.x() >= leftPos + INPUT_X - 5
-                && event.x() < leftPos + INPUT_X + INPUT_WIDTH + 5
-                && event.y() >= topPos + INPUT_Y - 5
-                && event.y() < topPos + INPUT_Y + INPUT_HEIGHT + 5;
-        if (event.button() == 0 && depositButton) {
-            ClientPacketDistributor.sendToServer(new StashDeposit(menu.containerId));
-            return true;
+    private final class DepositButton extends net.minecraft.client.gui.components.Button {
+        private DepositButton() {
+            super(leftPos + INPUT_X - 2, topPos + INPUT_Y - 2, INPUT_WIDTH + 4, INPUT_HEIGHT + 4,
+                    Component.literal("Stash all"), button -> sendButton(StashMenu.DEPOSIT), DEFAULT_NARRATION);
         }
-        return super.mouseClicked(event, doubleClick);
+        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { }
     }
 
     @Override

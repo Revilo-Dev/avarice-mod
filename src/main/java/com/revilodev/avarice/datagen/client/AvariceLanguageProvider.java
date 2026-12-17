@@ -109,6 +109,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add("message.avarice.run.invalid_floor", "That floor transition is not valid.");
         add("message.avarice.run.invalid_transition", "The dungeon run cannot perform that transition.");
         add("message.avarice.run.loadout_required", "Choose a loadout before entering the dungeon.");
+        add("message.avarice.run.selection_required", "Choose your pending booster before entering the next floor.");
         add("message.avarice.run.missing", "The dungeon run no longer exists.");
         add("message.avarice.run.no_online_participants", "No run participants are online for the transition.");
         add("message.avarice.run.none", "You do not have an active dungeon run.");

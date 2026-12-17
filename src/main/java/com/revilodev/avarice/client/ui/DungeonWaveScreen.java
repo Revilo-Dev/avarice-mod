@@ -90,6 +90,10 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        long coins = com.revilodev.avarice.network.ClientDevelopmentState.current()
+                .filter(state -> minecraft.player != null && state.playerId().equals(minecraft.player.getUUID()))
+                .map(com.revilodev.avarice.network.ClientDevelopmentState.Snapshot::coins).orElse(0L);
+        centered(graphics, RarityTintedItemName.coins("Coins: " + coins), width / 2, topPos - 3, 0xFFFFFF00);
         String heading = menu.stage() == DungeonWaveMenu.STAGE_BOOSTER ? "Select booster pack" : "Loadout selection";
         centered(graphics, heading, width / 2, topPos + 10, 0xFFE36B);
         centered(graphics, "Floor " + menu.floor(), width / 2, topPos + 22, 0xFFB8B8B8);

@@ -73,6 +73,15 @@ public final class SlotRules {
                     && dungeon
                     && !player.getInventory().getItem(target).isEmpty()
                     && !AvariceInventorySlots.isWeapon(incoming)) return true;
+            if (AvariceInventorySlots.isWeaponSlot(target) && dungeon && !locked(slot, player, dungeon)) {
+                ItemStack previous = player.getInventory().getItem(target);
+                if (incoming.getCount() != 1 || !slot.mayPickup(player) || !slot.mayPlace(previous)) return true;
+                slot.setByPlayer(previous, incoming);
+                player.getInventory().setItem(target, incoming);
+                AvariceInventorySlots.markPlaced(player, role(target), previous, incoming);
+                menu.broadcastChanges();
+                return true;
+            }
         }
         if (slot == null) return false;
         if (type == ContainerInput.PICKUP

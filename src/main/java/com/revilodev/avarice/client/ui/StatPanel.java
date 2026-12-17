@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import java.util.*;
 
 public final class StatPanel {
-    public static final int X = 100, Y = -1, WIDTH = 66, HEIGHT = 67;
+    public static final int X = 100, Y = 10, WIDTH = 66, HEIGHT = 67;
     private final Map<String, Float> hover = new HashMap<>();
     private double scroll, target;
     private long lastFrame = System.nanoTime(), nextRead;
@@ -32,33 +32,36 @@ public final class StatPanel {
         float blend = (float) (1 - Math.exp(-dt * 18));
         int x = left + X, y = top + Y;
         hovered = null;
+        var summaryIds = build.summary().stream().map(BuildStats.Row::id).collect(java.util.stream.Collectors.toSet());
+        var rows = build.rows().stream().filter(row -> !summaryIds.contains(row.id())).toList();
+        int contentHeight = 33 + rows.size() * 9;
+        int maxScroll = Math.max(0, contentHeight - HEIGHT);
+        target = Math.clamp(target, 0, maxScroll);
+        scroll += (target - scroll) * blend;
+        int contentY = y - (int) scroll;
         graphics.enableScissor(x, y, x + WIDTH, y + HEIGHT);
         for (int i = 0; i < 4; i++) {
             var row = build.summary().get(i);
             int cx = x + 8 + i * 16;
-            boolean over = inside(mouseX, mouseY, cx - 8, y, 16, 23);
+            boolean over = inside(mouseX, mouseY, cx - 8, contentY, 16, 23) && contains(mouseX, mouseY, left, top);
             float scale = animate("summary_" + i, over, blend);
             graphics.pose().pushMatrix();
-            graphics.pose().translate(cx, y + 7);
+            graphics.pose().translate(cx, contentY + 7);
             graphics.pose().scale(scale);
             icon(graphics, row.id(), -6, -6, 12);
             graphics.pose().popMatrix();
-            text(graphics, BuildStats.number(row.value()), cx, y + 15, .5F, true);
+            text(graphics, BuildStats.number(row.value()), cx, contentY + 15, .5F, true);
             if (over) hovered = row;
         }
-        text(graphics, "Build: " + build.type(), x + WIDTH / 2, y + 25, .5F, true);
-        int viewportY = y + 33, viewportHeight = HEIGHT - 33;
-        target = Math.clamp(target, 0, Math.max(0, build.rows().size() * 9 - viewportHeight));
-        scroll += (target - scroll) * blend;
-        graphics.enableScissor(x, viewportY, x + WIDTH, y + HEIGHT);
-        for (int i = 0; i < build.rows().size(); i++) {
-            var row = build.rows().get(i);
-            int rowY = viewportY + i * 9 - (int) scroll;
-            if (rowY + 9 < viewportY || rowY >= y + HEIGHT) continue;
+        text(graphics, "Build: " + build.type(), x + WIDTH / 2, contentY + 25, .5F, true);
+        for (int i = 0; i < rows.size(); i++) {
+            var row = rows.get(i);
+            int rowY = contentY + 33 + i * 9;
+            if (rowY + 9 < y || rowY >= y + HEIGHT) continue;
             graphics.fill(x, rowY, x + WIDTH, rowY + 9, i % 2 == 0 ? 0x0DFFFFFF : 0x0D000000);
             boolean over =
                     inside(mouseX, mouseY, x, rowY, WIDTH, 9)
-                            && mouseY >= viewportY
+                            && mouseY >= y
                             && mouseY < y + HEIGHT;
             float scale = animate(row.id(), over, blend);
             graphics.pose().pushMatrix();
@@ -77,10 +80,8 @@ public final class StatPanel {
             if (over) hovered = row;
         }
         graphics.disableScissor();
-        graphics.disableScissor();
-        if (target > 0 || build.rows().size() * 9 > viewportHeight) {
-            int max = Math.max(1, build.rows().size() * 9 - viewportHeight);
-            int thumbY = viewportY + (int) ((viewportHeight - 6) * scroll / max);
+        if (maxScroll > 0) {
+            int thumbY = y + (int) ((HEIGHT - 6) * scroll / maxScroll);
             graphics.fill(x + WIDTH - 1, thumbY, x + WIDTH, thumbY + 6, 0x80FFFFFF);
         }
     }

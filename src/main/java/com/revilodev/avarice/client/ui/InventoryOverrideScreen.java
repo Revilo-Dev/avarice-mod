@@ -31,9 +31,9 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     private static final Identifier TAB_SELECTED = component("tab-selected");
     private static final Identifier QUESTS = componentIcon("quests");
     private static final Identifier SKILLS = componentIcon("skills");
-    private static final int TAB_X = 176;
-    private static final int QUESTS_TAB_Y = 14;
-    private static final int SKILLS_TAB_Y = 36;
+    private static final int TAB_X = 175;
+    private static final int QUESTS_TAB_Y = 11;
+    private static final int SKILLS_TAB_Y = 39;
     private long invalidWeaponAt = Long.MIN_VALUE;
     private int invalidSlot = -1;
     private final StatPanel stats = new StatPanel();
@@ -42,6 +42,16 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
 
     public InventoryOverrideScreen(AvariceInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 200, 166);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        addRenderableWidget(new TabButton(QUESTS_TAB_Y, "Quests", button -> openQuests()));
+        addRenderableWidget(new TabButton(SKILLS_TAB_Y, "Skills", button -> {
+            minecraft.player.closeContainer();
+            net.revilodev.aura.api.AuraBookApi.open();
+        }));
     }
 
     @Override
@@ -58,7 +68,7 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, 176, imageHeight, 256, 256);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, 177, imageHeight, 256, 256);
         drawTab(graphics, QUESTS_TAB_Y, QUESTS, mouseX, mouseY);
         drawTab(graphics, SKILLS_TAB_Y, SKILLS, mouseX, mouseY);
         drawTrash(graphics, "trash-slot", AvariceInventoryMenu.TRASH_X - 1, AvariceInventoryMenu.TRASH_Y - 6, 23, 29);
@@ -106,11 +116,6 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && isTabHovered(SKILLS_TAB_Y, event.x(), event.y())) {
-            net.revilodev.aura.api.AuraBookApi.open();
-            return true;
-        }
-        if (event.button() == 0 && isTabHovered(QUESTS_TAB_Y, event.x(), event.y())) return true;
         Slot slot = getSlotAt(event.x(), event.y());
         if (event.button() == 0 && event.hasControlDown() && slot != null && slot.index < menu.trashIndex()
                 && slot.container == minecraft.player.getInventory() && slot.hasItem()) {
@@ -172,7 +177,11 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         graphics.pose().pushMatrix();
         graphics.pose().translate(leftPos + 51, topPos + 66);
         graphics.pose().scale(0.5F);
-        graphics.text(font, value, -font.width(value) / 2, 0, 0xFFFFD760, false);
+        int x = -font.width(value) / 2;
+        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+            if (dx != 0 || dy != 0) graphics.text(font, value, x + dx, dy, 0xFF000000, false);
+        }
+        graphics.text(font, RarityTintedItemName.coins(value), x, 0, 0xFFFFFF00, false);
         graphics.pose().popMatrix();
     }
 
@@ -203,13 +212,37 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     }
 
     private void drawTab(GuiGraphicsExtractor graphics, int y, Identifier icon, int mouseX, int mouseY) {
-        Identifier background = isTabHovered(y, mouseX, mouseY) ? TAB_SELECTED : TAB;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, background, leftPos + TAB_X, topPos + y, 0, 0, 20, 20, 20, 20);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, icon, leftPos + TAB_X + 2, topPos + y + 2, 0, 0, 16, 16, 16, 16);
+        boolean selected = isTabHovered(y, mouseX, mouseY);
+        Identifier background = selected ? TAB_SELECTED : TAB;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, background, leftPos + TAB_X - (selected ? 1 : 2), topPos + y, 0, 0, 29, 25, 29, 25);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, icon, leftPos + TAB_X + 6, topPos + y + 4, 0, 0, 16, 16, 16, 16);
     }
 
     private boolean isTabHovered(int y, double mouseX, double mouseY) {
-        return isHovering(TAB_X, y, 20, 20, mouseX, mouseY);
+        return isHovering(TAB_X - 2, y, 31, 25, mouseX, mouseY);
+    }
+
+    private void openQuests() {
+        if (!net.neoforged.fml.ModList.get().isLoaded("boundless")) {
+            minecraft.gui.hud.setOverlayMessage(Component.literal("Boundless is required to open quests"), false);
+            return;
+        }
+        try {
+            var type = Class.forName("net.revilodev.boundless.client.screen.StandaloneQuestBookScreen");
+            var page = (net.minecraft.client.gui.screens.Screen) type.getConstructor().newInstance();
+            minecraft.player.closeContainer();
+            minecraft.gui.setScreen(page);
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            Avarice.LOGGER.error("Could not open the Boundless quest book", exception);
+            minecraft.gui.hud.setOverlayMessage(Component.literal("Could not open quests; see the game log"), false);
+        }
+    }
+
+    private final class TabButton extends net.minecraft.client.gui.components.Button {
+        private TabButton(int y, String label, OnPress action) {
+            super(leftPos + TAB_X - 2, topPos + y, 31, 25, Component.literal(label), action, DEFAULT_NARRATION);
+        }
+        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { }
     }
 
     private static Identifier sprite(String name) {

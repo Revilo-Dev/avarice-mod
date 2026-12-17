@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "7";
+    public static final String PROTOCOL_VERSION = "8";
 
     private static final Gson GSON = new Gson();
 
@@ -29,6 +29,8 @@ public final class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(SlotCooldown.TYPE, SlotCooldown.CODEC, (payload, context) -> context.enqueueWork(() ->
+                        com.revilodev.avarice.inventory.AvariceInventorySlots.syncCooldown(context.player(), payload.role(), payload.ticks())))
                 .playToClient(QuiverPayload.TYPE, QuiverPayload.CODEC, (payload, context) -> context.enqueueWork(() -> QuiverState.apply(payload)))
                 .playToClient(DaylightPayload.TYPE, DaylightPayload.CODEC, (payload, context) ->
                         context.enqueueWork(() -> ClientDaylight.apply(payload)))

@@ -15,6 +15,7 @@ public final class GlitterParticle extends SingleQuadParticle {
         this.gravity = 0.0F;
         this.friction = 0.82F;
         this.quadSize = 0.07F;
+        this.setColor(1F, 0.88F, 0.12F);
     }
 
     @Override
@@ -31,7 +32,7 @@ public final class GlitterParticle extends SingleQuadParticle {
     }
 
     @Override
-    protected SingleQuadParticle.Layer getLayer() { return SingleQuadParticle.Layer.OPAQUE; }
+    protected SingleQuadParticle.Layer getLayer() { return SingleQuadParticle.Layer.TRANSLUCENT; }
 
     public static final class Provider implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprites;

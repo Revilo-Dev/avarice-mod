@@ -56,15 +56,15 @@ public final class AvariceItems {
     public static final DeferredItem<BoosterPackItem> EPIC_BOOSTER_PACK = booster("epic_booster_pack", BoosterRarity.EPIC, Rarity.EPIC);
     public static final DeferredItem<BoosterPackItem> LEGENDARY_BOOSTER_PACK = booster("legendary_booster_pack", BoosterRarity.LEGENDARY, Rarity.EPIC);
 
-    public static final DeferredItem<TierItem> MANA_STEEL_SWORD = sword("mana_steel_sword", 8.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");
-    public static final DeferredItem<TierItem> ELIXRITE_SWORD = sword("elixrite_sword", 9.0, -2.4, 2, "0 s", "0 s", "0 s", "+0.00");
-    public static final DeferredItem<TierItem> ASTRITE_SWORD = sword("astrite_sword", 9.0, -2.3, 3, "0 s", "0 s", "0 s", "+0.00");
-    public static final DeferredItem<TierItem> LUNARIUM_SWORD = sword("lunarium_sword", 10.0, -2.3, 3, "60 ticks", "0 s", "0 s", "+0.00");
-    public static final DeferredItem<TierItem> IGNITE_SWORD = sword("ignite_sword", 10.0, -2.3, 4, "60 ticks", "0 s", "4 s", "+0.25");
-    public static final DeferredItem<TierItem> IRIDIUM_SWORD = sword("iridium_sword", 11.0, -2.3, 4, "60 ticks", "0 s", "4 s", "+0.25");
-    public static final DeferredItem<TierItem> MYTHRIL_SWORD = sword("mythril_sword", 11.0, -2.2, 5, "60 ticks", "0 s", "4 s", "+0.25");
-    public static final DeferredItem<TierItem> ARCANIUM_SWORD = sword("arcanium_sword", 11.0, -2.2, 5, "60 ticks", "80 ticks", "4 s", "+0.25");
-    public static final DeferredItem<TierItem> PRISMATIC_STEEL_SWORD = sword("prismatic_steel_sword", 14.0, -2.2, 6, "60 ticks", "80 ticks", "4 s", "+0.25");
+    public static final DeferredItem<TierItem> MANA_STEEL_SWORD = sword("mana_steel_sword", 8.0, -2.4);
+    public static final DeferredItem<TierItem> ELIXRITE_SWORD = sword("elixrite_sword", 9.0, -2.4);
+    public static final DeferredItem<TierItem> ASTRITE_SWORD = sword("astrite_sword", 9.0, -2.3);
+    public static final DeferredItem<TierItem> LUNARIUM_SWORD = sword("lunarium_sword", 10.0, -2.3);
+    public static final DeferredItem<TierItem> IGNITE_SWORD = sword("ignite_sword", 10.0, -2.3);
+    public static final DeferredItem<TierItem> IRIDIUM_SWORD = sword("iridium_sword", 11.0, -2.3);
+    public static final DeferredItem<TierItem> MYTHRIL_SWORD = sword("mythril_sword", 11.0, -2.2);
+    public static final DeferredItem<TierItem> ARCANIUM_SWORD = sword("arcanium_sword", 11.0, -2.2);
+    public static final DeferredItem<TierItem> PRISMATIC_STEEL_SWORD = sword("prismatic_steel_sword", 14.0, -2.2);
 
     public static final DeferredItem<PaxelItem> MANA_STEEL_PAXEL = paxel("mana_steel_paxel", 4.0F, -2.9F, 3, PaxelTiers.MANA_STEEL);
     public static final DeferredItem<PaxelItem> ELIXRITE_PAXEL = paxel("elixrite_paxel", 5.0F, -2.8F, 4, PaxelTiers.ELIXRITE);
@@ -200,8 +200,8 @@ public final class AvariceItems {
 
     private AvariceItems() { }
 
-    private static DeferredItem<TierItem> sword(String id, double damage, double speed, int slots, String slowness, String poison, String fire, String critDamage) {
-        return combat(id, damage, speed, List.of("Slowness: " + slowness, "Poison: " + poison, "Fire: " + fire, "Crit damage: " + critDamage));
+    private static DeferredItem<TierItem> sword(String id, double damage, double speed) {
+        return combat(id, damage, speed, List.of());
     }
 
     private static DeferredItem<PaxelItem> paxel(String id, float damage, float speed, int slots, PaxelTier tier) {

@@ -1,0 +1,75 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+if (project.findProperty('neo_version') != '26.3.0.119') return
+
+def loaderVersion = '12.0.17'
+def modulePath = "net/neoforged/fancymodloader/loader/${loaderVersion}"
+def cachedVersion = new File(gradle.gradleUserHomeDir,
+        "caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/${loaderVersion}")
+def cachedJar = new File(cachedVersion,
+        '839a0248253c0799f3816070abf5e2949383b45a/loader-12.0.17.jar')
+if (cachedJar.isFile()) return
+
+// keep verified build dependencies outside build so clean does not remove them
+def localMirror = layout.projectDirectory.dir('.gradle/verified-dependencies').asFile
+def moduleDirectory = new File(localMirror, modulePath)
+def expectedHashes = [
+        'loader-12.0.17.jar': 'ab14e9088bf3371f2d1e09d691505bc2049765f578b5183eb5c49c30d30157f3',
+        'loader-12.0.17.pom': 'b67bbf3a217d327ec3f27e584bbf7342c9fb95d7781b9559f0aa6eeb92cb1062',
+        'loader-12.0.17.module': '470cbc985c449ed8867449a5a33a0c2f9ffb1a6aba705308066a8f34d6972823',
+        'loader-12.0.17-sources.jar': 'bf6fd8ff7e67501e11aaf54265c1f3c6143c1be8d0080a5eb3ecf5354c1e8da6'
+]
+def sha256 = { File artifact ->
+    MessageDigest.getInstance('SHA-256').digest(artifact.bytes).encodeHex().toString()
+}
+
+expectedHashes.each { artifactName, expected ->
+    File destination = new File(moduleDirectory, artifactName)
+    if (!destination.isFile() || sha256(destination) != expected) {
+        moduleDirectory.mkdirs()
+        File candidate = File.createTempFile('loader-', '.download', moduleDirectory)
+        try {
+            File cached = cachedVersion.isDirectory() ? cachedVersion.listFiles()
+                    .findResult { shard ->
+                        File artifact = new File(shard, artifactName)
+                        artifact.isFile() && sha256(artifact) == expected ? artifact : null
+                    } : null
+            if (cached != null) {
+                Files.copy(cached.toPath(), candidate.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } else {
+                if (gradle.startParameter.offline) {
+                    throw new GradleException("Verified loader fallback is missing ${artifactName}; run Gradle online once")
+                }
+                def connection = new URI("https://maven.neoforged.net/releases/${modulePath}/${artifactName}")
+                        .toURL().openConnection()
+                connection.connectTimeout = 30000
+                connection.readTimeout = 30000
+                connection.inputStream.withCloseable { input ->
+                    Files.copy(input, candidate.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+            }
+            if (sha256(candidate) != expected) {
+                throw new GradleException("Checksum mismatch for NeoForge loader dependency ${artifactName}")
+            }
+            Files.move(candidate.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            candidate.delete()
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'VerifiedNeoForgeLoader'
+                url = localMirror
+            }
+        }
+        filter {
+            includeVersion('net.neoforged.fancymodloader', 'loader', loaderVersion)
+        }
+    }
+}

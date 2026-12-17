@@ -181,6 +181,7 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void playerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        com.revilodev.avarice.inventory.AvariceInventorySlots.clearCooldowns(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer player) {
             DungeonPreview.close(player);
             RoomAuthoring.forget(player);

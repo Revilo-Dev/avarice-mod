@@ -116,6 +116,7 @@ public final class DungeonTransition {
             for (ServerPlayer participant : participants) {
                 com.revilodev.avarice.network.Network.sendDungeonLoading(participant, false, active.currentFloor());
             }
+            DungeonRunManager.get(server).floorEntered(active, participants);
             return DungeonOperationResult.success("message.avarice.run.floor_entered", active);
         } catch (RuntimeException exception) {
             rollbackPlayers(moved, transitioning, area);

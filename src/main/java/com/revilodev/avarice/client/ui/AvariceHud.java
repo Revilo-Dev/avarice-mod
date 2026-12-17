@@ -75,15 +75,16 @@ public final class AvariceHud {
         var arrows = com.revilodev.avarice.network.QuiverState.arrows();
         var selected = com.revilodev.avarice.combat.Quiver.select(arrows, player.getMainHandItem());
         long count = arrows.stream().mapToLong(com.revilodev.avarice.combat.Quiver.Arrow::count).reduce(0, (a,b) -> Long.MAX_VALUE-a<b?Long.MAX_VALUE:a+b);
-        String value = "Quiver: " + count;
-        graphics.fill(x+185, y+17, x+194+font.width(value), y+39, 0xA0101010);
-        graphics.text(font, value, x+189, y+21, 0xFFE8DCA8, true);
-        if (!selected.isEmpty()) {
-            graphics.item(player, com.revilodev.avarice.combat.Quiver.clean(selected), x+189, y-1, 0);
-            String type = selected.getHoverName().getString();
-            graphics.pose().pushMatrix();graphics.pose().translate(x+207, y+5);graphics.pose().scale(.65F);
-            graphics.text(font, type, 0, 0, 0xFFE4E4E4, false);graphics.pose().popMatrix();
-        }
+        String value = Long.toString(count);
+        int width = 10 + Math.round(font.width(value) * .8F);
+        int left = x + 43 - width / 2;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(left, y + 2);
+        graphics.pose().scale(.5F);
+        var icon = selected.isEmpty() ? new ItemStack(net.minecraft.world.item.Items.ARROW) : com.revilodev.avarice.combat.Quiver.clean(selected);
+        graphics.item(player, icon, 0, 0, 0);
+        graphics.pose().popMatrix();
+        outlinedCenteredSmall(graphics, font, value, left + 10 + (width - 10) / 2, y + 2, 0xFFFFFFFF);
     }
 
     private static void renderEnemyCounter(GuiGraphicsExtractor graphics, Font font) {

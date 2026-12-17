@@ -5,6 +5,8 @@ plugins {
     id 'idea'
 }
 
+apply from: 'gradle/loader-cache.gradle'
+
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }

@@ -205,7 +205,7 @@ public final class BuildStats {
                         projectilePower,
                         shownSpeed,
                         new Row(
-                                "resistance",
+                                "armor",
                                 "Defence",
                                 armor.value(),
                                 armor.base(),

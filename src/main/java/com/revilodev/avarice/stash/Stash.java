@@ -50,7 +50,8 @@ public final class Stash extends SavedData {
     public int collect(ServerPlayer player) {
         int collected = 0;
         var inventory = player.getInventory();
-        for (int slot = 9; slot < 36; slot++) {
+        for (int slot = 0; slot < 36; slot++) {
+            if (com.revilodev.avarice.inventory.SlotRules.equipment(slot)) continue;
             ItemStack stack = inventory.getItem(slot);
             if (!isStashable(stack)) continue;
             int amount = deposit(player, stack.copy());

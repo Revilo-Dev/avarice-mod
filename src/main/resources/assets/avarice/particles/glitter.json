@@ -1,10 +1,10 @@
 {
   "textures": [
-    "avarice:particle/glitter/glitter01",
-    "avarice:particle/glitter/glitter02",
-    "avarice:particle/glitter/glitter03",
-    "avarice:particle/glitter/glitter04",
-    "avarice:particle/glitter/glitter05",
-    "avarice:particle/glitter/glitter06"
+    "avarice:glitter/glitter01",
+    "avarice:glitter/glitter02",
+    "avarice:glitter/glitter03",
+    "avarice:glitter/glitter04",
+    "avarice:glitter/glitter05",
+    "avarice:glitter/glitter06"
   ]
 }

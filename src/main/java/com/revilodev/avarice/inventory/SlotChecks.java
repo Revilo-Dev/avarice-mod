@@ -63,8 +63,10 @@ public final class SlotChecks {
                 "empty hotkey swap removed weapon");
         player.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
         require(
-                !SlotRules.click(menu, 4, 3, ContainerInput.SWAP, player, true),
-                "valid hotkey weapon swap was rejected");
+                SlotRules.click(menu, 4, 3, ContainerInput.SWAP, player, true)
+                        && player.getInventory().getItem(3).is(Items.IRON_SWORD)
+                        && player.getInventory().getItem(9).is(Items.IRON_AXE),
+                "valid hotkey weapon swap failed");
         for (Item item : new Item[] {Items.GOLDEN_APPLE, Items.POTION, Items.SPLASH_POTION}) {
             menu.setCarried(new ItemStack(item));
             menu.clicked(31 + AvariceInventoryMenu.UTILITY_SLOT, 0, ContainerInput.PICKUP, player);
@@ -72,6 +74,17 @@ public final class SlotChecks {
                     player.getInventory().getItem(5).is(item),
                     "utility item placement failed " + item);
         }
+        var previousMenu = player.containerMenu;
+        var stashMenu = new com.revilodev.avarice.stash.StashMenu(97, player.getInventory());
+        player.containerMenu = stashMenu;
+        player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+        player.getInventory().setItem(9, new ItemStack(Items.GOLD_INGOT, 7));
+        player.getInventory().setItem(5, new ItemStack(Items.GOLDEN_APPLE, 2));
+        require(stashMenu.clickMenuButton(player, com.revilodev.avarice.stash.StashMenu.DEPOSIT), "stash all action was rejected");
+        require(player.getInventory().getItem(0).isEmpty() && player.getInventory().getItem(9).isEmpty(), "stash all left loose inventory contents behind");
+        require(player.getInventory().getItem(3).is(Items.IRON_SWORD) && player.getInventory().getItem(5).is(Items.GOLDEN_APPLE), "stash all removed equipped gear");
+        require(stashMenu.deposited() >= 10 && stashMenu.depositAttempt() == 1, "stash all feedback did not sync");
+        player.containerMenu = previousMenu;
         player.getInventory().clearContent();
         menu.setCarried(ItemStack.EMPTY);
     }

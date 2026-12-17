@@ -104,7 +104,6 @@ public final class DungeonRunManager {
                 terminateAndReset(result.run() == null ? preparing : result.run(), DungeonRunStatus.FAILED);
                 return result;
             }
-            openSelectionMenus(result.run(), state);
             return DungeonOperationResult.success("message.avarice.run.started", result.run());
         }
         if (!retainedLoadout.isEmpty()) PlayerDataStore.get(server).setRetainedLoadout(player.getUUID(), "");
@@ -120,13 +119,18 @@ public final class DungeonRunManager {
         if (run.status() != DungeonRunStatus.ACTIVE) return reject(run, "message.avarice.run.invalid_transition");
         if (run.currentFloor() >= FloorBuilder.MAX_FLOOR) return reject(run, "message.avarice.run.final_floor");
         DungeonDeck.RunState state = deckStates.get(run.runId());
-        if (state != null && state.phase() != DungeonDeck.Phase.ACTIVE) return reject(run, "message.avarice.run.selection_required");
-        DungeonOperationResult result = transitions.transition(run.runId(), run.currentFloor() + 1);
-        if (result.success() && state != null) {
-            DungeonDeck.rollBoosterOptions(state, player.getRandom());
+        if (state != null && state.phase() != DungeonDeck.Phase.ACTIVE) {
             openSelectionMenus(run, state);
+            return reject(run, "message.avarice.run.selection_required");
         }
-        return result;
+        return transitions.transition(run.runId(), run.currentFloor() + 1);
+    }
+
+    public void floorEntered(DungeonRun run, List<ServerPlayer> participants) {
+        DungeonDeck.RunState state = deckStates.get(run.runId());
+        if (state == null || participants.isEmpty()) return;
+        DungeonDeck.enterFloor(state, run.currentFloor(), participants.getFirst().getRandom());
+        openSelectionMenus(run, state);
     }
 
     public void replenishUtilities(DungeonRun run, List<ServerPlayer> participants) {
@@ -360,6 +364,7 @@ public final class DungeonRunManager {
     }
 
     public void openSelectionMenus(DungeonRun run, DungeonDeck.RunState state) {
+        if (state.phase() == DungeonDeck.Phase.ACTIVE) return;
         for (UUID participant : run.participants()) {
             if (state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT && state.loadoutSelections().contains(participant)) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(participant);

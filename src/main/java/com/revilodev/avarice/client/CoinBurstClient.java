@@ -5,7 +5,17 @@ import com.revilodev.avarice.registry.AvariceParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.RandomSource;
 public final class CoinBurstClient {
+    private static long nextPickupSound;
     private CoinBurstClient() { }
+
+    public static void pickedUp() {
+        long now = System.nanoTime();
+        var player = Minecraft.getInstance().player;
+        if (player == null || now < nextPickupSound) return;
+        nextPickupSound = now + 100_000_000L;
+        player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.18F,
+                0.9F + player.getRandom().nextFloat() * 0.5F);
+    }
 
     public static void apply(CoinBurstPayload payload) {
         var minecraft = Minecraft.getInstance();
