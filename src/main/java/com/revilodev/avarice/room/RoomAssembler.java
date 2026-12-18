@@ -516,7 +516,7 @@ public final class RoomAssembler {
         for (var room : rooms) {
             for (var state : room.definition().palette()) {
                 var parsed = parse(level, state);
-                if (parsed.is(AvariceBlocks.ROOM_CONTROLLER.get()) || parsed.is(AvariceBlocks.ROOM_MARKER.get())) {
+                if (parsed.is(AvariceBlocks.ROOM_CONTROLLER.get()) || parsed.is(AvariceBlocks.MINI_CONTROLLER.get()) || parsed.is(AvariceBlocks.ROOM_MARKER.get())) {
                     throw new IllegalArgumentException("Authoring blocks belong in marker metadata: " + RoomLibrary.key(room));
                 }
             }
@@ -550,7 +550,7 @@ public final class RoomAssembler {
                 }
                 if (!marker.dataId().isBlank()) parse(level, marker.dataId());
             }
-            case POINT_OF_INTEREST -> parse(level, marker.dataId());
+            case POINT_OF_INTEREST -> { if (!MiniStructures.selected(marker)) parse(level, marker.dataId()); else if (MiniStructures.candidates(List.copyOf(rooms.values()), marker.dataId()).isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId()); }
             case MOB_SPAWN -> entityType(marker);
             case LOOT_SPAWN, CHEST_SPAWN -> {
                 if (level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
@@ -576,6 +576,10 @@ public final class RoomAssembler {
         for (var marker : rooms.get(id).definition().markers()) {
             if (marker.type() == RoomMarkerType.SUBSTRUCTURE_SPAWN) {
                 depth = Math.max(depth, 1 + validateTree(marker.dataId(), rooms, ancestors, depths));
+            } else if (MiniStructures.selected(marker)) {
+                var candidates = MiniStructures.candidates(List.copyOf(rooms.values()), marker.dataId());
+                if (candidates.isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId());
+                for (var candidate : candidates) depth = Math.max(depth, 1 + validateTree(RoomLibrary.key(candidate), rooms, ancestors, depths));
             }
         }
         if (depth > 16) throw new IllegalArgumentException("Substructure nesting exceeds 16 at " + id);
@@ -594,8 +598,10 @@ public final class RoomAssembler {
             budget += parent.room().blocks().size();
             if (result.size() > 512 || budget > RoomStore.MAX_BLOCKS) throw new IllegalArgumentException("Dungeon placement budget exceeded");
             for (var marker : parent.room().definition().markers()) {
-                if (marker.type() != RoomMarkerType.SUBSTRUCTURE_SPAWN) continue;
-                var room = catalogue.get(marker.dataId());
+                if (marker.type() != RoomMarkerType.SUBSTRUCTURE_SPAWN && !MiniStructures.selected(marker)) continue;
+                var pool = MiniStructures.selected(marker) ? MiniStructures.candidates(rooms, marker.dataId()) : List.of(catalogue.get(marker.dataId()));
+                if (pool.isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId());
+                var room = pool.get(Math.floorMod(parent.at(marker).hashCode(), pool.size()));
                 var rotation = switch (parent.rotation().facing(marker.facing())) {
                     case "east" -> RoomRotation.CLOCKWISE_90;
                     case "south" -> RoomRotation.CLOCKWISE_180;
@@ -709,8 +715,8 @@ public final class RoomAssembler {
                 switch (marker.type()) {
                     case CONNECTION -> {
                         boolean open = openings.contains(pos);
-                        if (!open && marker.dataId().isBlank()) continue;
-                        var state = open ? Blocks.AIR.defaultBlockState() : parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name()));
+                        if (!open && marker.dataId().isBlank() && Doorways.get(level.getServer()).block(marker.connectionId(), null) == null) continue;
+                        var state = open ? Blocks.AIR.defaultBlockState() : Doorways.get(level.getServer()).block(marker.connectionId(), marker.dataId().isBlank() ? Blocks.STONE_BRICKS.defaultBlockState() : parse(level, marker.dataId())).rotate(Rotation.valueOf(placement.rotation().name()));
                         var direction = facing(placement, marker);
                         int half = marker.openingWidth() / 2;
                         work.add(new RoomTasks.Step() {
@@ -725,28 +731,40 @@ public final class RoomAssembler {
                             }
                         });
                     }
-                    case POINT_OF_INTEREST -> work.add(() -> {
+                    case POINT_OF_INTEREST -> { if (MiniStructures.selected(marker)) continue; work.add(() -> {
                         var state = parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name()));
                         int count = state.is(AvariceBlocks.COIN_PILE.get()) || state.is(AvariceBlocks.LOOT_CRATE.get())
                                 ? com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D) : 1;
                         for (var patchPos : patchPositions(level, pos, count, 3, level.getRandom())) level.setBlock(patchPos, state, Block.UPDATE_ALL);
                         return true;
-                    });
+                    }); }
                     case LOOT_SPAWN, CHEST_SPAWN -> work.add(() -> {
                         int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D);
+                        var companions = new ArrayList<BlockPos>();
                         for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
-                            boolean favored = marker.lootWeight() > 0 && level.getRandom().nextInt(100) < marker.lootWeight();
-                            boolean coins = favored && marker.lootType().equals("coins");
-                            if (coins) {
+                            var loot = LootSpawn.roll(marker, level.getRandom());
+                            if (loot.category().equals("coins")) {
                                 level.setBlock(spawnPos, AvariceBlocks.COIN_PILE.get().defaultBlockState(), Block.UPDATE_ALL);
                                 continue;
                             }
+                            if (loot.category().equals(LootSpawn.BOOKS) && !loot.companion()) {
+                                level.setBlock(spawnPos, AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+                                continue;
+                            }
                             var state = AvariceBlocks.LOOT_CRATE.get().defaultBlockState();
-                            if (favored && !marker.lootType().equals("any")) {
+                            if (!loot.category().equals("any") && !loot.companion()) {
                                 state = state.setValue(com.revilodev.avarice.world.block.LootCrateBlock.RARITY,
-                                        com.revilodev.avarice.world.block.LootboxRarity.valueOf(marker.lootType().toUpperCase(java.util.Locale.ROOT)));
+                                        com.revilodev.avarice.world.block.LootboxRarity.valueOf(loot.category().toUpperCase(java.util.Locale.ROOT)));
                             }
                             level.setBlock(spawnPos, state, Block.UPDATE_ALL);
+                            if (loot.companion()) companions.add(spawnPos);
+                        }
+                        // place companions after crates so later crate positions cannot overwrite books
+                        for (var anchor : companions) {
+                            for (var bookPos : patchPositions(level, anchor, 1, 3, level.getRandom())) {
+                                if (level.getBlockState(bookPos).isAir())
+                                    level.setBlock(bookPos, AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+                            }
                         }
                         return true;
                     });

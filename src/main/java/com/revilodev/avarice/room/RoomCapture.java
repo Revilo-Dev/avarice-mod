@@ -41,7 +41,7 @@ public final class RoomCapture implements RoomTasks.Step {
         var pos = selection.at(processed++);
         if (!level.hasChunkAt(pos)) level.getChunkAt(pos);
         var state = level.getBlockState(pos);
-        if (state.isAir() || state.is(AvariceBlocks.ROOM_CONTROLLER.get())) return processed == volume;
+        if (state.isAir() || state.is(AvariceBlocks.ROOM_CONTROLLER.get()) || state.is(AvariceBlocks.MINI_CONTROLLER.get())) return processed == volume;
         var relative = pos.subtract(selection.min());
         if (state.is(AvariceBlocks.ROOM_MARKER.get())) {
             if (!(level.getBlockEntity(pos) instanceof RoomEditData data) || data.marker() == null) {

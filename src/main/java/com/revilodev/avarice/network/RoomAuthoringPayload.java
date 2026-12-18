@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public record RoomAuthoringPayload(BlockPos pos, int mode, String form, Optional<BlockPos> first,
-                                   Optional<BlockPos> second, boolean editing, List<String> connections) implements CustomPacketPayload {
+                                   Optional<BlockPos> second, boolean editing, List<String> connections, String minis) implements CustomPacketPayload {
     public static final Type<RoomAuthoringPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("avarice", "room_authoring"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RoomAuthoringPayload> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, RoomAuthoringPayload::pos,
@@ -20,6 +20,7 @@ public record RoomAuthoringPayload(BlockPos pos, int mode, String form, Optional
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), RoomAuthoringPayload::second,
             ByteBufCodecs.BOOL, RoomAuthoringPayload::editing,
             ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(128)), RoomAuthoringPayload::connections,
+            ByteBufCodecs.stringUtf8(262144), RoomAuthoringPayload::minis,
             RoomAuthoringPayload::new);
 
     @Override public Type<RoomAuthoringPayload> type() { return TYPE; }

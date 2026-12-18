@@ -31,7 +31,8 @@ public class Avarice {
         var durability = net.minecraft.core.component.DataComponents.MAX_DAMAGE;
         event.modifyMatching((item, components) -> item != net.minecraft.world.item.Items.AIR
                         && !(item instanceof net.revilodev.runic.item.custom.RuneItem)
-                        && !(item instanceof com.revilodev.avarice.item.Pouch) && components.get(durability) == null,
+                        && !(item instanceof com.revilodev.avarice.item.Pouch)
+                        && item != AvariceItems.HUNTERS_COMPASS.get() && components.get(durability) == null,
                 (builder, context, item) -> builder.set(maxStack,
                         item instanceof net.minecraft.world.item.PotionItem
                                 || item instanceof net.minecraft.world.item.ThrowablePotionItem ? 16 : 99));

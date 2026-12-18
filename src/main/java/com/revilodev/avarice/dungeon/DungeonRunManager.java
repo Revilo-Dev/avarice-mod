@@ -613,15 +613,9 @@ public final class DungeonRunManager {
 
     private static List<ItemStack> inventoryStacks(ServerPlayer player) {
         List<ItemStack> stacks = new ArrayList<>();
-        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-            if (!stack.isEmpty()) stacks.add(stack.copy());
-        }
-        for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD,
-                net.minecraft.world.entity.EquipmentSlot.CHEST,
-                net.minecraft.world.entity.EquipmentSlot.LEGS,
-                net.minecraft.world.entity.EquipmentSlot.FEET,
-                net.minecraft.world.entity.EquipmentSlot.OFFHAND)) {
-            ItemStack stack = player.getItemBySlot(slot);
+        for (int index = 0; index < 36; index++) {
+            if (index >= 3 && index <= 5) continue;
+            ItemStack stack = player.getInventory().getItem(index);
             if (!stack.isEmpty()) stacks.add(stack.copy());
         }
         return stacks;

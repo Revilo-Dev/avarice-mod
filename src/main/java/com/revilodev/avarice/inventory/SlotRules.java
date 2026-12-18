@@ -32,6 +32,7 @@ public final class SlotRules {
 
     private static boolean locked(Slot slot, Player player, boolean dungeon) {
         return slot.container == player.getInventory()
+                && !player.isCreative()
                 && AvariceInventorySlots.isWeaponSlot(slot.getContainerSlot())
                 && dungeon
                 && !slot.getItem().isEmpty();
@@ -43,6 +44,10 @@ public final class SlotRules {
                 || (index == 5
                         ? AvariceInventorySlots.isUtility(item)
                         : AvariceInventorySlots.isWeapon(item));
+    }
+
+    public static boolean accepts(Player player, int index, ItemStack item) {
+        return player.isCreative() || accepts(index, item);
     }
 
     public static boolean click(
@@ -61,6 +66,7 @@ public final class SlotRules {
             ContainerInput type,
             Player player,
             boolean dungeon) {
+        if (player.isCreative()) return false;
         Slot slot = slotId >= 0 && slotId < menu.slots.size() ? menu.getSlot(slotId) : null;
         if (type == ContainerInput.SWAP && slot != null) {
             int target = button == 40 ? 40 : button;

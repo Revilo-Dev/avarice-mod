@@ -332,7 +332,7 @@ public final class LoadoutPresetRegistry {
             Item item = optionalItem(namespace + ":" + material + "_" + kind, Items.AIR);
             if (item != Items.AIR) return new ItemStack(item);
         }
-        if (floor >= 10 && !kind.contains("bow")) {
+        if (!kind.contains("bow")) {
             Item item = optionalItem("avarice:" + material + "_sword", Items.AIR);
             if (item != Items.AIR) return new ItemStack(item);
         }
@@ -357,21 +357,21 @@ public final class LoadoutPresetRegistry {
         String[] ids =
                 switch (kind) {
                     case "dagger" ->
-                            new String[] {"avarice:mana_steel_dagger", "arsenal:iron_dagger"};
+                            new String[] {"avarice:mana_steel_dagger", "arsenal:mana_steel_dagger"};
                     case "longsword" ->
-                            new String[] {"avarice:mana_steel_longsword", "arsenal:iron_longsword"};
+                            new String[] {"avarice:mana_steel_longsword", "arsenal:mana_steel_longsword"};
                     case "glaive" ->
-                            new String[] {"avarice:mana_steel_glaive", "arsenal:iron_glaive"};
+                            new String[] {"avarice:mana_steel_glaive", "arsenal:mana_steel_glaive"};
                     case "hammer" ->
-                            new String[] {"avarice:mana_steel_hammer", "arsenal:iron_hammer"};
+                            new String[] {"avarice:mana_steel_hammer", "arsenal:mana_steel_hammer"};
                     case "machete" ->
-                            new String[] {"avarice:mana_steel_machete", "arsenal:iron_machete"};
+                            new String[] {"avarice:mana_steel_machete", "arsenal:mana_steel_machete"};
                     case "short_bow" -> new String[] {"arsenal:short_bow"};
                     case "long_bow" -> new String[] {"arsenal:long_bow"};
                     case "heavy_crossbow" -> new String[] {"arsenal:heavy_crossbow"};
                     case "dual_crossbow" -> new String[] {"arsenal:dual_crossbow"};
                     case "scatter_crossbow" -> new String[] {"arsenal:scatter_crossbow"};
-                    case "battleaxe" -> new String[] {"arsenal:iron_battleaxe"};
+                    case "battleaxe" -> new String[] {"arsenal:mana_steel_battleaxe"};
                     default -> new String[0];
                 };
         for (String id : ids) {
@@ -386,9 +386,9 @@ public final class LoadoutPresetRegistry {
                 switch (kind) {
                     case "short_bow", "long_bow" -> Items.BOW;
                     case "heavy_crossbow", "dual_crossbow", "scatter_crossbow" -> Items.CROSSBOW;
-                    case "battleaxe" -> Items.IRON_AXE;
-                    case "hammer" -> Items.IRON_AXE;
-                    case "machete" -> Items.IRON_SWORD;
+                    case "battleaxe" -> AvariceItems.MANA_STEEL_AXE.get();
+                    case "hammer" -> AvariceItems.MANA_STEEL_AXE.get();
+                    case "machete" -> AvariceItems.MANA_STEEL_SWORD.get();
                     default -> AvariceItems.MANA_STEEL_SWORD.get();
                 });
     }

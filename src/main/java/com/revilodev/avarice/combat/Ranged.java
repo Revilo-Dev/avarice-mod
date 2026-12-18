@@ -98,7 +98,7 @@ public final class Ranged {
 
     @SubscribeEvent
     public static void migrate(PlayerTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (Quiver.isArrow(stack)) Quiver.collect(player, stack);

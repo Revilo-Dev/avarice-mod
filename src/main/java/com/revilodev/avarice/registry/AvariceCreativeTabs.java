@@ -27,6 +27,8 @@ public final class AvariceCreativeTabs {
                         output.accept(AvariceItems.STASH.get());
                         output.accept(AvariceItems.ARCHIVE.get());
                         output.accept(AvariceItems.DAYLIGHT.get());
+                        output.accept(AvariceItems.SACRIFICE.get());
+                        output.accept(AvariceItems.HUNTERS_COMPASS.get());
                         output.accept(AvariceItems.TEST_CRAFTER.get());
                         output.accept(AvariceItems.POUCH.get());
                         output.accept(AvariceItems.POUCH_8.get());
@@ -66,6 +68,7 @@ public final class AvariceCreativeTabs {
     public static void buildOperatorItems(BuildCreativeModeTabContentsEvent event) {
         if (!event.getTabKey().equals(CreativeModeTabs.OP_BLOCKS) || !event.hasPermissions()) return;
         event.accept(AvariceItems.ROOM_CONTROLLER.get());
+        event.accept(AvariceItems.MINI_CONTROLLER.get());
         event.accept(AvariceItems.ROOM_MARKER.get());
         event.accept(AvariceItems.DUNGEON_SPACE.get());
     }

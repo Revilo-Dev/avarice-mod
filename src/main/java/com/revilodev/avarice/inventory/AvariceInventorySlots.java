@@ -35,7 +35,7 @@ public final class AvariceInventorySlots {
     private AvariceInventorySlots() { }
 
     public static boolean mayPlace(Player player, Role role, ItemStack stack) {
-        if (stack.isEmpty()) return true;
+        if (player.isCreative() || stack.isEmpty()) return true;
         return switch (role) {
             case GENERAL -> !isWeapon(stack) && !stack.is(TRINKETS);
             case PRIMARY, SECONDARY -> isWeapon(stack) && !onCooldown(player, role);
@@ -45,6 +45,7 @@ public final class AvariceInventorySlots {
 
     public static boolean isUtility(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
+                || stack.is(com.revilodev.avarice.registry.AvariceItems.HUNTERS_COMPASS.get())
                 || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)
                 || stack.getItem() instanceof PotionItem || stack.getItem() instanceof ThrowablePotionItem);
     }
@@ -69,7 +70,7 @@ public final class AvariceInventorySlots {
     }
 
     public static void markPlaced(Player player, Role role, ItemStack previous, ItemStack current) {
-        if (player.level().isClientSide() || !isCooldownRole(role) || previous.isEmpty() || current.isEmpty() || ItemStack.isSameItemSameComponents(previous, current) || !inDungeon(player)) return;
+        if (player.isCreative() || player.level().isClientSide() || !isCooldownRole(role) || previous.isEmpty() || current.isEmpty() || ItemStack.isSameItemSameComponents(previous, current) || !inDungeon(player)) return;
         COOLDOWNS.computeIfAbsent(player.getUUID(), ignored -> new long[3])[cooldownIndex(role)] = player.level().getGameTime() + REPLACEMENT_COOLDOWN_TICKS;
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
@@ -78,7 +79,7 @@ public final class AvariceInventorySlots {
     }
 
     public static boolean onCooldown(Player player, Role role) {
-        if (!isCooldownRole(role) || !inDungeon(player)) return false;
+        if (player.isCreative() || !isCooldownRole(role) || !inDungeon(player)) return false;
         long[] cooldowns = cooldowns(player).get(player.getUUID());
         return cooldowns != null && cooldowns[cooldownIndex(role)] > player.level().getGameTime();
     }
@@ -112,6 +113,7 @@ public final class AvariceInventorySlots {
     }
 
     public static boolean canUseWeapon(Player player, net.minecraft.world.InteractionHand hand) {
+        if (player.isCreative()) return true;
         if (!isWeapon(player.getItemInHand(hand))) return true;
         return hand == net.minecraft.world.InteractionHand.MAIN_HAND
                 && isWeaponSlot(player.getInventory().getSelectedSlot());

@@ -29,6 +29,7 @@ public final class Pouch extends Item {
 
     @Override
     public boolean overrideStackedOnOther(ItemStack pouch, Slot slot, ClickAction action, Player player) {
+        if (!com.revilodev.avarice.knowledge.Research.allows(player, pouch)) return false;
         if (action != ClickAction.SECONDARY || pouch.getCount() != 1) return false;
         var contents = contentsCopy(pouch);
         ItemStack target = slot.getItem();
@@ -52,6 +53,7 @@ public final class Pouch extends Item {
     @Override
     public boolean overrideOtherStackedOnMe(ItemStack pouch, ItemStack carried, Slot slot, ClickAction action,
                                             Player player, SlotAccess cursor) {
+        if (!com.revilodev.avarice.knowledge.Research.allows(player, pouch)) return false;
         if (action != ClickAction.SECONDARY || pouch.getCount() != 1 || !slot.allowModification(player)) return false;
         var contents = contentsCopy(pouch);
         if (carried.isEmpty()) {

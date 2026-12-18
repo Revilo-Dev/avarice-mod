@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "8";
+    public static final String PROTOCOL_VERSION = "10";
 
     private static final Gson GSON = new Gson();
 
@@ -29,6 +29,15 @@ public final class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(SurveyPayload.TYPE, SurveyPayload.CODEC, (payload, context) -> context.enqueueWork(() ->
+                        invokeClient("com.revilodev.avarice.client.SurveyClient", "apply", SurveyPayload.class, payload)))
+                .playToClient(KnowledgePayload.TYPE, KnowledgePayload.CODEC, (payload, context) -> context.enqueueWork(() ->
+                        invokeClient("com.revilodev.avarice.client.KnowledgeClient", "apply", KnowledgePayload.class, payload)))
+                .playToServer(KnowledgeAction.TYPE, KnowledgeAction.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (!(context.player() instanceof ServerPlayer player)) return;
+                    if (payload.action().equals("open")) com.revilodev.avarice.knowledge.Archive.sync(player, true, "");
+                    else if (payload.action().equals("research")) com.revilodev.avarice.knowledge.Archive.research(player, payload.id());
+                }))
                 .playToClient(SlotCooldown.TYPE, SlotCooldown.CODEC, (payload, context) -> context.enqueueWork(() ->
                         com.revilodev.avarice.inventory.AvariceInventorySlots.syncCooldown(context.player(), payload.role(), payload.ticks())))
                 .playToClient(QuiverPayload.TYPE, QuiverPayload.CODEC, (payload, context) -> context.enqueueWork(() -> QuiverState.apply(payload)))
@@ -153,7 +162,12 @@ public final class Network {
         var connections = mode == 0 ? java.util.List.<String>of() : connectionIds((ServerLevel) player.level(), editor);
         PacketDistributor.sendToPlayer(player, new RoomAuthoringPayload(editor.getBlockPos(), mode,
                 GSON.toJson(mode == 0 ? editor.controller() : marker), java.util.Optional.ofNullable(editor.first()),
-                java.util.Optional.ofNullable(editor.second()), editor.editing(), connections));
+                java.util.Optional.ofNullable(editor.second()), editor.editing(), connections, miniDefinitions(player)));
+    }
+
+    private static String miniDefinitions(ServerPlayer player) {
+        try { return GSON.toJson(RoomLibrary.rooms(player.level().getServer()).stream().map(room -> room.definition()).filter(def -> def.type() == com.revilodev.avarice.room.RoomType.MINI_STRUCTURE).toList()); }
+        catch (java.io.IOException error) { throw new IllegalArgumentException("Cannot load mini structures", error); }
     }
 
     private static java.util.List<String> connectionIds(ServerLevel level, RoomEditData editor) {

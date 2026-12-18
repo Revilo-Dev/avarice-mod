@@ -18,9 +18,7 @@ public final class ArchiveBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(new SimpleMenuProvider(
-                    (id, inventory, ignored) -> new ArchiveMenu(id, inventory, ContainerLevelAccess.create(level, pos)),
-                    getName()));
+            com.revilodev.avarice.knowledge.Archive.claim(serverPlayer);
         }
         return InteractionResult.SUCCESS;
     }

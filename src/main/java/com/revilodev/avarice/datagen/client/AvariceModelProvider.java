@@ -67,7 +67,7 @@ public final class AvariceModelProvider extends ModelProvider {
         );
         blockModels.createTrivialBlock(
                 AvariceBlocks.DUNGEON_EXIT.get(),
-                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/crying_obsidian"))))
+                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/lodestone_top"))))
         );
         blockModels.createTrivialBlock(
                 AvariceBlocks.NEXT_FLOOR.get(),

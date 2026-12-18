@@ -19,15 +19,16 @@ import net.minecraft.world.item.ItemStack;
 public final class RoomMarkerBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final EnumProperty<com.revilodev.avarice.room.RoomMarkerType> TYPE =
             EnumProperty.create("type", com.revilodev.avarice.room.RoomMarkerType.class);
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
     public RoomMarkerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(TYPE, com.revilodev.avarice.room.RoomMarkerType.CONNECTION));
+        registerDefaultState(stateDefinition.any().setValue(TYPE, com.revilodev.avarice.room.RoomMarkerType.CONNECTION).setValue(FACING, net.minecraft.core.Direction.NORTH));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(TYPE);
+        builder.add(TYPE, FACING);
     }
 
     @Override
@@ -63,5 +64,9 @@ public final class RoomMarkerBlock extends Block implements net.minecraft.world.
             level.setBlock(pos, state.setValue(TYPE, type), Block.UPDATE_CLIENTS);
         }
         super.setPlacedBy(level, pos, state, placer, stack);
+        var facing = placer == null ? net.minecraft.core.Direction.NORTH : placer.getDirection();
+        level.setBlock(pos, level.getBlockState(pos).setValue(FACING, facing), Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(pos) instanceof RoomEditData editor) editor.setMarker(new com.revilodev.avarice.room.RoomMarker(
+                type == null ? com.revilodev.avarice.room.RoomMarkerType.CONNECTION : type, 0, 0, 0, facing.getSerializedName(), "", "forgotten_archives_1", 3, 4));
     }
 }

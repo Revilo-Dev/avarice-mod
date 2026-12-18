@@ -31,9 +31,11 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     private static final Identifier TAB_SELECTED = component("tab-selected");
     private static final Identifier QUESTS = componentIcon("quests");
     private static final Identifier SKILLS = componentIcon("skills");
+    private static final Identifier KNOWLEDGE = Identifier.parse("avarice:textures/item/loot/knowledge_book.png");
     private static final int TAB_X = 175;
     private static final int QUESTS_TAB_Y = 11;
     private static final int SKILLS_TAB_Y = 39;
+    private static final int KNOWLEDGE_TAB_Y = 67;
     private long invalidWeaponAt = Long.MIN_VALUE;
     private int invalidSlot = -1;
     private final StatPanel stats = new StatPanel();
@@ -52,6 +54,8 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
             minecraft.player.closeContainer();
             net.revilodev.aura.api.AuraBookApi.open();
         }));
+        addRenderableWidget(new TabButton(KNOWLEDGE_TAB_Y, "Knowledge", button ->
+                net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new com.revilodev.avarice.network.KnowledgeAction("open", ""))));
     }
 
     @Override
@@ -71,8 +75,9 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, 177, imageHeight, 256, 256);
         drawTab(graphics, QUESTS_TAB_Y, QUESTS, mouseX, mouseY);
         drawTab(graphics, SKILLS_TAB_Y, SKILLS, mouseX, mouseY);
-        drawTrash(graphics, "trash-slot", AvariceInventoryMenu.TRASH_X - 1, AvariceInventoryMenu.TRASH_Y - 6, 23, 29);
-        if (!menu.getSlot(menu.trashIndex()).hasItem()) {
+        drawTab(graphics, KNOWLEDGE_TAB_Y, KNOWLEDGE, mouseX, mouseY);
+        if (menu.getSlot(menu.trashIndex()).isActive()) drawTrash(graphics, "trash-slot", AvariceInventoryMenu.TRASH_X - 1, AvariceInventoryMenu.TRASH_Y - 6, 23, 29);
+        if (menu.getSlot(menu.trashIndex()).isActive() && !menu.getSlot(menu.trashIndex()).hasItem()) {
             drawTrash(graphics, "trash-slot-icon", AvariceInventoryMenu.TRASH_X, AvariceInventoryMenu.TRASH_Y, 16, 16);
         }
         InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, leftPos + 26, topPos + 8, leftPos + 75, topPos + 75, 30, 0.0625F, this.mouseX, this.mouseY, minecraft.player);
@@ -92,6 +97,10 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
 
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        if (isTabHovered(KNOWLEDGE_TAB_Y, mouseX, mouseY)) {
+            graphics.setTooltipForNextFrame(font, List.of(Component.literal("Knowledge")), Optional.empty(), mouseX, mouseY);
+            return;
+        }
         if (stats.contains(mouseX, mouseY, leftPos, topPos)) { stats.tooltip(graphics, mouseX, mouseY); return; }
         super.extractTooltip(graphics, mouseX, mouseY);
         if (isTabHovered(QUESTS_TAB_Y, mouseX, mouseY)) {
@@ -104,6 +113,10 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         }
         Slot slot = getSlotAt(mouseX, mouseY);
         if (slot == null || slot.hasItem() || !menu.getCarried().isEmpty()) return;
+        if (slot.index == menu.trashIndex() && !com.revilodev.avarice.knowledge.Research.knows(minecraft.player, com.revilodev.avarice.knowledge.Knowledge.TRASH)) {
+            graphics.setTooltipForNextFrame(font, List.of(Component.literal("Research Trash Slot in the knowledge tree")), Optional.empty(), mouseX, mouseY);
+            return;
+        }
         String message = switch (slot.index) {
             case 31 + AvariceInventoryMenu.SECONDARY_SLOT -> "gui.avarice.inventory.secondary_weapon";
             case 31 + AvariceInventoryMenu.PRIMARY_SLOT -> "gui.avarice.inventory.primary_weapon";

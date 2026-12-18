@@ -31,6 +31,7 @@ public final class RoomEditData extends BlockEntity {
 
     public RoomEditData(BlockPos pos, BlockState state) {
         super(AvariceBlockEntities.ROOM_EDIT.get(), pos, state);
+        if (state.is(AvariceBlocks.MINI_CONTROLLER.get())) controller = new Controller("archive", "new_mini", "01", RoomType.MINI_STRUCTURE, List.of(RoomRotation.values()), 0, 0, 0, List.of(), 1);
     }
 
     public Controller controller() { return controller; }
@@ -43,7 +44,7 @@ public final class RoomEditData extends BlockEntity {
     public String label() { return controller.theme() + "-" + controller.name() + "-" + controller.variant(); }
 
     public boolean isController() {
-        return getBlockState().is(AvariceBlocks.ROOM_CONTROLLER.get());
+        return getBlockState().is(AvariceBlocks.ROOM_CONTROLLER.get()) || getBlockState().is(AvariceBlocks.MINI_CONTROLLER.get());
     }
 
     public static List<RoomEditData> nearby(Level level, BlockPos center, int radius) {
@@ -88,8 +89,8 @@ public final class RoomEditData extends BlockEntity {
 
     public void setMarker(RoomMarker marker) {
         this.marker = marker;
-        if (getLevel() != null && isMarker() && getBlockState().getValue(RoomMarkerBlock.TYPE) != marker.type()) {
-            getLevel().setBlock(getBlockPos(), getBlockState().setValue(RoomMarkerBlock.TYPE, marker.type()),
+        if (getLevel() != null && isMarker() && (getBlockState().getValue(RoomMarkerBlock.TYPE) != marker.type() || !getBlockState().getValue(RoomMarkerBlock.FACING).getSerializedName().equals(marker.facing()))) {
+            getLevel().setBlock(getBlockPos(), getBlockState().setValue(RoomMarkerBlock.TYPE, marker.type()).setValue(RoomMarkerBlock.FACING, net.minecraft.core.Direction.byName(marker.facing())),
                     net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
         sync();

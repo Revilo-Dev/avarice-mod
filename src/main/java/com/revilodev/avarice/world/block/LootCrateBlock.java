@@ -45,22 +45,23 @@ public final class LootCrateBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide()) open(level, pos, level.getBlockState(pos).getValue(RARITY));
+        if (player instanceof ServerPlayer serverPlayer) open(level, pos, level.getBlockState(pos).getValue(RARITY), serverPlayer);
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, net.minecraft.world.level.block.entity.@org.jetbrains.annotations.Nullable BlockEntity blockEntity, ItemStack tool) {
-        open(level, pos, state.getValue(RARITY));
+        open(level, pos, state.getValue(RARITY), player);
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
-    private static void open(Level level, BlockPos pos, LootboxRarity rarity) {
+    private static void open(Level level, BlockPos pos, LootboxRarity rarity, ServerPlayer player) {
         if (level instanceof ServerLevel serverLevel) {
             RandomSource random = serverLevel.getRandom();
             int count = rarity.itemCount(random);
             for (int index = 0; index < count; index++) {
                 ItemStack item = loot(serverLevel, rarity, random);
+                if (!com.revilodev.avarice.knowledge.Research.allows(player, item)) item = new ItemStack(AvariceItems.RUSTY_COIN.get());
                 if (item.isEmpty()) continue;
                 serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, item));
                 serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item)),

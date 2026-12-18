@@ -56,9 +56,12 @@
       "z": 5
     },
     {
-      "type": "POINT_OF_INTEREST",
+      "type": "LOOT_SPAWN",
       "connectionId": "",
-      "dataId": "avarice:knowledge_book_block",
+      "dataId": "",
+      "lootType": "knowledge_books",
+      "lootWeight": 100,
+      "radius": 3,
       "facing": "north",
       "openingHeight": 1,
       "openingWidth": 1,

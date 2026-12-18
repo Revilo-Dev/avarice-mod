@@ -30,20 +30,20 @@ public final class KnowledgeBookBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide()) drop(level, pos);
+        if (player instanceof ServerPlayer serverPlayer) drop(level, pos, serverPlayer);
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, net.minecraft.world.level.block.entity.@org.jetbrains.annotations.Nullable BlockEntity blockEntity, ItemStack tool) {
-        drop(level, pos);
+        drop(level, pos, player);
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
-    private static void drop(Level level, BlockPos pos) {
+    private static void drop(Level level, BlockPos pos, ServerPlayer player) {
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    new ItemStack(AvariceItems.KNOWLEDGE_BOOK.get())));
+                    com.revilodev.avarice.knowledge.KnowledgeBook.roll(player)));
         }
         level.removeBlock(pos, false);
     }

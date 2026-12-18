@@ -26,6 +26,10 @@ public final class DaylightGenerator extends Block implements EntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && player instanceof ServerPlayer user) {
+            if (!com.revilodev.avarice.knowledge.Research.knows(user, com.revilodev.avarice.knowledge.Knowledge.DAYLIGHT)) {
+                user.sendSystemMessage(Component.literal("Research Daylight Generator in the knowledge tree first"));
+                return InteractionResult.FAIL;
+            }
             if (!server.dimension().equals(AvariceDimensions.ABYSS)) {
                 user.sendSystemMessage(Component.translatable("message.avarice.daylight.abyss_only"));
             } else if (!Daylight.get(server).toggle(server, pos)) {

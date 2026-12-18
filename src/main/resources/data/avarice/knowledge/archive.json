@@ -1,15 +1,224 @@
 {
+  "version": 1,
   "entries": [
-    {"id":"avarice:margin_note","category":"lore","title":"A Note in the Margin","text":"The last reader left a lantern by the door.","dungeon_floor":1},
-    {"id":"avarice:blank_index","category":"lore","title":"The Blank Index","text":"Someone numbered every page except the first.","dungeon_floor":1},
-    {"id":"avarice:quill","category":"lore","title":"The Broken Quill","text":"Ink still stains the last feather.","dungeon_floor":1},
-    {"id":"avarice:borrower","category":"lore","title":"The Borrower's Slip","text":"The return date was crossed out twice.","dungeon_floor":2},
-    {"id":"avarice:dust","category":"lore","title":"Dust on the Shelves","text":"One shelf is clean enough to read its label.","dungeon_floor":2},
-    {"id":"avarice:seal","category":"lore","title":"A Split Seal","text":"The wax crack runs through the centre of the mark.","dungeon_floor":2},
-    {"id":"avarice:ledger","category":"lore","title":"The Empty Ledger","text":"A blank column is headed 'Returned'.","dungeon_floor":3},
-    {"id":"avarice:loose_page","category":"lore","title":"A Loose Page","text":"The handwriting changes halfway down.","dungeon_floor":3},
-    {"id":"avarice:archive_access","category":"progression","title":"The Keeper's Instructions","text":"This book records your first direct progression unlock.","dungeon_floor":3},
-    {"id":"avarice:pouches","category":"items","title":"Pouch Making","text":"The Archive Keeper grants you a pouch for carrying four stacks of one item.","cost":2,"reward":"avarice:pouch"},
-    {"id":"avarice:salvage","category":"enemy_and_item_info","title":"Salvage Appraisal","text":"The trash slot pays one tenth of an item's listed coin value, rounded down for the stack.","cost":1}
+    {
+      "id": "avarice:margin_note",
+      "category": "lore",
+      "title": "A Note in the Margin",
+      "text": "Sample gospel fragment: The last reader left a lantern by the door.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blank_index",
+      "category": "lore",
+      "title": "The Blank Index",
+      "text": "Sample gospel fragment: Someone numbered every page except the first.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:quill",
+      "category": "lore",
+      "title": "The Broken Quill",
+      "text": "Sample gospel fragment: Ink still stains the last feather.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:borrower",
+      "category": "lore",
+      "title": "The Borrower's Slip",
+      "text": "Sample gospel fragment: The return date was crossed out twice.",
+      "dungeon_floor": 2
+    },
+    {
+      "id": "avarice:dust",
+      "category": "lore",
+      "title": "Dust on the Shelves",
+      "text": "Sample gospel fragment: One shelf is clean enough to read its label.",
+      "dungeon_floor": 2
+    },
+    {
+      "id": "avarice:seal",
+      "category": "lore",
+      "title": "A Split Seal",
+      "text": "Sample gospel fragment: The wax crack runs through the centre of the mark.",
+      "dungeon_floor": 2
+    },
+    {
+      "id": "avarice:ledger",
+      "category": "lore",
+      "title": "The Empty Ledger",
+      "text": "Sample gospel fragment: A blank column is headed 'Returned'.",
+      "dungeon_floor": 3
+    },
+    {
+      "id": "avarice:loose_page",
+      "category": "lore",
+      "title": "A Loose Page",
+      "text": "Sample gospel fragment: The handwriting changes halfway down.",
+      "dungeon_floor": 3
+    },
+    {
+      "id": "avarice:weapon_balance",
+      "category": "weapons",
+      "title": "A Balanced Grip",
+      "text": "Sample knowledge: a steady grip gives a weapon a familiar balance.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:sealed_cupboard",
+      "category": "secrets",
+      "title": "Behind the Cupboard",
+      "text": "Sample knowledge: a narrow gap hides behind a disused cupboard.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:labelled_vial",
+      "category": "items",
+      "title": "A Labelled Vial",
+      "text": "Sample knowledge: a faded label asks the reader to keep the vial sealed.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:field_notes",
+      "category": "enemy_and_item_info",
+      "title": "Notes from the Field",
+      "text": "Sample knowledge: observe an unfamiliar creature before approaching.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:pouches",
+      "category": "items",
+      "title": "Pouches I",
+      "text": "Use four-stack pouches",
+      "cost": 1,
+      "requires": [],
+      "branch": "storage",
+      "icon": "avarice:pouch",
+      "reward": "avarice:pouch",
+      "unlock_items": [
+        "avarice:pouch"
+      ]
+    },
+    {
+      "id": "avarice:pouches_ii",
+      "category": "items",
+      "title": "Pouches II",
+      "text": "Use eight-stack pouches",
+      "cost": 2,
+      "requires": [
+        "avarice:pouches"
+      ],
+      "branch": "storage",
+      "icon": "avarice:pouch_8",
+      "reward": "avarice:pouch_8",
+      "unlock_items": [
+        "avarice:pouch_8"
+      ]
+    },
+    {
+      "id": "avarice:pouches_iii",
+      "category": "items",
+      "title": "Pouches III",
+      "text": "Use sixteen-stack pouches",
+      "cost": 3,
+      "requires": [
+        "avarice:pouches_ii"
+      ],
+      "branch": "storage",
+      "icon": "avarice:pouch_16",
+      "reward": "avarice:pouch_16",
+      "unlock_items": [
+        "avarice:pouch_16"
+      ]
+    },
+    {
+      "id": "avarice:pouches_iv",
+      "category": "items",
+      "title": "Pouches IV",
+      "text": "Use thirty-two-stack pouches",
+      "cost": 4,
+      "requires": [
+        "avarice:pouches_iii"
+      ],
+      "branch": "storage",
+      "icon": "avarice:pouch_32",
+      "reward": "avarice:pouch_32",
+      "unlock_items": [
+        "avarice:pouch_32"
+      ]
+    },
+    {
+      "id": "avarice:daylight",
+      "category": "items",
+      "title": "Daylight Generator",
+      "text": "Operate the daylight generator in The Abyss",
+      "cost": 1,
+      "requires": [],
+      "branch": "world",
+      "icon": "avarice:daylight_generator",
+      "reward": "avarice:daylight_generator",
+      "unlock_items": [
+        "avarice:daylight_generator"
+      ]
+    },
+    {
+      "id": "avarice:hunters_compass",
+      "category": "items",
+      "title": "Hunter's Compass",
+      "text": "Unlock the compass recipe and track the nearest living mob",
+      "cost": 1,
+      "requires": [],
+      "branch": "exploration",
+      "icon": "minecraft:compass",
+      "unlock_items": [
+        "avarice:hunters_compass"
+      ]
+    },
+    {
+      "id": "avarice:dungeon_map",
+      "category": "items",
+      "title": "Dungeon Map",
+      "text": "Reveal visited dungeon rooms on a minimap",
+      "cost": 2,
+      "requires": [
+        "avarice:hunters_compass"
+      ],
+      "branch": "exploration",
+      "icon": "minecraft:map"
+    },
+    {
+      "id": "avarice:salvage",
+      "category": "items",
+      "title": "Trash Slot",
+      "text": "Sell eligible loot for one tenth of its value",
+      "cost": 1,
+      "requires": [],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:sacrifices",
+      "category": "items",
+      "title": "Sacrifices",
+      "text": "Use the sacrifice altar to sell eligible loot at full value",
+      "cost": 2,
+      "requires": [
+        "avarice:salvage"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:gold_ingot",
+      "reward": "avarice:sacrifice_altar",
+      "unlock_items": [
+        "avarice:sacrifice_altar"
+      ]
+    },
+    {
+      "id": "avarice:archive_access",
+      "category": "progression",
+      "title": "The Keeper's Instructions",
+      "text": "A progression manuscript teaching pouch making directly.",
+      "dungeon_floor": 2,
+      "teaches": "avarice:pouches"
+    }
   ]
 }

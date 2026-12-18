@@ -18,6 +18,13 @@ public record RoomMarker(
         if (type == RoomMarkerType.CHEST_SPAWN) type = RoomMarkerType.LOOT_SPAWN;
         if (type == null) throw new IllegalArgumentException("marker type is required");
         if (dataId == null) dataId = "";
+        if (type == RoomMarkerType.POINT_OF_INTEREST && dataId.equals("avarice:knowledge_book_block")) {
+            type = RoomMarkerType.LOOT_SPAWN;
+            dataId = "";
+            lootType = LootSpawn.BOOKS;
+            lootWeight = 100;
+            if (radius == 0) radius = 3;
+        }
         if (type == RoomMarkerType.MOB_SPAWN && dataId.isBlank()) dataId = "pool:d1-random";
         if (connectionId == null) connectionId = "";
         if (facing == null) facing = "north";
@@ -29,7 +36,7 @@ public record RoomMarker(
         if (lootWeight < 0 || lootWeight > 100) throw new IllegalArgumentException("loot weight must be between 0 and 100");
         if (lootType == null || lootType.isBlank()) lootType = "any";
         lootType = lootType.toLowerCase(java.util.Locale.ROOT);
-        if (!java.util.Set.of("any", "common", "uncommon", "rare", "epic", "legendary", "coins").contains(lootType)) {
+        if (!LootSpawn.CATEGORIES.contains(lootType)) {
             throw new IllegalArgumentException("unknown loot type " + lootType);
         }
     }

@@ -75,25 +75,34 @@ public final class AvariceServerEvents {
                 Commands.literal("avarice")
                         .then(Commands.literal("debug")
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(Commands.literal("structure")
-                                        .then(Commands.literal("validate").executes(context -> validateStructures(context.getSource())))
-                                        .then(Commands.literal("save").then(Commands.literal("all")
-                                                .executes(context -> structureAll(context.getSource(), true))))
-                                        .then(Commands.literal("reset").then(Commands.literal("all")
-                                                .executes(context -> structureAll(context.getSource(), false)))))
                                 .then(Commands.literal("coins")
                                         .then(Commands.literal("set").then(Commands.argument("amount", IntegerArgumentType.integer(0))
                                                 .executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), true))))
                                         .then(Commands.literal("add").then(Commands.argument("amount", IntegerArgumentType.integer(1))
                                                 .executes(context -> coins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"), false))))
                                         .then(Commands.literal("reset").executes(context -> coins(context.getSource().getPlayerOrException(), 0, true))))
+                        )
+                        .then(Commands.literal("dev")
+                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.literal("dungeon")
                                         .requires(source -> source.getEntity() instanceof ServerPlayer player && RoomAuthoring.enabled(player))
                                         .then(Commands.literal("enter").executes(context -> preview(context.getSource(), DungeonPreview::enter)))
                                         .then(Commands.literal("reset").executes(context -> preview(context.getSource(), DungeonPreview::reset)))
-                                        .then(Commands.literal("exit").executes(context -> preview(context.getSource(), DungeonPreview::exit)))))
-                        .then(Commands.literal("dev")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                        .then(Commands.literal("exit").executes(context -> preview(context.getSource(), DungeonPreview::exit))))
+                                .then(Commands.literal("structure")
+                                        .then(Commands.literal("doorways").then(Commands.literal("set")
+                                                .then(Commands.argument("floor_id", StringArgumentType.word())
+                                                        .then(Commands.argument("block", net.minecraft.commands.arguments.blocks.BlockStateArgument.block(event.getBuildContext()))
+                                                                .executes(context -> {
+                                                                    com.revilodev.avarice.room.Doorways.get(context.getSource().getServer()).set(StringArgumentType.getString(context, "floor_id"), net.minecraft.commands.arguments.blocks.BlockStateArgument.getBlock(context, "block").getState());
+                                                                    context.getSource().sendSuccess(() -> Component.literal("Doorway block updated"), false);
+                                                                    return 1;
+                                                                })))))
+                                        .then(Commands.literal("validate").executes(context -> validateStructures(context.getSource())))
+                                        .then(Commands.literal("save").then(Commands.literal("all")
+                                                .executes(context -> structureAll(context.getSource(), true))))
+                                        .then(Commands.literal("reset").then(Commands.literal("all")
+                                                .executes(context -> structureAll(context.getSource(), false)))))
                                 .then(Commands.literal("abyss").executes(context -> execute(
                                         context.getSource(),
                                         DungeonRunManager.get(context.getSource().getServer()).enterAbyss(context.getSource().getPlayerOrException())
@@ -103,7 +112,7 @@ public final class AvariceServerEvents {
                                     player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) -> new AvariceInventoryMenu(containerId, inventory), Component.literal("Avarice Inventory")));
                                     return Command.SINGLE_SUCCESS;
                                 }))
-                                .then(Commands.literal("room")
+                                .then(Commands.literal("structure")
                                         .then(Commands.literal("selection")
                                                 .then(Commands.literal("info").executes(context -> {
                                                     RoomAuthoring.report(context.getSource().getPlayerOrException());
@@ -147,6 +156,7 @@ public final class AvariceServerEvents {
     @SubscribeEvent
     public static void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            com.revilodev.avarice.knowledge.Archive.sync(player, false, "");
             DungeonPreview.restoreGallery(player);
             if (StructureWorld.isGallery((ServerLevel) player.level())) {
                 if (RoomAuthoring.enabled(player)) player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -184,6 +194,7 @@ public final class AvariceServerEvents {
         com.revilodev.avarice.inventory.AvariceInventorySlots.clearCooldowns(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer player) {
             DungeonPreview.close(player);
+            com.revilodev.avarice.knowledge.Survey.logout(player);
             RoomAuthoring.forget(player);
             RoomTasks.cancel(player.level().getServer(), player.getUUID());
             PartyManager.handleDisconnect(player);
@@ -256,16 +267,6 @@ public final class AvariceServerEvents {
     @SubscribeEvent
     public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
         if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), event.getHand())) {
-            event.setCanceled(true);
-            return;
-        }
-        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
-                && event.getEntity() instanceof ServerPlayer player
-                && !player.isCreative()
-                && player.level().dimension().equals(AvariceDimensions.DUNGEON)
-                && !(player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem)
-                && DungeonRunManager.get(player.level().getServer()).isGeneratedBlock(
-                        (ServerLevel) player.level(), event.getPos())) {
             event.setCanceled(true);
             return;
         }

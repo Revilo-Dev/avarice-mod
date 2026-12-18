@@ -271,6 +271,10 @@ public final class GearChecks {
                     "tier upgrade applied twice");
         }
         com.revilodev.avarice.combat.CombatChecks.check(helper, player);
+        com.revilodev.avarice.knowledge.KnowledgeChecks.check(player);
+        com.revilodev.avarice.inventory.SlotChecks.creative((net.minecraft.server.level.ServerPlayer)
+                helper.makeMockServerPlayer(net.minecraft.world.level.GameType.CREATIVE));
+        com.revilodev.avarice.room.LootChecks.check(helper);
         com.revilodev.avarice.Avarice.LOGGER.info(
                 "runic checks passed all twelve loadouts and 2500 loot rolls");
         helper.succeed();

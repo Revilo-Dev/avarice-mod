@@ -50,13 +50,14 @@ public final class RoomAuthoringScreen extends Screen {
     private EditBox markerRadius;
     private EditBox markerWeight;
     private SliceButton lootTypeButton;
+    private SliceButton miniButton;
     private String lootType = "any";
     private String mobGroup = MOB_GROUPS.get(0);
-    private static final List<String> LOOT_TYPES = List.of("any", "common", "uncommon", "rare", "epic", "legendary", "coins");
+    private static final List<String> LOOT_TYPES = com.revilodev.avarice.room.LootSpawn.CATEGORIES;
     private String error = "";
 
     public RoomAuthoringScreen(RoomAuthoringPayload target) {
-        super(Component.literal(target.mode() == 0 ? "Dungeon Structure" : "Dungeon Marker"));
+        super(Component.literal(target.mode() == 0 ? (target.form().contains("MINI_STRUCTURE") ? "Mini Structure" : "Dungeon Structure") : "Dungeon Marker"));
         this.target = target;
     }
 
@@ -113,8 +114,16 @@ public final class RoomAuthoringScreen extends Screen {
         }
         markerData = field(x, y + 43, "Reference / door closure block", marker.dataId(), 308);
         mobGroupButton = cycle(x, y + 43, 308, mobGroupLabel(), button -> {
-            mobGroup = MOB_GROUPS.get((MOB_GROUPS.indexOf(mobGroup) + 1) % MOB_GROUPS.size());
-            button.setMessage(Component.literal(mobGroupLabel()));
+            dropdown(MOB_GROUPS, mobGroupButton, value -> { mobGroup = value; mobGroupButton.setMessage(Component.literal(mobGroupLabel())); });
+        });
+        miniButton = cycle(x, y + 75, 184, "Mini structure selection", button -> {
+            var choices = new java.util.ArrayList<String>();
+            choices.add("structure:any");
+            for (var definition : ClientRoomAuthoring.minis) {
+                choices.add("structure:mini/" + definition.id());
+                for (String tag : definition.tags()) if (!choices.contains("structure:group:" + tag)) choices.add("structure:group:" + tag);
+            }
+            dropdown(choices, button, markerData::setValue);
         });
         markerFacing = field(x + 194, y + 75, "Facing", marker.facing(), 114);
         markerWidth = field(x, y + 137, "Opening width", Integer.toString(marker.openingWidth()), 76);
@@ -149,6 +158,7 @@ public final class RoomAuthoringScreen extends Screen {
         connectionButton.visible = show;
         customConnection.setVisible(show && connectionId == null);
         markerData.setVisible(markerType == RoomMarkerType.CONNECTION || markerType == RoomMarkerType.POINT_OF_INTEREST);
+        miniButton.visible = markerType == RoomMarkerType.POINT_OF_INTEREST;
         mobGroupButton.visible = markerType == RoomMarkerType.MOB_SPAWN;
         markerFacing.setVisible(show);
         markerWidth.setVisible(show);
@@ -156,6 +166,35 @@ public final class RoomAuthoringScreen extends Screen {
         markerRadius.setVisible(markerType == RoomMarkerType.MOB_SPAWN || markerType == RoomMarkerType.LOOT_SPAWN);
         markerWeight.setVisible(markerType == RoomMarkerType.LOOT_SPAWN);
         lootTypeButton.visible = markerType == RoomMarkerType.LOOT_SPAWN;
+    }
+
+    private final java.util.List<SliceButton> dropdownRows = new java.util.ArrayList<>();
+    private List<String> dropdownValues = List.of();
+    private net.minecraft.client.gui.components.Button dropdownAnchor;
+    private java.util.function.Consumer<String> dropdownSelected;
+    private int dropdownOffset;
+    private void dropdown(List<String> values, net.minecraft.client.gui.components.Button anchor, java.util.function.Consumer<String> selected) {
+        dropdownValues = List.copyOf(values);
+        dropdownAnchor = anchor;
+        dropdownSelected = selected;
+        dropdownOffset = 0;
+        dropdownRows();
+    }
+    private void dropdownRows() {
+        var values = dropdownValues;
+        var anchor = dropdownAnchor;
+        var selected = dropdownSelected;
+        for (var row : dropdownRows) { row.visible = false; row.active = false; }
+        dropdownRows.clear();
+        int y = Math.min(anchor.getY() + 19, height - Math.min(6, values.size()) * 18 - 4);
+        for (int index = dropdownOffset; index < Math.min(values.size(), dropdownOffset + 6); index++) {
+            String value = values.get(index);
+            var row = cycle(anchor.getX(), Math.max(2, y) + (index - dropdownOffset) * 18, anchor.getWidth(), value, b -> {
+                selected.accept(value);
+                for (var option : dropdownRows) { option.visible = false; option.active = false; }
+            });
+            dropdownRows.add(row);
+        }
     }
 
     private String connectionLabel() {
@@ -251,6 +290,9 @@ public final class RoomAuthoringScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        for (var row : List.copyOf(dropdownRows)) {
+            if (row.visible && event.x() >= row.getX() && event.x() < row.getX() + row.getWidth() && event.y() >= row.getY() && event.y() < row.getY() + row.getHeight()) return row.mouseClicked(event, doubleClick);
+        }
         if (!choosingConnection) return super.mouseClicked(event, doubleClick);
         if (event.button() == 0 && event.x() >= connectionButton.getX() && event.x() < connectionButton.getX() + connectionButton.getWidth()) {
             double y = event.y() - optionsTop();
@@ -262,6 +304,11 @@ public final class RoomAuthoringScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        if (dropdownRows.stream().anyMatch(row -> row.visible)) {
+            dropdownOffset = Math.clamp(dropdownOffset + (scrollY > 0 ? -1 : 1), 0, Math.max(0, dropdownValues.size() - 6));
+            dropdownRows();
+            return true;
+        }
         if (!choosingConnection) return super.mouseScrolled(x, y, scrollX, scrollY);
         if (scrollY != 0) optionOffset = Math.clamp(optionOffset + (scrollY > 0 ? -1 : 1), 0, maxOffset());
         return true;
@@ -314,6 +361,7 @@ public final class RoomAuthoringScreen extends Screen {
             if (field.box().visible) graphics.text(font, field.label(), field.x(), field.y() - 9, 0xffb9b5c7, false);
         }
         if (!error.isBlank()) graphics.text(font, font.plainSubstrByWidth(error, 305), x + 10, y + 220, 0xffff8888, false);
+        for (var row : dropdownRows) if (row.visible) row.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (choosingConnection) drawOptions(graphics, mouseX, mouseY);
     }
 

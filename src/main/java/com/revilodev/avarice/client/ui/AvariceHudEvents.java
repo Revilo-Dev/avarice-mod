@@ -14,6 +14,8 @@ public final class AvariceHudEvents {
     @SubscribeEvent
     public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.revilodev.avarice.network.QuiverState.clear();
+        com.revilodev.avarice.client.KnowledgeClient.clear();
+        com.revilodev.avarice.client.SurveyClient.clear();
     }
 
     @SubscribeEvent

@@ -18,7 +18,8 @@ public abstract class InventoryMixin {
             at = @At("HEAD"),
             cancellable = true)
     private void bankArrows(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> result) {
-        if (slot >= 0 && !com.revilodev.avarice.inventory.SlotRules.accepts(slot, stack)) {
+        if (player.isCreative()) return;
+        if (slot >= 0 && !com.revilodev.avarice.inventory.SlotRules.accepts(player, slot, stack)) {
             result.setReturnValue(false);
             return;
         }
@@ -31,6 +32,7 @@ public abstract class InventoryMixin {
 
     @Inject(method = "getFreeSlot", at = @At("HEAD"), cancellable = true)
     private void skipEquipment(CallbackInfoReturnable<Integer> result) {
+        if (player.isCreative()) return;
         var inventory = (Inventory) (Object) this;
         for (int i = 9; i < 36; i++)
             if (inventory.getItem(i).isEmpty()) {

@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 public enum RoomType {
-    ENTRY_ROOM("entry"), HALLWAY("hallway"), CORRIDOR("corridor"), ROOM("common"),
+    MINI_STRUCTURE("mini"), ENTRY_ROOM("entry"), HALLWAY("hallway"), CORRIDOR("corridor"), ROOM("common"),
     SPECIAL_ROOM("special"), BOSS_ROOM("boss"), SPAWN_ROOM("spawn"), TREASURE_ROOM("treasure"), EXIT_ROOM("exit");
 
     private final String id;

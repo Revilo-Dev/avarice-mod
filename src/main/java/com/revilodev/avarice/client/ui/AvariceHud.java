@@ -67,6 +67,7 @@ public final class AvariceHud {
         renderParty(graphics, minecraft.font);
         renderEnemyCounter(graphics, minecraft.font);
         renderQuiver(graphics, minecraft.font, player, x, y);
+        com.revilodev.avarice.client.SurveyClient.render(graphics);
         ScreenInspectorOverlay.renderCursorCoordinates(graphics);
     }
 

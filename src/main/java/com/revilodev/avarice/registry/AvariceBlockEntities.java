@@ -14,7 +14,7 @@ public final class AvariceBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.revilodev.avarice.world.block.RoomEditData>> ROOM_EDIT =
             TYPES.register("room_edit", () -> new BlockEntityType<>(com.revilodev.avarice.world.block.RoomEditData::new,
-                    AvariceBlocks.ROOM_CONTROLLER.get(), AvariceBlocks.ROOM_MARKER.get()));
+                    AvariceBlocks.ROOM_CONTROLLER.get(), AvariceBlocks.MINI_CONTROLLER.get(), AvariceBlocks.ROOM_MARKER.get()));
 
     private AvariceBlockEntities() { }
 }

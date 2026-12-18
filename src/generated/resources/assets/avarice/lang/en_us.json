@@ -171,5 +171,9 @@
   "message.avarice.status.persistence": "Persistence dirty: %s, retained runs: %s",
   "message.avarice.status.run": "Run: %s, status: %s, floor: %s",
   "message.avarice.status.transition": "Transitioning: %s, target floor: %s",
-  "key.avarice.toggle_magnet": "Toggle Magnet"
+  "key.avarice.toggle_magnet": "Toggle Magnet",
+  "block.avarice.sacrifice_altar": "Sacrifice Altar",
+  "item.avarice.hunters_compass": "Hunter's Compass",
+  "block.avarice.mini_controller": "Mini Structure",
+  "key.avarice.marker_outlines": "Toggle marker outlines"
 }

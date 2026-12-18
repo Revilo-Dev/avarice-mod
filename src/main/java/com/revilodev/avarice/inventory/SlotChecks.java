@@ -11,6 +11,28 @@ public final class SlotChecks {
         if (!value) throw new IllegalStateException(message);
     }
 
+    public static void creative(ServerPlayer player) {
+        require(player.isCreative(), "creative slot check needs creative mode");
+        var menu = new AvariceInventoryMenu(96, player.getInventory());
+        for (int index = 0; index < 9; index++) {
+            menu.setCarried(new ItemStack(Items.COBBLESTONE, index + 1));
+            menu.clicked(31 + index, 0, ContainerInput.PICKUP, player);
+            require(player.getInventory().getItem(index).is(Items.COBBLESTONE), "creative hotbar rejected item at " + index);
+            require(menu.getSlot(31 + index).mayPickup(player), "creative hotbar locked item at " + index);
+        }
+        player.getInventory().setItem(3, new ItemStack(Items.IRON_SWORD));
+        menu.setCarried(new ItemStack(Items.POTION));
+        menu.clicked(34, 0, ContainerInput.PICKUP, player);
+        require(player.getInventory().getItem(3).is(Items.POTION), "creative weapon slot prevented replacement");
+        player.getInventory().setItem(5, ItemStack.EMPTY);
+        var arrows = new ItemStack(Items.ARROW, 16);
+        require(player.getInventory().add(5, arrows) && player.getInventory().getItem(5).is(Items.ARROW), "creative arrows were banked instead of placed");
+        com.revilodev.avarice.combat.Ranged.migrate(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Pre(player));
+        require(player.getInventory().getItem(3).is(Items.POTION) && player.getInventory().getItem(5).is(Items.ARROW), "creative tick ejected hotbar items");
+        player.getInventory().clearContent();
+        menu.setCarried(ItemStack.EMPTY);
+    }
+
     public static void check(ServerPlayer player) {
         var arsenal =
                 net.minecraft.tags.TagKey.create(

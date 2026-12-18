@@ -29,13 +29,15 @@ public final class RoomGuides {
     private static final ContextKey<Snapshot> GUIDES = new ContextKey<>(Identifier.fromNamespaceAndPath("avarice", "room_guides"));
     private static volatile Snapshot snapshot = new Snapshot(null, List.of(), List.of());
 
+    private static boolean enabled = true;
+    public static void toggle() { enabled = !enabled; }
     private RoomGuides() { }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
         var level = client.level;
-        if (client.player == null || level == null || !DevEnv.enabled()) {
+        if (client.player == null || level == null || !DevEnv.enabled() || !enabled) {
             snapshot = new Snapshot(null, List.of(), List.of());
             return;
         }
@@ -45,8 +47,8 @@ public final class RoomGuides {
                 .toList();
         var markers = RoomEditData.nearby(level, client.player.blockPosition(), RoomAuthoring.AXE_RANGE).stream()
                 .filter(editor -> !editor.isController() && editor.marker() != null)
-                .filter(editor -> editor.marker().type() == RoomMarkerType.MOB_SPAWN || editor.marker().type() == RoomMarkerType.LOOT_SPAWN)
-                .map(editor -> new MarkerGuide(level, editor.getBlockPos(), editor.marker().radius()))
+                .filter(editor -> editor.marker().type() == RoomMarkerType.MOB_SPAWN || editor.marker().type() == RoomMarkerType.LOOT_SPAWN || editor.marker().type() == RoomMarkerType.CONNECTION || com.revilodev.avarice.room.MiniStructures.selected(editor.marker()))
+                .map(editor -> new MarkerGuide(level, editor.getBlockPos(), editor.marker().radius(), editor.marker().type(), editor.marker().dataId(), editor.marker().facing()))
                 .toList();
         snapshot = new Snapshot(level, guides, markers);
     }
@@ -77,12 +79,35 @@ public final class RoomGuides {
                 }
             }
             for (var marker : visible.markers()) {
-                renderMarkerRadius(marker);
+                renderMarkerRadius(marker, visible.markers());
             }
         }
     }
 
-    private static void renderMarkerRadius(MarkerGuide marker) {
+    private static void renderMarkerRadius(MarkerGuide marker, List<MarkerGuide> markers) {
+        if (marker.type() == RoomMarkerType.CONNECTION) {
+            var direction = net.minecraft.core.Direction.byName(marker.facing());
+            var start = net.minecraft.world.phys.Vec3.atCenterOf(marker.pos()).add(0, .6, 0);
+            var end = start.add(direction.getStepX() * 1.5, 0, direction.getStepZ() * 1.5);
+            Gizmos.line(start, end, 0xff88ccff, 2F).setAlwaysOnTop();
+            Gizmos.line(end, end.add(-direction.getStepX() * .4 + direction.getStepZ() * .3, 0, -direction.getStepZ() * .4 - direction.getStepX() * .3), 0xff88ccff, 2F).setAlwaysOnTop();
+            Gizmos.line(end, end.add(-direction.getStepX() * .4 - direction.getStepZ() * .3, 0, -direction.getStepZ() * .4 + direction.getStepX() * .3), 0xff88ccff, 2F).setAlwaysOnTop();
+            return;
+        }
+        if (marker.type() == RoomMarkerType.POINT_OF_INTEREST) {
+            AABB maximum = null;
+            for (var definition : com.revilodev.avarice.client.ui.ClientRoomAuthoring.minis) {
+                if (!com.revilodev.avarice.room.MiniStructures.matches(definition, marker.selector())) continue;
+                for (var rotation : definition.allowedRotations()) {
+                    var local = new com.revilodev.avarice.room.RoomPlacement(new com.revilodev.avarice.room.RoomSnapshot(definition, List.of()), BlockPos.ZERO, rotation);
+                    var start = marker.pos().subtract(local.at(definition.originX(), definition.originY(), definition.originZ()));
+                    var box = new AABB(start.getX(), start.getY(), start.getZ(), start.getX() + local.width(), start.getY() + definition.height(), start.getZ() + local.depth());
+                    maximum = maximum == null ? box : maximum.minmax(box);
+                }
+            }
+            if (maximum != null) Gizmos.cuboid(maximum, GizmoStyle.stroke(0xffffcf65, 1.5F)).setAlwaysOnTop();
+            return;
+        }
         var center = net.minecraft.world.phys.Vec3.atCenterOf(marker.pos());
         net.minecraft.world.phys.Vec3 previous = null;
         int segments = 96;
@@ -90,7 +115,17 @@ public final class RoomGuides {
             double angle = Math.PI * 2.0D * index / segments;
             double radius = visibleRadius(marker.level(), marker.pos(), marker.radius(), angle);
             var current = center.add(Math.cos(angle) * radius, 0.05D, Math.sin(angle) * radius);
-            if (previous != null) Gizmos.line(previous, current, 0xffff4f65, 2.0F).setAlwaysOnTop();
+            if (previous != null) {
+                var midpoint = previous.add(current).scale(.5);
+                boolean interior = marker.type() == RoomMarkerType.LOOT_SPAWN && markers.stream().anyMatch(other -> {
+                    if (other == marker || other.type() != RoomMarkerType.LOOT_SPAWN || other.pos().getY() != marker.pos().getY()) return false;
+                    var c = net.minecraft.world.phys.Vec3.atCenterOf(other.pos());
+                    double angleTo = Math.atan2(midpoint.z - c.z, midpoint.x - c.x);
+                    double limit = visibleRadius(other.level(), other.pos(), other.radius(), angleTo);
+                    return Math.hypot(midpoint.x - c.x, midpoint.z - c.z) < limit - .01;
+                });
+                if (!interior) Gizmos.line(previous, current, marker.type() == RoomMarkerType.MOB_SPAWN ? 0xff55ee77 : 0xffff4f65, 2.0F).setAlwaysOnTop();
+            }
             previous = current;
         }
     }
@@ -108,11 +143,12 @@ public final class RoomGuides {
     }
 
     private static boolean blocksMarkerPath(ClientLevel level, BlockPos position) {
+        if (level.getBlockState(position).is(com.revilodev.avarice.registry.AvariceBlocks.ROOM_MARKER.get())) return false;
         return !level.getBlockState(position).getCollisionShape(level, position).isEmpty();
     }
 
     private record Snapshot(ClientLevel level, List<Guide> guides, List<MarkerGuide> markers) { }
 
     private record Guide(BlockPos controller, BlockPos first, BlockPos second, boolean editing, String name) { }
-    private record MarkerGuide(ClientLevel level, BlockPos pos, int radius) { }
+    private record MarkerGuide(ClientLevel level, BlockPos pos, int radius, RoomMarkerType type, String selector, String facing) { }
 }

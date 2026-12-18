@@ -16,7 +16,11 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceBlocks.STASH.get(), "Stash");
         add(AvariceBlocks.ARCHIVE.get(), "Archive Keeper");
         add(AvariceBlocks.DAYLIGHT.get(), "Daylight Generator");
+        add(AvariceBlocks.SACRIFICE.get(), "Sacrifice Altar");
+        add(AvariceItems.HUNTERS_COMPASS.get(), "Hunter's Compass");
         add(AvariceBlocks.TEST_CRAFTER.get(), "Test Crafter");
+        add(AvariceBlocks.MINI_CONTROLLER.get(), "Mini Structure");
+        add("key.avarice.marker_outlines", "Toggle marker outlines");
         add(AvariceBlocks.ROOM_CONTROLLER.get(), "Dungeon Structure");
         add(AvariceBlocks.ROOM_MARKER.get(), "Room Marker");
         add(AvariceBlocks.DUNGEON_SPACE.get(), "Dungeon Space");

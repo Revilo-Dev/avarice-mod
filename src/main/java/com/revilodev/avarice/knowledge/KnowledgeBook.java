@@ -23,6 +23,27 @@ public final class KnowledgeBook extends Item {
         return book;
     }
 
+    public static ItemStack roll(ServerPlayer player) {
+        int floor = com.revilodev.avarice.dungeon.DungeonRunManager.get(player.level().getServer())
+                .findActiveRun(player.getUUID()).map(com.revilodev.avarice.dungeon.DungeonRun::currentFloor).orElse(1);
+        var progress = KnowledgeData.get(player).progress(player);
+        var available = Knowledge.get(player.level().getServer()).entries().stream()
+                .filter(entry -> entry.dungeonFloor() > 0 && entry.dungeonFloor() <= floor && !entry.researchable())
+                .filter(entry -> entry.category() != Knowledge.Category.PROGRESSION
+                        || KnowledgeData.canUnlock(progress, entry)
+                        && KnowledgeData.canUnlock(progress, Knowledge.get(player.level().getServer()).find(entry.teaches())))
+                .toList();
+        if (available.isEmpty()) return new ItemStack(AvariceItems.KNOWLEDGE_BOOK.get());
+        var entry = available.get(player.getRandom().nextInt(available.size()));
+        if (progress.unlocked().contains(entry.id())) {
+            var book = new ItemStack(AvariceItems.KNOWLEDGE_BOOK.get());
+            book.set(AvariceDataComponents.KNOWLEDGE_ID.get(), Knowledge.POINT);
+            book.set(DataComponents.CUSTOM_NAME, Component.literal("Knowledge Point: " + entry.title()));
+            return book;
+        }
+        return create(entry);
+    }
+
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
@@ -30,18 +51,7 @@ public final class KnowledgeBook extends Item {
             serverPlayer.sendSystemMessage(Component.literal("Return to The Abyss to redeem knowledge."));
             return InteractionResult.FAIL;
         }
-        ItemStack book = player.getItemInHand(hand);
-        String id = book.getOrDefault(AvariceDataComponents.KNOWLEDGE_ID.get(), Knowledge.POINT);
-        var entry = Knowledge.get(serverPlayer.level().getServer()).find(id);
-        var data = KnowledgeData.get(serverPlayer);
-        int points = data.progress(serverPlayer).points();
-        if (!data.redeem(serverPlayer, id, entry)) {
-            serverPlayer.sendSystemMessage(Component.literal("This knowledge cannot be redeemed yet."));
-            return InteractionResult.FAIL;
-        }
-        book.shrink(1);
-        serverPlayer.sendSystemMessage(Component.literal(data.progress(serverPlayer).points() > points
-                ? "+1 knowledge point" : "Knowledge unlocked: " + entry.title()));
+        serverPlayer.sendSystemMessage(Component.literal("Bring this book to the Archive Keeper to claim its knowledge"));
         return InteractionResult.SUCCESS;
     }
 }

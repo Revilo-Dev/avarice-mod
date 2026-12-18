@@ -30,13 +30,14 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 public final class AvariceClientEvents {
     private static ConfigFileWatcher watcher;
     static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(Avarice.MODID, "development"));
-    static final KeyMapping INSPECT = new KeyMapping("key.avarice.inspect", InputConstants.KEY_MINUS, CATEGORY);
-    static final KeyMapping RELOAD_UI = new KeyMapping("key.avarice.reload_ui", InputConstants.KEY_F9, CATEGORY);
+    static final KeyMapping INSPECT = new KeyMapping("key.avarice.inspect", InputConstants.KEY_F9, CATEGORY);
+    static final KeyMapping RELOAD_UI = new KeyMapping("key.avarice.reload_ui", InputConstants.KEY_F8, CATEGORY);
     static final KeyMapping INVENTORY = new KeyMapping("key.avarice.inventory", InputConstants.KEY_E, CATEGORY);
     static final KeyMapping TOGGLE_MAGNET = new KeyMapping("key.avarice.toggle_magnet", InputConstants.KEY_F6, CATEGORY);
+    static final KeyMapping MARKERS = new KeyMapping("key.avarice.marker_outlines", InputConstants.KEY_F7, CATEGORY);
     private static boolean inspectKeyDown;
     private AvariceClientEvents() { }
-    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
+    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(MARKERS); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         while (ClientScreenAccess.current() == null && INVENTORY.consumeClick()) {
@@ -44,7 +45,8 @@ public final class AvariceClientEvents {
             else net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new OpenAvariceInventoryPayload());
         }
         while (TOGGLE_MAGNET.consumeClick()) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(ToggleMagnetPayload.INSTANCE);
-        boolean inspectDown = InputConstants.isKeyDown(InputConstants.KEY_MINUS);
+        while (MARKERS.consumeClick()) com.revilodev.avarice.client.render.RoomGuides.toggle();
+        boolean inspectDown = InputConstants.isKeyDown(InputConstants.KEY_F9);
         if (inspectDown && !inspectKeyDown) toggleInspector();
         inspectKeyDown = inspectDown;
         if (!developmentEnabled()) return;
@@ -56,7 +58,8 @@ public final class AvariceClientEvents {
     }
     @SubscribeEvent public static void startWatcher(ClientStartedEvent event) {
         event.getClient().options.keyInventory.setKey(InputConstants.UNKNOWN);
-        INSPECT.setKey(InputConstants.getKey("key.keyboard.minus"));
+        RELOAD_UI.setKey(InputConstants.getKey("key.keyboard.f8"));
+        INSPECT.setKey(InputConstants.getKey("key.keyboard.f9"));
         KeyMapping.resetMapping();
         event.getClient().options.save();
         if (!developmentEnabled() || watcher != null) return;

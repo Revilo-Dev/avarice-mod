@@ -155,6 +155,13 @@ public final class FloorBuilder {
 
     private static FloorData data(ServerLevel level) { return level.getDataStorage().computeIfAbsent(FloorData.TYPE); }
 
+    public static List<com.revilodev.avarice.knowledge.Survey.Room> mapRooms(ServerLevel level, UUID run, int floor) {
+        return data(level).floors.entrySet().stream()
+                .filter(entry -> entry.getKey().endsWith("/" + floor) && entry.getValue().run().equals(run) && entry.getValue().complete())
+                .flatMap(entry -> entry.getValue().boxes().stream())
+                .map(box -> new com.revilodev.avarice.knowledge.Survey.Room(box.x(), box.y(), box.z(), box.endX(), box.endY(), box.endZ())).toList();
+    }
+
     private record Box(int x, int y, int z, int endX, int endY, int endZ) {
         static Box of(RoomPlacement piece) {
             var pos = piece.origin().offset(-1, -1, -1);
