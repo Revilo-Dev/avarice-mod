@@ -13,7 +13,7 @@
     "id": "samurai_set",
     "name": "Samurai Set",
     "total": 10.0,
-    "resistance": 0.18,
+    "resistance": 0.126,
     "knockback": 0.16,
     "items": {
       "helmet": "avarice:samurai_helmet",
@@ -31,7 +31,7 @@
     },
     {
       "id": "resistance",
-      "value": 0.05,
+      "value": 0.034999999999999996,
       "domain": "runic",
       "optional": false
     },

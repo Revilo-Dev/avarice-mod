@@ -5,101 +5,101 @@
     {
       "type": "item",
       "id": "minecraft:gold_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "minecraft:copper_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "minecraft:iron_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "minecraft:rotten_flesh",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "minecraft:bone",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:hardened_flesh",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:shattered_bones",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:metal_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:mana_steel_scrap",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:mana_steel_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:scrap_metal",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:rusty_coin",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "stat_rune",
       "stat": "random",
-      "weight": 5
+      "weight": 3
     },
     {
       "type": "effect_rune",
       "enchantment": "minecraft:thorns",
-      "weight": 1
+      "weight": 3
     },
     {
       "type": "weapon",
       "item": "avarice:mana_steel_sword",
-      "weight": 5,
+      "weight": 3,
       "preapplied_runes": {
         "min": 0,
         "max": 2,

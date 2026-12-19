@@ -59,7 +59,7 @@ public final class SurveyClient {
             double minZ = Math.min(camera.z, discovery.rooms().stream().mapToInt(Survey.Room::z).min().orElse(0));
             double maxZ = Math.max(camera.z, discovery.rooms().stream().mapToInt(Survey.Room::endZ).max().orElse(0) + 1);
             centerX = (minX + maxX) / 2; centerZ = (minZ + maxZ) / 2;
-            scale = (float)Math.min(4, Math.min((graphics.guiWidth() - 40) / Math.max(1, maxX - minX), (graphics.guiHeight() - 40) / Math.max(1, maxZ - minZ)));
+            scale = (float)Math.min(4, Math.min((graphics.guiWidth() * .65 - 40) / Math.max(1, maxX - minX), (graphics.guiHeight() * .65 - 40) / Math.max(1, maxZ - minZ)));
         }
         float screenX = full ? graphics.guiWidth() / 2F : left + 35;
         float screenZ = full ? graphics.guiHeight() / 2F : top + 35;

@@ -14,7 +14,7 @@
     "id": "warlord_set",
     "name": "Warlord Set",
     "total": 14.0,
-    "resistance": 0.44,
+    "resistance": 0.308,
     "knockback": 0.36,
     "items": {
       "helmet": "avarice:warlock_helmet",
@@ -26,7 +26,7 @@
   "armor_stats": [
     {
       "id": "resistance",
-      "value": 0.11,
+      "value": 0.077,
       "domain": "runic",
       "optional": false
     },

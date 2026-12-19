@@ -36,7 +36,7 @@ public final class AvariceHud {
             texture("cards/modifiers/more-mobs"),
             texture("cards/modifiers/more-speed"),
             texture("cards/modifiers/more-leech"));
-    private static final String[] MODIFIER_NAMES = {"Enemy health", "Enemy damage", "Enemy quantity", "Enemy speed", "Enemy leech", "Coins", "Loot quantity", "Loot quality", "Dungeon xp"};
+    private static final String[] MODIFIER_NAMES = {"Enemy health", "Enemy damage", "Enemy quantity", "Enemy speed", "Enemy leech", "Coins", "Loot quantity", "Loot quality", "Dungeon xp", "Elite encounters", "Loot chance"};
     private static final int[] MODIFIER_PERCENT = {5, 5, 10, 3, 0, 5, 5, 5, 3};
 
     private AvariceHud() { }
@@ -106,9 +106,7 @@ public final class AvariceHud {
         int panelY = graphics.guiHeight() / 2 - 70;
         int panelWidth = 184;
         int panelHeight = 27 + Math.max(1, entries) * 18;
-        graphics.fill(panelX + 3, panelY + 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x60000000);
-        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xD0100D18);
-        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF8C5BCA);
+        UiTextures.panel(graphics, panelX, panelY, panelWidth, panelHeight);
         graphics.text(font, "MODIFIERS", panelX + 10, panelY + 8, 0xFFF3D78A, true);
         graphics.text(font, DungeonModifiersClient.cardCounts().stream().mapToInt(Integer::intValue).sum() + "/" + DungeonModifiersClient.capacity(), panelX + panelWidth - 35, panelY + 8, 0xFFB9B4C8, false);
         if (entries == 0) {

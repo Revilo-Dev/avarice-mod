@@ -6,7 +6,8 @@
     "north": "avarice:block/lootbox/epic-lootbox-side",
     "south": "avarice:block/lootbox/epic-lootbox-side",
     "west": "avarice:block/lootbox/epic-lootbox-side",
-    "east": "avarice:block/lootbox/epic-lootbox-side"
+    "east": "avarice:block/lootbox/epic-lootbox-side",
+    "particle": "avarice:block/lootbox/epic-lootbox-side"
   },
   "elements": [
     {

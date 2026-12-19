@@ -6,7 +6,8 @@
     "north": "avarice:block/lootbox/legendary-lootbox-side",
     "south": "avarice:block/lootbox/legendary-lootbox-side",
     "west": "avarice:block/lootbox/legendary-lootbox-side",
-    "east": "avarice:block/lootbox/legendary-lootbox-side"
+    "east": "avarice:block/lootbox/legendary-lootbox-side",
+    "particle": "avarice:block/lootbox/legendary-lootbox-side"
   },
   "elements": [
     {

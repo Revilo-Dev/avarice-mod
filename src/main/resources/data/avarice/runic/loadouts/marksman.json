@@ -13,7 +13,7 @@
     "id": "marksman_set",
     "name": "Marksman Set",
     "total": 9.0,
-    "resistance": 0.12,
+    "resistance": 0.08399999999999999,
     "knockback": 0.12,
     "items": {
       "helmet": "avarice:marksman_helmet",
@@ -25,7 +25,7 @@
   "armor_stats": [
     {
       "id": "resistance",
-      "value": 0.05,
+      "value": 0.034999999999999996,
       "domain": "runic",
       "optional": false
     },

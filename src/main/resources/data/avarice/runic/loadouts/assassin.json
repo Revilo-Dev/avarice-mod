@@ -14,7 +14,7 @@
     "id": "assassin_set",
     "name": "Assassin Set",
     "total": 2.0,
-    "resistance": 0.04,
+    "resistance": 0.027999999999999997,
     "knockback": 0.04,
     "items": {
       "helmet": "avarice:assassin_helmet",

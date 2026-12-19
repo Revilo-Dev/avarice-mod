@@ -23,9 +23,7 @@ public final class DungeonLoadingScreen extends Screen {
         int panelX = (width - panelWidth) / 2;
         int panelY = (height - panelHeight) / 2;
         graphics.fill(0, 0, width, height, 0xFF08070D);
-        graphics.fill(panelX + 4, panelY + 5, panelX + panelWidth + 4, panelY + panelHeight + 5, 0x70000000);
-        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xFF17131F);
-        graphics.fill(panelX, panelY, panelX + panelWidth, panelY + 2, 0xFF8C5BCA);
+        UiTextures.panel(graphics, panelX, panelY, panelWidth, panelHeight);
         graphics.fill(panelX + 18, panelY + 30, panelX + panelWidth - 18, panelY + 31, 0xFF332641);
         graphics.fill(panelX + 18, panelY + 30, panelX + 18 + Math.round((panelWidth - 36) * (0.22F + pulse * 0.68F)), panelY + 31, 0xFFE0A8FF);
         String eyebrow = "DUNGEON DESCENT";

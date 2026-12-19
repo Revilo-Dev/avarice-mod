@@ -13,7 +13,7 @@
     "id": "nomad_set",
     "name": "Nomad Set",
     "total": 7.0,
-    "resistance": 0.06,
+    "resistance": 0.041999999999999996,
     "knockback": 0.06,
     "items": {
       "helmet": "avarice:nomad_helmet",
@@ -31,7 +31,7 @@
     },
     {
       "id": "resistance",
-      "value": 0.03,
+      "value": 0.020999999999999998,
       "domain": "runic",
       "optional": false
     },

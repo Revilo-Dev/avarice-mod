@@ -14,7 +14,7 @@
     "id": "berserker_set",
     "name": "Berserker Set",
     "total": 9.0,
-    "resistance": 0.16,
+    "resistance": 0.11199999999999999,
     "knockback": 0.06,
     "items": {
       "helmet": "avarice:beserker_helmet",
@@ -26,7 +26,7 @@
   "armor_stats": [
     {
       "id": "resistance",
-      "value": 0.05,
+      "value": 0.034999999999999996,
       "domain": "runic",
       "optional": false
     },

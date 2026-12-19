@@ -61,6 +61,7 @@ public final class LootCrateBlock extends Block {
                 || player.getMainHandItem().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.parse("c:tools/paxel")));
         if (paxel || state.getValue(HITS) == 2) { open(level, pos, state.getValue(RARITY), player); return; }
         if (state.getValue(SHAKE) != 0) return;
+        level.destroyBlockProgress(pos.hashCode(), pos, state.getValue(HITS) == 0 ? 3 : 7);
         level.setBlock(pos, state.setValue(HITS, state.getValue(HITS) + 1).setValue(SHAKE, 3), Block.UPDATE_ALL);
         level.scheduleTick(pos, state.getBlock(), 2);
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.WOOD_HIT, net.minecraft.sounds.SoundSource.BLOCKS, .8F, 1);
@@ -82,6 +83,7 @@ public final class LootCrateBlock extends Block {
 
     private static void open(Level level, BlockPos pos, LootboxRarity rarity, ServerPlayer player) {
         if (!(level.getBlockState(pos).getBlock() instanceof LootCrateBlock)) return;
+        level.destroyBlockProgress(pos.hashCode(), pos, -1);
         level.removeBlock(pos, false);
         if (level instanceof ServerLevel serverLevel) {
             RandomSource random = serverLevel.getRandom();
@@ -92,19 +94,17 @@ public final class LootCrateBlock extends Block {
             var curve = com.revilodev.avarice.runic.GearData.current().progression();
             double quality = Math.clamp(curve.quality(floor) + modifiers.rarityBonusModifier(), 0, 1);
             if (random.nextDouble() < quality) rarity = LootboxRarity.values()[Math.min(LootboxRarity.values().length - 1, rarity.ordinal() + 1)];
-            int count = Math.clamp((int)Math.round(rarity.itemCount(random) * curve.quantity(floor) * (1 + modifiers.quantityBonusModifier())), 1, 128);
+            int count = Math.clamp((int)Math.round(Math.max(1, rarity.itemCount(random) / 2) * curve.quantity(floor) * (1 + modifiers.quantityBonusModifier())), 1, 128);
             for (int index = 0; index < count; index++) {
                 ItemStack item = loot(serverLevel, rarity, random, player);
                 if (!com.revilodev.avarice.knowledge.Research.allows(player, item)) item = new ItemStack(AvariceItems.RUSTY_COIN.get());
                 if (item.isEmpty()) continue;
                 serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, item));
-                serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(item)),
-                        pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 8,
-                        0.25, 0.35, 0.25, 0.08);
+
             }
             serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,
                     com.revilodev.avarice.registry.AvariceBlocks.LOOT_CRATE.get().defaultBlockState().setValue(RARITY, rarity)), pos.getX() + 0.5, pos.getY() + 0.5,
-                    pos.getZ() + 0.5, 32, 0.35, 0.35, 0.35, 0.18);
+                    pos.getZ() + 0.5, 12, 0.2, 0.2, 0.2, 0.04);
             serverLevel.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_BREAK,
                     net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.8F + random.nextFloat() * 0.4F);
         }

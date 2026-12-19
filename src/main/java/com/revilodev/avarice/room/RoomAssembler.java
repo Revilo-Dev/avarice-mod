@@ -708,6 +708,8 @@ public final class RoomAssembler {
             entity.addTag(mobTag);
             if (entity instanceof net.minecraft.world.entity.Mob mob) {
                 mob.setPersistenceRequired();
+                var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                if (attack != null) attack.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:dungeon_damage"), .1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
             }
             if (level.addFreshEntity(entity)) spawned++;

@@ -87,6 +87,7 @@ public final class Debug {
         }
         if (!action.equals("new") && player.level().dimension().equals(AvariceDimensions.DUNGEON)) { manager.openSelectionMenu(player); return 1; }
         var leave = manager.enterAbyss(player); if (!leave.success()) return result(source, leave);
+        if (action.equals("new")) LoadoutPresetRegistry.clearDungeonEquipment(player);
         return result(source, manager.startRun(player));
     }
     private static int result(CommandSourceStack source, DungeonOperationResult result) {

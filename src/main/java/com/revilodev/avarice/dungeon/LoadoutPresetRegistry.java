@@ -400,7 +400,7 @@ public final class LoadoutPresetRegistry {
                 });
     }
 
-    private static void clearDungeonEquipment(ServerPlayer player) {
+    public static void clearDungeonEquipment(ServerPlayer player) {
         for (int index = 0; index < player.getInventory().getNonEquipmentItems().size(); index++)
             if (isBound(player.getInventory().getNonEquipmentItems().get(index)))
                 player.getInventory().setItem(index, ItemStack.EMPTY);

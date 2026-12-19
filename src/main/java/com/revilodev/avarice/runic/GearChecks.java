@@ -224,7 +224,7 @@ public final class GearChecks {
             var weaponTypes = new java.util.HashSet<String>();
             String material = LoadoutPresetRegistry.materialAtFloor(floor);
             var materialTag = net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.parse("avarice:runic_materials/" + material));
-            for (int i = 0; i < 400; i++) {
+            for (int i = 0; i < 3000; i++) {
                 var item = Gear.loot(level, "rare", random, floor);
                 if (!item.has(ModDataComponents.RUNE_SLOTS_CAPACITY.get())) continue;
                 boolean allowedMaterial = snapshot.progression().materials().stream().anyMatch(m -> snapshot.progression().weight(m, floor) > 0

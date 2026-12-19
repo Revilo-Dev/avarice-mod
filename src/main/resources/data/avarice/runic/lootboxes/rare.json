@@ -5,94 +5,94 @@
     {
       "type": "item",
       "id": "minecraft:diamond",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:dark_essence",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:saphire",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:solar_shard",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:ruby",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:lunarium_scrap",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:lunarium_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:ignium_scrap",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:ignium_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:iridium_scrap",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:iridium_ingot",
-      "weight": 10,
+      "weight": 100,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "stat_rune",
       "stat": "random",
-      "weight": 5
+      "weight": 3
     },
     {
       "type": "effect_rune",
       "enchantment": "minecraft:thorns",
-      "weight": 1
+      "weight": 3
     },
     {
       "type": "weapon",
       "item": "avarice:ignite_sword",
-      "weight": 5,
+      "weight": 3,
       "preapplied_runes": {
         "min": 0,
         "max": 2,

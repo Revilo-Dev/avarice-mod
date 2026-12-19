@@ -190,6 +190,7 @@ public final class AvariceServerEvents {
         var manager = DungeonRunManager.get(player.level().getServer());
         if (manager.findActiveRun(player.getUUID()).isPresent()) manager.failAfterDeath(player);
         manager.flushCompletion(player);
+        com.revilodev.avarice.dungeon.LoadoutPresetRegistry.clearDungeonEquipment(player);
     }
 
     @SubscribeEvent
@@ -269,6 +270,11 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
+        var block = event.getLevel().getBlockState(event.getPos()).getBlock();
+        if (event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON) && !event.getEntity().isCreative()
+                && (block instanceof net.minecraft.world.level.block.CarpetBlock || block instanceof net.minecraft.world.level.block.TorchBlock || block instanceof net.minecraft.world.level.block.WallTorchBlock)) {
+            event.setCanceled(true); return;
+        }
         if (!AvariceInventorySlots.canUseWeapon(event.getEntity(), event.getHand())) {
             event.setCanceled(true);
             return;

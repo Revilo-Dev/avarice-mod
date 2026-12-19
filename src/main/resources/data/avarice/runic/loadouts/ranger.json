@@ -13,7 +13,7 @@
     "id": "ranger_set",
     "name": "Ranger Set",
     "total": 7.0,
-    "resistance": 0.08,
+    "resistance": 0.055999999999999994,
     "knockback": 0.06,
     "items": {
       "helmet": "avarice:ranger_helmet",
@@ -31,7 +31,7 @@
     },
     {
       "id": "resistance",
-      "value": 0.05,
+      "value": 0.034999999999999996,
       "domain": "runic",
       "optional": false
     },

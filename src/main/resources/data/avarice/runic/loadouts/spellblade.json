@@ -13,7 +13,7 @@
     "id": "spellblade_set",
     "name": "Spellblade Set",
     "total": 10.0,
-    "resistance": 0.18,
+    "resistance": 0.126,
     "knockback": 0.12,
     "items": {
       "helmet": "avarice:spellblade_helmet",
@@ -25,7 +25,7 @@
   "armor_stats": [
     {
       "id": "resistance",
-      "value": 0.05,
+      "value": 0.034999999999999996,
       "domain": "runic",
       "optional": false
     },
@@ -174,4 +174,3 @@
   ],
   "ammunition": []
 }
-
