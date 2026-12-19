@@ -28,6 +28,20 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class AvariceItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Avarice.MODID);
+    static {
+        for (String wood : List.of("chestnut", "mahogany", "timber", "willow")) ITEMS.addAlias(Identifier.parse("avarice:" + wood + "_planks"), Identifier.parse("avarice:" + wood + "_panel"));
+        ITEMS.addAlias(Identifier.parse("avarice:test_crafter"), Identifier.parse("minecraft:crafting_table"));
+    }
+    public static final java.util.List<DeferredItem<BlockItem>> DECOR = AvariceBlocks.DECOR.values().stream().map(ITEMS::registerSimpleBlockItem).toList();
+    public static final java.util.Map<String, DeferredItem<Item>> LOOT = lootItems();
+    private static java.util.Map<String, DeferredItem<Item>> lootItems() {
+        var items = new java.util.LinkedHashMap<String, DeferredItem<Item>>();
+        for (String id : List.of("spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "heart", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99)));
+        items.put("arcane_apple", ITEMS.registerSimpleItem("arcane_apple", properties -> properties.food(net.minecraft.world.food.Foods.APPLE)));
+        return java.util.Collections.unmodifiableMap(items);
+    }
+    public static final java.util.List<DeferredItem<BlockItem>> CARPETS = AvariceBlocks.CARPETS.values().stream().map(ITEMS::registerSimpleBlockItem).toList();
+    public static final DeferredItem<BlockItem> BOOKSHELF = ITEMS.registerSimpleBlockItem(AvariceBlocks.BOOKSHELF);
     public static final DeferredItem<BlockItem> DUNGEON_GATEWAY = ITEMS.register("dungeon_gateway", id -> new BlockItem(AvariceBlocks.DUNGEON_GATEWAY.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(99)));
     public static final DeferredItem<BlockItem> STASH = ITEMS.registerSimpleBlockItem(AvariceBlocks.STASH);
     public static final DeferredItem<BlockItem> ARCHIVE = ITEMS.registerSimpleBlockItem(AvariceBlocks.ARCHIVE);
@@ -35,7 +49,6 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> SACRIFICE = ITEMS.registerSimpleBlockItem(AvariceBlocks.SACRIFICE);
     public static final DeferredItem<Item> HUNTERS_COMPASS = ITEMS.registerSimpleItem("hunters_compass", properties -> properties.stacksTo(1)
             .component(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER, new net.minecraft.world.item.component.LodestoneTracker(java.util.Optional.empty(), false)));
-    public static final DeferredItem<BlockItem> TEST_CRAFTER = ITEMS.registerSimpleBlockItem(AvariceBlocks.TEST_CRAFTER);
     public static final DeferredItem<BlockItem> MINI_CONTROLLER = ITEMS.registerSimpleBlockItem(AvariceBlocks.MINI_CONTROLLER);
     public static final DeferredItem<BlockItem> ROOM_CONTROLLER = ITEMS.registerSimpleBlockItem(AvariceBlocks.ROOM_CONTROLLER);
     public static final DeferredItem<BlockItem> ROOM_MARKER = ITEMS.registerSimpleBlockItem(AvariceBlocks.ROOM_MARKER);
@@ -60,6 +73,17 @@ public final class AvariceItems {
     public static final DeferredItem<BoosterPackItem> EPIC_BOOSTER_PACK = booster("epic_booster_pack", BoosterRarity.EPIC, Rarity.EPIC);
     public static final DeferredItem<BoosterPackItem> LEGENDARY_BOOSTER_PACK = booster("legendary_booster_pack", BoosterRarity.LEGENDARY, Rarity.EPIC);
 
+    public static final DeferredItem<TierItem> MANA_STEEL_BATTLEAXE = combat("mana_steel_battleaxe", 8.0, -2.9, List.of());
+    public static final java.util.Map<String, DeferredItem<TierItem>> BATTLEAXES = java.util.Map.of(
+            "mana_steel", MANA_STEEL_BATTLEAXE,
+            "elixrite", combat("elixrite_battleaxe", 9, -2.9, List.of()),
+            "astrite", combat("astrite_battleaxe", 9, -2.9, List.of()),
+            "lunarium", combat("lunarium_battleaxe", 10, -2.9, List.of()),
+            "ignite", combat("ignite_battleaxe", 10, -2.9, List.of()),
+            "iridium", combat("iridium_battleaxe", 11, -2.9, List.of()),
+            "mythril", combat("mythril_battleaxe", 11, -2.9, List.of()),
+            "arcanium", combat("arcanium_battleaxe", 11, -2.9, List.of()),
+            "prismatic_steel", combat("prismatic_steel_battleaxe", 14, -2.9, List.of()));
     public static final DeferredItem<TierItem> MANA_STEEL_SWORD = sword("mana_steel_sword", 8.0, -2.4);
     public static final DeferredItem<TierItem> ELIXRITE_SWORD = sword("elixrite_sword", 9.0, -2.4);
     public static final DeferredItem<TierItem> ASTRITE_SWORD = sword("astrite_sword", 9.0, -2.3);

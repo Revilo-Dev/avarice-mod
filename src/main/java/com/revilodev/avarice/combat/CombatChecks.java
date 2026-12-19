@@ -22,6 +22,12 @@ public final class CombatChecks {
     }
 
     public static void check(GameTestHelper helper, ServerPlayer player) {
+        var elite = (net.minecraft.world.entity.Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:zombie")).create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+        Elites.apply(elite);
+        Elites.apply(elite);
+        require(Math.abs(elite.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).getValue() - 1.15) < .001, "elite scale did not apply exactly once");
+        require(elite.getCustomName().getString().startsWith("Elite ") && elite.isCustomNameVisible(), "elite name was missing");
+        require(Elites.chance(2) == 1 && Elites.chance(-2) == 0, "elite chance was not bounded");
         UUID id = UUID.randomUUID();
         Quiver bank = new Quiver();
         bank.deposit(id, new ItemStack(Items.ARROW, 40));

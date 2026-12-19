@@ -328,7 +328,7 @@ public final class LoadoutPresetRegistry {
     public static ItemStack weapon(String kind, int floor) {
         if (kind.equals("shield")) return new ItemStack(Items.SHIELD);
         String material = materialAtFloor(floor);
-        for (String namespace : List.of("avarice", "arsenal")) {
+        for (String namespace : List.of("arsenal", "avarice")) {
             Item item = optionalItem(namespace + ":" + material + "_" + kind, Items.AIR);
             if (item != Items.AIR) return new ItemStack(item);
         }
@@ -354,6 +354,10 @@ public final class LoadoutPresetRegistry {
 
     private static ItemStack weapon(String kind) {
         if (kind.equals("shield")) return new ItemStack(Items.SHIELD);
+        for (String namespace : List.of("avarice", "arsenal")) {
+            Item item = optionalItem(namespace + ":mana_steel_" + kind, Items.AIR);
+            if (item != Items.AIR) return new ItemStack(item);
+        }
         String[] ids =
                 switch (kind) {
                     case "dagger" ->
@@ -386,8 +390,8 @@ public final class LoadoutPresetRegistry {
                 switch (kind) {
                     case "short_bow", "long_bow" -> Items.BOW;
                     case "heavy_crossbow", "dual_crossbow", "scatter_crossbow" -> Items.CROSSBOW;
-                    case "battleaxe" -> AvariceItems.MANA_STEEL_AXE.get();
-                    case "hammer" -> AvariceItems.MANA_STEEL_AXE.get();
+                    case "battleaxe" -> AvariceItems.MANA_STEEL_BATTLEAXE.get();
+                    case "hammer" -> AvariceItems.MANA_STEEL_BATTLEAXE.get();
                     case "machete" -> AvariceItems.MANA_STEEL_SWORD.get();
                     default -> AvariceItems.MANA_STEEL_SWORD.get();
                 });

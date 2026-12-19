@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "avarice:block/carpet/brown/old-brown-carpet-large-north"
+  }
+}

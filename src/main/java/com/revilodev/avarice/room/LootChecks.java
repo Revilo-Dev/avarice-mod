@@ -14,6 +14,21 @@ public final class LootChecks {
 
     public static void check(GameTestHelper helper) {
         var level = helper.getLevel();
+        String previousDevTools = System.getProperty("avarice.devtools");
+        try {
+            System.setProperty("avarice.devtools", "true");
+            var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+            var context = net.minecraft.commands.CommandBuildContext.simple(level.registryAccess(), net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS);
+            com.revilodev.avarice.world.AvariceServerEvents.registerCommands(new net.neoforged.neoforge.event.RegisterCommandsEvent(
+                    dispatcher, net.minecraft.commands.Commands.CommandSelection.ALL, context));
+            int result = dispatcher.execute("avarice dev structure doorways set 1 minecraft:glass", level.getServer().createCommandSourceStack());
+            require(result == 1 && Doorways.get(level.getServer()).block("1", null).is(Blocks.GLASS), "numeric floor doorway command failed");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
+            throw new IllegalStateException("doorway command did not parse", error);
+        } finally {
+            if (previousDevTools == null) System.clearProperty("avarice.devtools");
+            else System.setProperty("avarice.devtools", previousDevTools);
+        }
         var doorways = Doorways.get(level.getServer());
         doorways.set("check_floor", Blocks.GLASS.defaultBlockState());
         require(doorways.block("check_floor", Blocks.STONE.defaultBlockState()).is(Blocks.GLASS), "doorway override was lost");

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:chestnut_panel",
+    "avarice:mahogany_panel",
+    "avarice:timber_panel",
+    "avarice:willow_panel",
+    "avarice:archive_bookshelf"
+  ]
+}

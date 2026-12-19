@@ -17,34 +17,10 @@ public final class AvariceCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avarice"))
                     .icon(() -> new ItemStack(AvariceItems.DUNGEON_GATEWAY.get()))
-                    .displayItems((parameters, output) -> {
-                        output.accept(AvariceItems.DUNGEON_GATEWAY.get());
-                        output.accept(AvariceItems.DUNGEON_EXIT.get());
-                        output.accept(AvariceItems.NEXT_FLOOR.get());
-                        output.accept(AvariceItems.COIN_PILE.get());
-                        output.accept(AvariceItems.KNOWLEDGE_BOOK_BLOCK.get());
-                        output.accept(AvariceItems.LOOT_CRATE.get());
-                        output.accept(AvariceItems.STASH.get());
-                        output.accept(AvariceItems.ARCHIVE.get());
-                        output.accept(AvariceItems.DAYLIGHT.get());
-                        output.accept(AvariceItems.SACRIFICE.get());
-                        output.accept(AvariceItems.HUNTERS_COMPASS.get());
-                        output.accept(AvariceItems.TEST_CRAFTER.get());
-                        output.accept(AvariceItems.POUCH.get());
-                        output.accept(AvariceItems.POUCH_8.get());
-                        output.accept(AvariceItems.POUCH_16.get());
-                        output.accept(AvariceItems.POUCH_32.get());
-                        output.accept(AvariceItems.KNOWLEDGE_BOOK.get());
-                        output.accept(AvariceItems.GATEWAY_CARD.get());
-                        output.accept(AvariceItems.BAIL_STONE.get());
-                        output.accept(AvariceItems.COMMON_BOOSTER_PACK.get());
-                        output.accept(AvariceItems.UNCOMMON_BOOSTER_PACK.get());
-                        output.accept(AvariceItems.RARE_BOOSTER_PACK.get());
-                        output.accept(AvariceItems.EPIC_BOOSTER_PACK.get());
-                        output.accept(AvariceItems.LEGENDARY_BOOSTER_PACK.get());
-                        AvariceItems.MATERIALS.forEach(item -> output.accept(item.get()));
-                        AvariceItems.CONTENT.stream().filter(item -> !isGear(item.getId().getPath())).forEach(item -> output.accept(item.get()));
-                    })
+                    .displayItems((parameters, output) -> AvariceItems.ITEMS.getEntries().stream()
+                            .filter(entry -> !(entry.get() instanceof net.minecraft.world.item.BlockItem) && !isGear(entry.getId().getPath()) || functional(entry.getId().getPath()))
+                            .sorted(java.util.Comparator.comparing(entry -> entry.getId().getPath()))
+                            .forEach(entry -> output.accept(entry.get())))
                     .build()
     );
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> ARMOR_AND_GEAR = TABS.register(
@@ -52,17 +28,28 @@ public final class AvariceCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avarice.armor_and_gear"))
                     .icon(() -> new ItemStack(AvariceItems.KNIGHT_HELMET.get()))
-                    .displayItems((parameters, output) -> {
-                        AvariceItems.ARMOR.forEach(item -> output.accept(item.get()));
-                        AvariceItems.CONTENT.stream()
-                                .filter(item -> isGear(item.getId().getPath()))
-                                .forEach(item -> output.accept(item.get()));
-                    })
+                    .displayItems((parameters, output) -> AvariceItems.ITEMS.getEntries().stream()
+                            .filter(entry -> isGear(entry.getId().getPath()))
+                            .sorted(java.util.Comparator.comparing(entry -> entry.getId().getPath()))
+                            .forEach(entry -> output.accept(entry.get())))
                     .build()
     );
 
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BLOCKS = TABS.register("blocks",
+            () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.avarice.blocks"))
+                    .icon(() -> new ItemStack(AvariceItems.BOOKSHELF.get()))
+                    .displayItems((parameters, output) -> AvariceItems.ITEMS.getEntries().stream()
+                            .filter(entry -> entry.get() instanceof net.minecraft.world.item.BlockItem)
+                            .filter(entry -> !functional(entry.getId().getPath()) && !java.util.Set.of("room_controller", "mini_controller", "room_marker", "dungeon_space").contains(entry.getId().getPath()))
+                            .sorted(java.util.Comparator.comparing(entry -> entry.getId().getPath()))
+                            .forEach(entry -> output.accept(entry.get())))
+                    .build());
+
+    private static boolean functional(String path) {
+        return java.util.Set.of("dungeon_gateway", "dungeon_exit", "next_floor", "coin_pile", "knowledge_book_block", "loot_crate", "stash", "archive", "daylight_generator", "sacrifice_altar").contains(path);
+    }
     private static boolean isGear(String path) {
-        return path.endsWith("_sword") || path.endsWith("_paxel") || path.endsWith("_magnet");
+        return path.endsWith("_helmet") || path.endsWith("_chestplate") || path.endsWith("_leggings") || path.endsWith("_boots") || path.endsWith("_battleaxe") || path.endsWith("_sword") || path.endsWith("_paxel") || path.endsWith("_magnet");
     }
 
     public static void buildOperatorItems(BuildCreativeModeTabContentsEvent event) {

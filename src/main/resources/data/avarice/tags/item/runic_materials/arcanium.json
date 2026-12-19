@@ -160,6 +160,7 @@
     {
       "id": "arsenal:arcanium_boots",
       "required": false
-    }
+    },
+    "avarice:arcanium_battleaxe"
   ]
 }

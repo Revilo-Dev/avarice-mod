@@ -46,7 +46,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         });
         addSlot(new Slot(trash, 0, TRASH_X, TRASH_Y) {
             @Override public boolean isActive() { return com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.TRASH); }
-            @Override public boolean mayPlace(ItemStack stack) { return com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.TRASH); }
+            @Override public boolean mayPlace(ItemStack stack) { return canTrash(stack) && com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.TRASH); }
             @Override public boolean mayPickup(Player player) { return false; }
             @Override public void set(ItemStack itemStack) {
                 super.set(itemStack);
@@ -99,9 +99,8 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int slotIndex) {
         if (!(player instanceof ServerPlayer serverPlayer) || slotIndex < 0 || slotIndex >= trashIndex()) return ItemStack.EMPTY;
         Slot sourceSlot = slots.get(slotIndex);
-        if (sourceSlot.container != player.getInventory()) return ItemStack.EMPTY;
+        if (SlotRules.locked(sourceSlot, player) || sourceSlot.container != player.getInventory()) return ItemStack.EMPTY;
         ItemStack source = sourceSlot.getItem();
-        if (!com.revilodev.avarice.knowledge.Research.allows(serverPlayer, source)) return ItemStack.EMPTY;
         if (!canSell(source)) return ItemStack.EMPTY;
         return sellAll(serverPlayer, slotIndex);
     }
@@ -110,19 +109,13 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         if (!com.revilodev.avarice.knowledge.Research.knows(serverPlayer, com.revilodev.avarice.knowledge.Knowledge.TRASH)) return ItemStack.EMPTY;
         if (slotIndex < 0 || slotIndex >= trashIndex()) return ItemStack.EMPTY;
         Slot sourceSlot = slots.get(slotIndex);
-        if (sourceSlot.container != serverPlayer.getInventory()) return ItemStack.EMPTY;
+        if (SlotRules.locked(sourceSlot, serverPlayer) || sourceSlot.container != serverPlayer.getInventory()) return ItemStack.EMPTY;
         ItemStack source = sourceSlot.getItem();
-        if (!com.revilodev.avarice.knowledge.Research.allows(serverPlayer, source)) return ItemStack.EMPTY;
         if (!canSell(source)) return ItemStack.EMPTY;
         ItemStack original = source.copy();
-        if (source.getItem() instanceof Pouch) {
-            sellPouch(source, serverPlayer);
-            sourceSlot.setByPlayer(source, original);
-            return original;
-        }
         long payout = 0;
         for (Slot slot : slots) {
-            if (slot.container != player.getInventory() || !ItemStack.isSameItemSameComponents(source, slot.getItem())
+            if (SlotRules.locked(slot, player) || slot.container != player.getInventory() || !ItemStack.isSameItemSameComponents(source, slot.getItem())
                     || !canSell(slot.getItem())) continue;
             payout = safeAdd(payout, payout(slot.getItem()));
             slot.setByPlayer(ItemStack.EMPTY, slot.getItem());
@@ -135,43 +128,23 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         ItemStack stack = trash.removeItemNoUpdate(0);
         if (stack.isEmpty()) return;
-        if (!com.revilodev.avarice.knowledge.Research.allows(serverPlayer, stack)) {
-            serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
-            return;
-        }
         if (!com.revilodev.avarice.knowledge.Research.knows(serverPlayer, com.revilodev.avarice.knowledge.Knowledge.TRASH)) {
             serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
             return;
         }
-        if (stack.getItem() instanceof Pouch pouch) {
-            sellPouch(stack, serverPlayer);
-            serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
-            return;
-        }
-        long payout = canSell(stack) ? payout(stack) : 0;
-        if (payout == 0) serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
-        else finishSale(serverPlayer, payout);
+        if (!canSell(stack)) serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+        else finishSale(serverPlayer, payout(stack));
     }
 
-    private static void sellPouch(ItemStack pouch, ServerPlayer player) {
-        List<ItemStack> remaining = new ArrayList<>();
-        long payout = 0;
-        for (ItemStack content : Pouch.contentsCopy(pouch)) {
-            if (canSell(content)) payout = safeAdd(payout, payout(content));
-            else remaining.add(content);
-        }
-        Pouch.setContents(pouch, remaining);
-        finishSale(player, payout);
+    public static boolean canTrash(ItemStack stack) { return trashable(stack, 0); }
+    private static boolean trashable(ItemStack stack, int depth) {
+        if (stack.isEmpty() || depth > 16 || AvariceInventorySlots.isWeapon(stack)) return false;
+        var container = stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        if (container != null && container.nonEmptyItemCopyStream().anyMatch(item -> !trashable(item, depth + 1))) return false;
+        var bundle = stack.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
+        return bundle == null || bundle.itemCopies().allMatch(item -> trashable(item, depth + 1));
     }
-
-    private static boolean canSell(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (stack.getItem() instanceof Pouch) {
-            return Pouch.contentsCopy(stack).stream().anyMatch(AvariceInventoryMenu::canSell);
-        }
-        if (protectedItem(stack)) return false;
-        return LootValue.isSellable(stack) && payout(stack) > 0;
-    }
+    private static boolean canSell(ItemStack stack) { return canTrash(stack); }
 
     public static boolean sacrificeable(ItemStack stack) {
         return !stack.isEmpty() && !protectedItem(stack) && LootValue.isSellable(stack) && LootValue.value(stack) > 0;

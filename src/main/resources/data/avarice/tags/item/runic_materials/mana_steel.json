@@ -160,6 +160,7 @@
     {
       "id": "arsenal:mana_steel_boots",
       "required": false
-    }
+    },
+    "avarice:mana_steel_battleaxe"
   ]
 }

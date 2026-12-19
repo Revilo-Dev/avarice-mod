@@ -30,7 +30,8 @@ public final class DungeonDeck {
         COINS(false, 5, "Coins", "Increases Mythic Coins earned"),
         LOOT_QUANTITY(false, 5, "Loot Quantity", "Increases dungeon loot quantity"),
         LOOT_QUALITY(false, 5, "Loot Quality", "Improves dungeon loot quality"),
-        XP(false, 3, "XP", "Increases dungeon XP earned");
+        XP(false, 3, "XP", "Increases dungeon XP earned"),
+        ELITES(false, 5, "Elite Encounters", "Adds 5 percentage points to the elite spawn chance");
 
         private final boolean negative;
         private final int percentPerCopy;
@@ -221,6 +222,7 @@ public final class DungeonDeck {
                 case LOOT_QUANTITY -> quantity += amount;
                 case LOOT_QUALITY -> rarity += amount;
                 case XP -> xp += amount;
+                case ELITES -> { }
             }
         }
         run.setModifiers(new Modifiers(enemyCount, health, damage, speed, leech, coins, quantity, rarity, xp));

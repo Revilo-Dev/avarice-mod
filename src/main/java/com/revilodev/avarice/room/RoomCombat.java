@@ -52,6 +52,7 @@ public final class RoomCombat {
     public static void clearRun(MinecraftServer server, UUID runId) {
         var encounters = ENCOUNTERS.get(server);
         if (encounters == null) return;
+        for (var encounter : encounters) if (encounter.runId().equals(runId)) encounter.restoreDoors();
         encounters.removeIf(encounter -> encounter.runId().equals(runId));
         if (encounters.isEmpty()) ENCOUNTERS.remove(server);
     }
@@ -76,16 +77,19 @@ public final class RoomCombat {
         if (!encounter.spawned() && isApproaching(server, encounter)) {
             for (MobSpawn spawn : encounter.spawns()) {
                 RoomAssembler.spawnMobs(encounter.level(), spawn.room(), spawn.marker(), encounter.floor(),
-                        encounter.mobTag(), encounter.floorMobTag());
+                        encounter.mobTag(), encounter.floorMobTag(), com.revilodev.avarice.dungeon.DungeonRunManager.get(server).eliteBonus(encounter.runId()));
             }
             encounter.spawned(true);
         }
         int remaining = encounter.level().getEntities(EntityTypeTest.forClass(Entity.class),
                 entity -> entity.entityTags().contains(encounter.mobTag())).size();
+        if (encounter.entered() && remaining == 0) encounter.restoreDoors();
+        if (encounter.entered() && remaining > 0) encounter.closeDoors(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level() != encounter.level() || !encounter.room().contains(player.blockPosition())) continue;
             if (remaining > 0 && !encounter.entered()) {
                 encounter.entered(true);
+                encounter.closeDoors(server);
             }
             boolean active = encounter.entered() && remaining > 0;
             Network.sendEnemyCounter(player, active, remaining);
@@ -119,7 +123,22 @@ public final class RoomCombat {
         private final RoomPlacement room;
         private final String mobTag;
         private final String floorMobTag;
+        private final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> previousDoors = new HashMap<>();
         private final List<BlockPos> doorways;
+        private void closeDoors(MinecraftServer server) {
+            String group = room.room().definition().markers().stream().filter(marker -> marker.type() == RoomMarkerType.CONNECTION)
+                    .map(RoomMarker::connectionId).findFirst().orElse("");
+            var block = Doorways.get(server).block(Integer.toString(floor), Doorways.get(server).block(group, null));
+            if (block == null) return;
+            for (var pos : doorways) {
+                previousDoors.putIfAbsent(pos, level.getBlockState(pos));
+                if (!level.getBlockState(pos).equals(block)) level.setBlock(pos, block, net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+        }
+        private void restoreDoors() {
+            previousDoors.forEach((pos, block) -> level.setBlock(pos, block, net.minecraft.world.level.block.Block.UPDATE_ALL));
+            previousDoors.clear();
+        }
         private final List<MobSpawn> spawns;
         private final int floor;
         private boolean entered;

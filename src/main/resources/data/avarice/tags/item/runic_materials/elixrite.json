@@ -160,6 +160,7 @@
     {
       "id": "arsenal:elixrite_boots",
       "required": false
-    }
+    },
+    "avarice:elixrite_battleaxe"
   ]
 }

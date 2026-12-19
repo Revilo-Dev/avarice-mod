@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "north=false,east=false,south=false,west=false": {
+      "model": "avarice:block/brown_carpet_small",
+      "y": 0
+    },
+    "north=true,east=false,south=false,west=false": {
+      "model": "avarice:block/brown_carpet_small-east",
+      "y": 90
+    },
+    "north=false,east=true,south=false,west=false": {
+      "model": "avarice:block/brown_carpet_small-west",
+      "y": 0
+    },
+    "north=true,east=true,south=false,west=false": {
+      "model": "avarice:block/brown_carpet_large-south-west",
+      "y": 0
+    },
+    "north=false,east=false,south=true,west=false": {
+      "model": "avarice:block/brown_carpet_small-west",
+      "y": 90
+    },
+    "north=true,east=false,south=true,west=false": {
+      "model": "avarice:block/brown_carpet_small-centre",
+      "y": 90
+    },
+    "north=false,east=true,south=true,west=false": {
+      "model": "avarice:block/brown_carpet_large-north-west",
+      "y": 0
+    },
+    "north=true,east=true,south=true,west=false": {
+      "model": "avarice:block/brown_carpet_large-west",
+      "y": 0
+    },
+    "north=false,east=false,south=false,west=true": {
+      "model": "avarice:block/brown_carpet_small-east",
+      "y": 0
+    },
+    "north=true,east=false,south=false,west=true": {
+      "model": "avarice:block/brown_carpet_large-south-east",
+      "y": 0
+    },
+    "north=false,east=true,south=false,west=true": {
+      "model": "avarice:block/brown_carpet_small-centre",
+      "y": 0
+    },
+    "north=true,east=true,south=false,west=true": {
+      "model": "avarice:block/brown_carpet_large-south",
+      "y": 0
+    },
+    "north=false,east=false,south=true,west=true": {
+      "model": "avarice:block/brown_carpet_large-north-east",
+      "y": 0
+    },
+    "north=true,east=false,south=true,west=true": {
+      "model": "avarice:block/brown_carpet_large-east",
+      "y": 0
+    },
+    "north=false,east=true,south=true,west=true": {
+      "model": "avarice:block/brown_carpet_large-north",
+      "y": 0
+    },
+    "north=true,east=true,south=true,west=true": {
+      "model": "avarice:block/brown_carpet_large-centre",
+      "y": 0
+    }
+  }
+}

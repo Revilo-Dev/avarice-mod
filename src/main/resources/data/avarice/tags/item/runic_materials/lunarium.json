@@ -160,6 +160,7 @@
     {
       "id": "arsenal:lunarium_boots",
       "required": false
-    }
+    },
+    "avarice:lunarium_battleaxe"
   ]
 }

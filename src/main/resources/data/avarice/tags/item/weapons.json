@@ -936,6 +936,15 @@
     "minecraft:bow",
     "minecraft:crossbow",
     "minecraft:trident",
-    "minecraft:mace"
+    "minecraft:mace",
+    "avarice:mana_steel_battleaxe",
+    "avarice:elixrite_battleaxe",
+    "avarice:astrite_battleaxe",
+    "avarice:lunarium_battleaxe",
+    "avarice:ignite_battleaxe",
+    "avarice:iridium_battleaxe",
+    "avarice:mythril_battleaxe",
+    "avarice:arcanium_battleaxe",
+    "avarice:prismatic_steel_battleaxe"
   ]
 }

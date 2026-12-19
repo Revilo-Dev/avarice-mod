@@ -136,7 +136,12 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
             Range count,
             Range preapplied,
             String pool,
-            boolean optional) {}
+            boolean optional, List<String> weaponKinds) {
+        public Entry(String type, String id, int weight, Range count, Range preapplied, String pool, boolean optional) {
+            this(type, id, weight, count, preapplied, pool, optional, List.of());
+        }
+        public Entry { weaponKinds = List.copyOf(weaponKinds); }
+    }
 
     public record Snapshot(
             Map<String, Preset> loadouts,
@@ -603,7 +608,18 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
             var pre = o.getAsJsonObject("preapplied_runes");
             Range preRange = pre == null ? new Range(0, 0) : range(pre);
             String name = pre == null ? "" : str(pre, "pool");
-            result.add(new Entry(type, id, weight, count, preRange, name, optional));
+            var weaponKinds = new ArrayList<String>();
+            if (o.has("weapon_types")) {
+                require(type.equals("weapon"), "weapon_types is only valid for weapon entries");
+                for (var weaponType : o.getAsJsonArray("weapon_types")) {
+                    String kind = weaponType.getAsString();
+                    require(Set.of("sword", "dagger", "longsword", "glaive", "hammer", "machete", "battleaxe", "broadsword", "short_bow", "long_bow", "heavy_crossbow", "dual_crossbow", "scatter_crossbow").contains(kind), "unknown loot weapon type " + kind);
+                    require(!weaponKinds.contains(kind), "duplicate loot weapon type " + kind);
+                    weaponKinds.add(kind);
+                }
+                require(!weaponKinds.isEmpty(), "weapon_types must not be empty");
+            }
+            result.add(new Entry(type, id, weight, count, preRange, name, optional, weaponKinds));
         }
         require(
                 !result.isEmpty() && total <= Integer.MAX_VALUE,

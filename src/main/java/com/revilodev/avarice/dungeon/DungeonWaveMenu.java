@@ -128,7 +128,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
         for (LoadoutOption option : state.loadoutOptions()) views.add(new WaveOptionView(
                 option.title().getString(), option.description().getString(), 0, 0, new int[0],
                 option.head(), option.chest(), option.legs(), option.feet(), option.primary(), option.secondary(), option.utility(), option.supplies(),
-                option.armorDetails(), option.primaryDetails(), option.secondaryDetails()));
+                option.armorDetails(), option.primaryDetails(), option.secondaryDetails()).withRatings(LoadoutRatings.of(LoadoutPresetRegistry.byId(option.loadoutId()).orElseThrow())));
         views.add(new WaveOptionView("Random", "selects a random loadout", 0, 0, new int[0],
                 ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of()));
         return List.copyOf(views);
@@ -144,6 +144,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
             for (int count : view.cardCounts()) data.writeVarInt(count);
             return;
         }
+        for (int rating : view.ratings()) data.writeVarInt(rating);
         writeStack(data, view.head());
         writeStack(data, view.chest());
         writeStack(data, view.legs());
@@ -171,6 +172,8 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                     ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
                     ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of());
         }
+        int[] ratings = new int[5];
+        for (int index = 0; index < 5; index++) ratings[index] = data.readVarInt();
         ItemStack head = readStack(data);
         ItemStack chest = readStack(data);
         ItemStack legs = readStack(data);
@@ -181,7 +184,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
         int size = data.readVarInt();
         ArrayList<ItemStack> supplies = new ArrayList<>(size);
         for (int index = 0; index < size; index++) supplies.add(readStack(data));
-        return new WaveOptionView(title, description, difficulty, cost, new int[0], head, chest, legs, feet, primary, secondary, utility, List.copyOf(supplies), readDetails(data), readDetails(data), readDetails(data));
+        return new WaveOptionView(title, description, difficulty, cost, new int[0], head, chest, legs, feet, primary, secondary, utility, List.copyOf(supplies), readDetails(data), readDetails(data), readDetails(data)).withRatings(ratings);
     }
 
     private static void writeDetails(RegistryFriendlyByteBuf data, List<String> details) {
@@ -209,8 +212,19 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
     public record WaveOptionView(String title, String description, int difficulty, int cost, int[] cardCounts,
                                  ItemStack head, ItemStack chest, ItemStack legs, ItemStack feet,
                                  ItemStack primary, ItemStack secondary, ItemStack utility, List<ItemStack> supplies,
+                                 List<String> armorDetails, List<String> primaryDetails, List<String> secondaryDetails, int[] ratings) {
+        public WaveOptionView(String title, String description, int difficulty, int cost, int[] cardCounts,
+                                 ItemStack head, ItemStack chest, ItemStack legs, ItemStack feet,
+                                 ItemStack primary, ItemStack secondary, ItemStack utility, List<ItemStack> supplies,
                                  List<String> armorDetails, List<String> primaryDetails, List<String> secondaryDetails) {
+            this(title, description, difficulty, cost, cardCounts, head, chest, legs, feet, primary, secondary, utility, supplies, armorDetails, primaryDetails, secondaryDetails, new int[5]);
+        }
+        public WaveOptionView withRatings(int[] values) {
+            return new WaveOptionView(title, description, difficulty, cost, cardCounts, head, chest, legs, feet, primary, secondary, utility, supplies, armorDetails, primaryDetails, secondaryDetails, values);
+        }
+        @Override public int[] ratings() { return ratings.clone(); }
         public WaveOptionView {
+            ratings = ratings.clone();
             cardCounts = cardCounts.clone();
             supplies = supplies.stream().map(ItemStack::copy).toList();
             armorDetails = List.copyOf(armorDetails);

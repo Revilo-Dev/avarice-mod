@@ -31,6 +31,12 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withCull(false)
             .build();
+    static final RenderPipeline DAYLIGHT_PIPELINE = RenderPipeline.builder()
+            .withLocation(id("pipeline/daylight_sky")).withVertexShader(id("core/abyss_mist"))
+            .withFragmentShader(id("core/daylight_sky"))
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(false).build();
     private static final long STARTED = System.nanoTime();
 
     @Override
@@ -64,6 +70,10 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
         try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 () -> "Abyss mist", target.getColorTextureView(), Optional.empty(),
                 null, OptionalDouble.empty())) {
+            pass.setPipeline(RenderSystem.getCompiledPipeline(DAYLIGHT_PIPELINE));
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            pass.draw(3, 1, 0, 0);
             pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);

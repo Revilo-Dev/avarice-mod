@@ -276,6 +276,9 @@ public final class Gear {
     }
 
     public static ItemStack loot(ServerLevel level, String rarity, RandomSource random) {
+        return loot(level, rarity, random, 1);
+    }
+    public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor) {
         var data = GearData.current();
         var entry = GearData.pick(data.boxes().get(rarity), random);
         ItemStack stack;
@@ -301,6 +304,23 @@ public final class Gear {
                 stack =
                         new ItemStack(
                                 BuiltInRegistries.ITEM.getValue(Identifier.parse(entry.id())));
+                if (!entry.weaponKinds().isEmpty()) {
+                    String kind = entry.weaponKinds().get(random.nextInt(entry.weaponKinds().size()));
+                    stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, floor);
+                }
+                String path = Identifier.parse(entry.id()).getPath();
+                for (String material : entry.weaponKinds().isEmpty() ? data.weapons().materials().keySet() : java.util.Set.<String>of()) {
+                    if (!path.startsWith(material + "_")) continue;
+                    String kind = path.substring(material.length() + 1);
+                    stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, floor);
+                    break;
+                }
+                stack.set(DataComponents.RARITY, switch (rarity) {
+                    case "legendary", "epic" -> net.minecraft.world.item.Rarity.EPIC;
+                    case "rare" -> net.minecraft.world.item.Rarity.RARE;
+                    case "uncommon" -> net.minecraft.world.item.Rarity.UNCOMMON;
+                    default -> net.minecraft.world.item.Rarity.COMMON;
+                });
                 ensureCapacity(stack, random, data.weapons());
                 int count = entry.preapplied().roll(random);
                 var candidates = new ArrayList<>(data.pools().get(entry.pool()));

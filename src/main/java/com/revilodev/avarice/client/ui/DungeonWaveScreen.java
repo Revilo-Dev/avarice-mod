@@ -163,6 +163,19 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
                 graphics.item(option.secondary(), 41, 28);
             }
             if (!option.utility().isEmpty()) graphics.item(option.utility(), shield ? 40 : 30, 47);
+            if (hovered(index) && this.mouseY < y + 65) {
+                String[] labels = {"Speed", "Damage", "Power", "Defence", "Atk Spd"};
+                int[] points = option.ratings();
+                for (int row = 0; row < labels.length; row++) {
+                    graphics.pose().pushMatrix();
+                    graphics.pose().translate(5, 61 + row * 8);
+                    graphics.pose().scale(.5F);
+                    graphics.text(font, labels[row], 0, 0, 0xFFF4F4F4, false);
+                    graphics.text(font, "\u25CF".repeat(Math.clamp(points[row], 0, 5)), 86, 0, 0xFFFFE36B, true);
+                    graphics.pose().popMatrix();
+                }
+                return;
+            }
             ItemStack[] armor = {option.head(), option.chest(), option.legs(), option.feet()};
             for (int armorIndex = 0; armorIndex < armor.length; armorIndex++) graphics.item(armor[armorIndex], 6 + armorIndex * 16, 70);
         });
@@ -328,7 +341,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     }
 
     private static Identifier cardFrame(int index) { return index < 5 ? STAT_CARD : UPGRADE_CARD; }
-    private static String cardName(int index) { return switch (index) { case 0 -> "HEALTH"; case 1 -> "DAMAGE"; case 2 -> "MOBS"; case 3 -> "SPEED"; case 4 -> "LEECH"; case 5 -> "COINS"; case 6 -> "LOOT"; case 7 -> "QUALITY"; case 8 -> "XP"; default -> "CARD"; }; }
+    private static String cardName(int index) { return switch (index) { case 0 -> "HEALTH"; case 1 -> "DAMAGE"; case 2 -> "MOBS"; case 3 -> "SPEED"; case 4 -> "LEECH"; case 5 -> "COINS"; case 6 -> "LOOT"; case 7 -> "QUALITY"; case 8 -> "XP"; case 9 -> "ELITES"; default -> "CARD"; }; }
     private static float easeOutQuart(float value) { return 1.0F - (float) Math.pow(1.0F - value, 4.0F); }
     private static Identifier texture(String path) { return Identifier.fromNamespaceAndPath("avarice", "textures/" + path); }
 

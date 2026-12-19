@@ -212,6 +212,28 @@ public final class GearChecks {
             require(runes > 0 && weapons > 0, "missing runes or weapons from " + rarity);
         }
         var snapshot = GearData.current();
+        for (var preset : snapshot.loadouts().values()) {
+            for (String kind : List.of(preset.definition().primaryWeaponKind(), preset.definition().secondaryWeaponKind())) {
+                var baseWeapon = LoadoutPresetRegistry.weapon(kind, 1);
+                String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(baseWeapon.getItem()).getPath();
+                require(!path.startsWith("iron_"), "floor one loadout fell back to iron " + kind);
+            }
+        }
+        for (int floor : List.of(1, 10, 20, 70)) {
+            int found = 0;
+            var weaponTypes = new java.util.HashSet<String>();
+            String material = LoadoutPresetRegistry.materialAtFloor(floor);
+            var materialTag = net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.parse("avarice:runic_materials/" + material));
+            for (int i = 0; i < 400; i++) {
+                var item = Gear.loot(level, "rare", random, floor);
+                if (!item.has(ModDataComponents.RUNE_SLOTS_CAPACITY.get())) continue;
+                require(item.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem || item.is(materialTag), "loot weapon used the wrong floor material " + floor + " " + item);
+                weaponTypes.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
+                require(item.get(DataComponents.RARITY) == net.minecraft.world.item.Rarity.RARE, "weapon lost crate rarity");
+                found++;
+            }
+            require(found > 0 && weaponTypes.size() > 1, "floor loot did not include different weapon types");
+        }
         require(
                 GearData.candidate(Map.of()) == snapshot && GearData.current() == snapshot,
                 "bad reload replaced last valid snapshot");
@@ -275,6 +297,7 @@ public final class GearChecks {
         com.revilodev.avarice.inventory.SlotChecks.creative((net.minecraft.server.level.ServerPlayer)
                 helper.makeMockServerPlayer(net.minecraft.world.level.GameType.CREATIVE));
         com.revilodev.avarice.room.LootChecks.check(helper);
+        com.revilodev.avarice.world.block.DecorChecks.check(helper);
         com.revilodev.avarice.Avarice.LOGGER.info(
                 "runic checks passed all twelve loadouts and 2500 loot rolls");
         helper.succeed();

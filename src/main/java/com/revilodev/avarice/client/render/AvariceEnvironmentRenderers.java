@@ -31,6 +31,7 @@ public final class AvariceEnvironmentRenderers {
     @SubscribeEvent
     public static void registerPipelines(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(AbyssSkyboxRenderer.PIPELINE);
+        event.registerPipeline(AbyssSkyboxRenderer.DAYLIGHT_PIPELINE);
     }
 
     @SubscribeEvent

@@ -682,6 +682,10 @@ public final class RoomAssembler {
 
     public static int spawnMobs(ServerLevel level, RoomPlacement placement, RoomMarker marker, int floor,
                                 String mobTag, String floorMobTag) {
+        return spawnMobs(level, placement, marker, floor, mobTag, floorMobTag, 0);
+    }
+    public static int spawnMobs(ServerLevel level, RoomPlacement placement, RoomMarker marker, int floor,
+                                String mobTag, String floorMobTag, double eliteBonus) {
         var mobTypes = MobPool.resolve(marker.dataId());
         var random = level.getRandom();
         int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, 1.0D);
@@ -693,7 +697,10 @@ public final class RoomAssembler {
                     facing(placement, marker).toYRot(), 0);
             entity.addTag(floorMobTag);
             entity.addTag(mobTag);
-            if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
+            if (entity instanceof net.minecraft.world.entity.Mob mob) {
+                mob.setPersistenceRequired();
+                if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
+            }
             if (level.addFreshEntity(entity)) spawned++;
         }
         return spawned;
@@ -715,8 +722,8 @@ public final class RoomAssembler {
                 switch (marker.type()) {
                     case CONNECTION -> {
                         boolean open = openings.contains(pos);
-                        if (!open && marker.dataId().isBlank() && Doorways.get(level.getServer()).block(marker.connectionId(), null) == null) continue;
-                        var state = open ? Blocks.AIR.defaultBlockState() : Doorways.get(level.getServer()).block(marker.connectionId(), marker.dataId().isBlank() ? Blocks.STONE_BRICKS.defaultBlockState() : parse(level, marker.dataId())).rotate(Rotation.valueOf(placement.rotation().name()));
+                        if (!open && marker.dataId().isBlank() && Doorways.get(level.getServer()).block(marker.connectionId(), null) == null && Doorways.get(level.getServer()).block(Integer.toString(floor), null) == null) continue;
+                        var state = open ? Blocks.AIR.defaultBlockState() : Doorways.get(level.getServer()).block(Integer.toString(floor), Doorways.get(level.getServer()).block(marker.connectionId(), marker.dataId().isBlank() ? Blocks.STONE_BRICKS.defaultBlockState() : parse(level, marker.dataId()))).rotate(Rotation.valueOf(placement.rotation().name()));
                         var direction = facing(placement, marker);
                         int half = marker.openingWidth() / 2;
                         work.add(new RoomTasks.Step() {

@@ -56,6 +56,7 @@ void main() {
         float opening = smoothstep(0.19, 0.96, phase) * 3.40;
         float tornEdge = (noise(ray * 9.0 + wind) - 0.5) * 0.18;
         float edge = angularDistance - opening + tornEdge;
+        veil = smoothstep(-0.10, 0.10, edge);
         float ignited = smoothstep(0.10, 0.25, phase);
         float rim = exp(-abs(edge) * 15.0) * ignited * (1.0 - smoothstep(0.76, 0.98, phase));
         float core = exp(-angularDistance * angularDistance * 46.0) * ignited;

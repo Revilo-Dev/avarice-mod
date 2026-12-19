@@ -160,6 +160,7 @@
     {
       "id": "arsenal:astrite_boots",
       "required": false
-    }
+    },
+    "avarice:astrite_battleaxe"
   ]
 }

@@ -160,6 +160,7 @@
     {
       "id": "arsenal:ignite_boots",
       "required": false
-    }
+    },
+    "avarice:ignite_battleaxe"
   ]
 }

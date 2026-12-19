@@ -33,10 +33,12 @@ public final class SlotRules {
     private static boolean locked(Slot slot, Player player, boolean dungeon) {
         return slot.container == player.getInventory()
                 && !player.isCreative()
-                && AvariceInventorySlots.isWeaponSlot(slot.getContainerSlot())
+                && (AvariceInventorySlots.isWeaponSlot(slot.getContainerSlot()) || armor(slot.getContainerSlot()))
                 && dungeon
                 && !slot.getItem().isEmpty();
     }
+
+    public static boolean armor(int index) { return index >= 36 && index <= 39; }
 
     public static boolean accepts(int index, ItemStack item) {
         return !equipment(index)
@@ -68,6 +70,19 @@ public final class SlotRules {
             boolean dungeon) {
         if (player.isCreative()) return false;
         Slot slot = slotId >= 0 && slotId < menu.slots.size() ? menu.getSlot(slotId) : null;
+        if (slot != null && armor(slot.getContainerSlot()) && locked(slot, player, dungeon)) {
+            ItemStack incoming = type == ContainerInput.PICKUP ? menu.getCarried()
+                    : type == ContainerInput.SWAP && button >= 0 && button < 9 ? player.getInventory().getItem(button) : ItemStack.EMPTY;
+            if ((type == ContainerInput.PICKUP || type == ContainerInput.SWAP) && incoming.getCount() == 1 && slot.mayPlace(incoming)
+                    && (type != ContainerInput.SWAP || accepts(button, slot.getItem()))) {
+                ItemStack old = slot.getItem();
+                slot.setByPlayer(incoming, old);
+                if (type == ContainerInput.PICKUP) menu.setCarried(old);
+                else player.getInventory().setItem(button, old);
+                menu.broadcastChanges();
+            }
+            return true;
+        }
         if (type == ContainerInput.SWAP && slot != null) {
             int target = button == 40 ? 40 : button;
             if (target < 0 || target > 40) return true;

@@ -160,6 +160,7 @@
     {
       "id": "arsenal:iridium_boots",
       "required": false
-    }
+    },
+    "avarice:iridium_battleaxe"
   ]
 }

@@ -90,12 +90,15 @@ public final class AvariceServerEvents {
                                         .then(Commands.literal("reset").executes(context -> preview(context.getSource(), DungeonPreview::reset)))
                                         .then(Commands.literal("exit").executes(context -> preview(context.getSource(), DungeonPreview::exit))))
                                 .then(Commands.literal("structure")
-                                        .then(Commands.literal("doorways").then(Commands.literal("set")
+                                        .then(Commands.literal("doorways").then(Commands.literal("set").executes(context -> {
+                                                    context.getSource().sendSuccess(() -> Component.literal("Usage: /avarice dev structure doorways set <floor number or connection id> <block>"), false);
+                                                    return 1;
+                                                })
                                                 .then(Commands.argument("floor_id", StringArgumentType.word())
                                                         .then(Commands.argument("block", net.minecraft.commands.arguments.blocks.BlockStateArgument.block(event.getBuildContext()))
                                                                 .executes(context -> {
                                                                     com.revilodev.avarice.room.Doorways.get(context.getSource().getServer()).set(StringArgumentType.getString(context, "floor_id"), net.minecraft.commands.arguments.blocks.BlockStateArgument.getBlock(context, "block").getState());
-                                                                    context.getSource().sendSuccess(() -> Component.literal("Doorway block updated"), false);
+                                                                    context.getSource().sendSuccess(() -> Component.literal("Doorway block saved for " + StringArgumentType.getString(context, "floor_id") + "; applies to generated closures and combat rooms"), false);
                                                                     return 1;
                                                                 })))))
                                         .then(Commands.literal("validate").executes(context -> validateStructures(context.getSource())))

@@ -60,7 +60,7 @@ public final class LootCrateBlock extends Block {
             RandomSource random = serverLevel.getRandom();
             int count = rarity.itemCount(random);
             for (int index = 0; index < count; index++) {
-                ItemStack item = loot(serverLevel, rarity, random);
+                ItemStack item = loot(serverLevel, rarity, random, player);
                 if (!com.revilodev.avarice.knowledge.Research.allows(player, item)) item = new ItemStack(AvariceItems.RUSTY_COIN.get());
                 if (item.isEmpty()) continue;
                 serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, item));
@@ -77,8 +77,8 @@ public final class LootCrateBlock extends Block {
         level.removeBlock(pos, false);
     }
 
-    private static ItemStack loot(ServerLevel level, LootboxRarity rarity, RandomSource random) {
-        ItemStack stack = LootRarityRegistry.randomStack(com.revilodev.avarice.loot.LootRarity.valueOf(rarity.name()), random, level);
+    private static ItemStack loot(ServerLevel level, LootboxRarity rarity, RandomSource random, ServerPlayer player) {
+        ItemStack stack = com.revilodev.avarice.runic.Gear.loot(level, rarity.name().toLowerCase(java.util.Locale.ROOT), random, com.revilodev.avarice.dungeon.DungeonRunManager.get(level.getServer()).findActiveRun(player.getUUID()).map(run -> run.currentFloor()).orElse(1));
         return stack.isEmpty() ? new ItemStack(AvariceItems.RUSTY_COIN.get()) : stack;
     }
 }

@@ -160,6 +160,7 @@
     {
       "id": "arsenal:prismatic_steel_boots",
       "required": false
-    }
+    },
+    "avarice:prismatic_steel_battleaxe"
   ]
 }

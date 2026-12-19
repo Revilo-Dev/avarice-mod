@@ -60,7 +60,7 @@ public final class DungeonCompleteScreen extends Screen {
 
         String[] labels = {"Time Spent", "Floor Reached", "Mythic Coins", "Mobs Killed", "Enemies cleared", "Rewards"};
         String[] values = {formatTime(payload.timeSpentTicks()), Integer.toString(payload.floor()), Long.toString(payload.coinsEarned()),
-                Integer.toString(payload.mobsKilled()), Integer.toString(payload.mobsKilled()), payload.survived() ? "Run secured" : "None"};
+                Integer.toString(payload.mobsKilled()), Integer.toString(payload.mobsKilled()), payload.survived() ? "Secured" : "None"};
         for (int index = 0; index < labels.length; index++) {
             float progress = index < revealed ? 1.0F : index == revealed ? Mth.clamp(activeTick / 6.0F, 0.0F, 1.0F) : 0.0F;
             if (progress <= 0.0F) continue;

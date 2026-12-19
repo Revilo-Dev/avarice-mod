@@ -160,6 +160,7 @@
     {
       "id": "arsenal:mythril_boots",
       "required": false
-    }
+    },
+    "avarice:mythril_battleaxe"
   ]
 }

@@ -48,7 +48,21 @@
         "min": 0,
         "max": 2,
         "pool": "avarice:weapon_runes"
-      }
+      },
+      "weapon_types": [
+        "dagger",
+        "longsword",
+        "glaive",
+        "hammer",
+        "machete",
+        "battleaxe",
+        "broadsword",
+        "short_bow",
+        "long_bow",
+        "heavy_crossbow",
+        "dual_crossbow",
+        "scatter_crossbow"
+      ]
     }
   ]
 }

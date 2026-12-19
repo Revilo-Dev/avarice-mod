@@ -10,6 +10,24 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class AvariceBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Avarice.MODID);
+    public static final java.util.Map<String, DeferredBlock<Block>> DECOR = decor();
+    private static java.util.Map<String, DeferredBlock<Block>> decor() {
+        var blocks = new java.util.LinkedHashMap<String, DeferredBlock<Block>>();
+        for (String id : java.util.List.of("chestnut_panel", "mahogany_panel", "timber_panel", "willow_panel", "polished_grimstone", "grimstone_tiles_cracked", "grimstone_tiles", "grimstone_tile_cracked", "grimstone_tile", "grimstone_bricks_cracked", "grimstone_bricks", "grimstone")) {
+            boolean wood = id.endsWith("_panel") || id.endsWith("_planks");
+            blocks.put(id, BLOCKS.registerBlock(id, Block::new, properties -> properties.strength(wood ? 2F : 1.5F).sound(wood ? SoundType.WOOD : SoundType.STONE)));
+        }
+        for (String wood : java.util.List.of("chestnut", "mahogany", "timber", "willow")) BLOCKS.addAlias(net.minecraft.resources.Identifier.parse("avarice:" + wood + "_planks"), net.minecraft.resources.Identifier.parse("avarice:" + wood + "_panel"));
+        BLOCKS.addAlias(net.minecraft.resources.Identifier.parse("avarice:test_crafter"), net.minecraft.resources.Identifier.parse("minecraft:crafting_table"));
+        return java.util.Collections.unmodifiableMap(blocks);
+    }
+    public static final java.util.Map<String, DeferredBlock<com.revilodev.avarice.world.block.ConnectedCarpet>> CARPETS = java.util.Map.of(
+            "red", carpet("red_carpet"), "old_red", carpet("old_red_carpet"),
+            "brown", carpet("brown_carpet"), "old_brown", carpet("old_brown_carpet"));
+    private static DeferredBlock<com.revilodev.avarice.world.block.ConnectedCarpet> carpet(String id) {
+        return BLOCKS.registerBlock(id, com.revilodev.avarice.world.block.ConnectedCarpet::new, properties -> properties.strength(.1F).sound(SoundType.WOOL).noOcclusion());
+    }
+    public static final DeferredBlock<com.revilodev.avarice.world.block.ArchiveShelf> BOOKSHELF = BLOCKS.registerBlock("archive_bookshelf", com.revilodev.avarice.world.block.ArchiveShelf::new, properties -> properties.strength(1.5F).sound(SoundType.WOOD));
     public static final DeferredBlock<DungeonGatewayBlock> DUNGEON_GATEWAY = BLOCKS.registerBlock(
             "dungeon_gateway",
             DungeonGatewayBlock::new,
@@ -46,9 +64,6 @@ public final class AvariceBlocks {
             "sacrifice_altar", com.revilodev.avarice.world.block.SacrificeAltar::new,
             properties -> properties.strength(3.5F).sound(SoundType.STONE));
 
-    public static final DeferredBlock<com.revilodev.avarice.world.block.TestCrafterBlock> TEST_CRAFTER = BLOCKS.registerBlock(
-            "test_crafter", com.revilodev.avarice.world.block.TestCrafterBlock::new,
-            properties -> properties.strength(2.0F).sound(SoundType.METAL));
 
     public static final DeferredBlock<com.revilodev.avarice.world.block.RoomControllerBlock> MINI_CONTROLLER = BLOCKS.registerBlock("mini_controller", com.revilodev.avarice.world.block.RoomControllerBlock::new, properties -> properties.strength(2.0F).sound(SoundType.METAL));
     public static final DeferredBlock<com.revilodev.avarice.world.block.RoomControllerBlock> ROOM_CONTROLLER = BLOCKS.registerBlock(
