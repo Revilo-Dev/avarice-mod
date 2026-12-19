@@ -35,6 +35,19 @@ final class KnowledgeTest {
         assertNull(KnowledgeData.research(current, definitions.find(Knowledge.DAYLIGHT)));
     }
 
+    @Test void fullMapRequiresMinimapAndSpendsPointsOnlyOnce() throws Exception {
+        var node = definitions().find(Knowledge.FULL_MAP);
+        assertTrue(node.researchable());
+        assertEquals(List.of(Knowledge.MAP), node.requires());
+        assertNull(KnowledgeData.research(new KnowledgeData.Progress(node.cost(), Set.of()), node));
+        assertNull(KnowledgeData.research(new KnowledgeData.Progress(node.cost() - 1, Set.of(Knowledge.MAP)), node));
+        var result = KnowledgeData.research(new KnowledgeData.Progress(node.cost(), Set.of(Knowledge.MAP)), node);
+        assertNotNull(result);
+        assertEquals(0, result.points());
+        assertTrue(result.unlocked().contains(Knowledge.FULL_MAP));
+        assertNull(KnowledgeData.research(result, node));
+    }
+
     @Test void progressionBooksTeachNodesWithoutBecomingCurrency() throws Exception {
         var definitions = definitions();
         var current = new KnowledgeData.Progress(3, Set.of());
@@ -74,6 +87,6 @@ final class KnowledgeTest {
         assertEquals("", definitions.find("avarice:margin_note").visible(false).text());
         assertFalse(definitions.find(Knowledge.POUCHES).visible(false).text().isEmpty());
         assertNull(KnowledgeData.redeem(new KnowledgeData.Progress(Integer.MAX_VALUE, Set.of()), Knowledge.POINT, definitions));
-        assertEquals(9, definitions.entries().stream().filter(Knowledge.Entry::researchable).count());
+        assertEquals(10, definitions.entries().stream().filter(Knowledge.Entry::researchable).count());
     }
 }

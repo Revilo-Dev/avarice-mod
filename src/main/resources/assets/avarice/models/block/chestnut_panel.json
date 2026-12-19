@@ -2,7 +2,7 @@
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
     "side": "avarice:block/wooden_panels/chestnut-panel",
-    "top": "avarice:block/wooden_panels/chestnut-planks",
-    "bottom": "avarice:block/wooden_panels/chestnut-planks"
+    "top": "avarice:block/wooden_panels/chestnut-panel-top",
+    "bottom": "avarice:block/wooden_panels/chestnut-panel-top"
   }
 }

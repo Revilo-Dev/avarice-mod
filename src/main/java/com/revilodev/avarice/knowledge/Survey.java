@@ -30,18 +30,34 @@ public final class Survey extends SavedData {
     private Survey(Map<UUID, Discovery> players) { this.players = new HashMap<>(players); }
     private static Survey get(ServerPlayer player) { return player.level().getServer().getDataStorage().computeIfAbsent(TYPE); }
 
-    public record Room(int x, int y, int z, int endX, int endY, int endZ) {
+    public record Room(int x, int y, int z, int endX, int endY, int endZ, String kind) {
+        public Room(int x, int y, int z, int endX, int endY, int endZ) { this(x, y, z, endX, endY, endZ, "common"); }
+        public boolean containsXZ(double px, double pz) { return px >= x && px < endX + 1 && pz >= z && pz < endZ + 1; }
         public static final Codec<Room> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("x").forGetter(Room::x), Codec.INT.fieldOf("y").forGetter(Room::y), Codec.INT.fieldOf("z").forGetter(Room::z),
-                Codec.INT.fieldOf("end_x").forGetter(Room::endX), Codec.INT.fieldOf("end_y").forGetter(Room::endY), Codec.INT.fieldOf("end_z").forGetter(Room::endZ)
+                Codec.INT.fieldOf("end_x").forGetter(Room::endX), Codec.INT.fieldOf("end_y").forGetter(Room::endY), Codec.INT.fieldOf("end_z").forGetter(Room::endZ), Codec.STRING.optionalFieldOf("kind", "common").forGetter(Room::kind)
         ).apply(i, Room::new));
         public boolean contains(BlockPos pos) { return pos.getX() >= x && pos.getX() <= endX && pos.getY() >= y && pos.getY() <= endY && pos.getZ() >= z && pos.getZ() <= endZ; }
     }
-    public record Discovery(String floor, List<Room> rooms) {
+    public record Link(int x, int z, int endX, int endZ) {
+        public static final Codec<Link> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.INT.fieldOf("x").forGetter(Link::x), Codec.INT.fieldOf("z").forGetter(Link::z),
+                Codec.INT.fieldOf("end_x").forGetter(Link::endX), Codec.INT.fieldOf("end_z").forGetter(Link::endZ)).apply(i, Link::new));
+        public Link { if (x != endX && z != endZ) throw new IllegalArgumentException("map connections must be orthogonal"); }
+    }
+    public record Peer(UUID id, double x, double z, float yaw, int color) {
+        public static final Codec<Peer> CODEC = RecordCodecBuilder.create(i -> i.group(
+                UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(Peer::id), Codec.DOUBLE.fieldOf("x").forGetter(Peer::x),
+                Codec.DOUBLE.fieldOf("z").forGetter(Peer::z), Codec.FLOAT.fieldOf("yaw").forGetter(Peer::yaw), Codec.INT.optionalFieldOf("color", -1).forGetter(Peer::color)).apply(i, Peer::new));
+    }
+    public record Discovery(String floor, List<Room> rooms, List<Link> links, List<Peer> peers) {
+        public Discovery(String floor, List<Room> rooms) { this(floor, rooms, List.of(), List.of()); }
         public static final Codec<Discovery> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.STRING.fieldOf("floor").forGetter(Discovery::floor), Room.CODEC.listOf().fieldOf("rooms").forGetter(Discovery::rooms)
+                Codec.STRING.fieldOf("floor").forGetter(Discovery::floor), Room.CODEC.listOf().fieldOf("rooms").forGetter(Discovery::rooms),
+                Link.CODEC.listOf().optionalFieldOf("links", List.of()).forGetter(Discovery::links),
+                Peer.CODEC.listOf().optionalFieldOf("peers", List.of()).forGetter(Discovery::peers)
         ).apply(i, Discovery::new));
-        public Discovery { rooms = List.copyOf(rooms); }
+        public Discovery { rooms = List.copyOf(rooms); links = List.copyOf(links); peers = List.copyOf(peers); }
     }
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
@@ -57,15 +73,34 @@ public final class Survey extends SavedData {
             }
             String key = run.runId() + "/" + run.currentFloor();
             var old = data.players.get(player.getUUID());
-            var rooms = new ArrayList<Room>(old != null && old.floor().equals(key) ? old.rooms() : List.of());
-            for (var room : FloorBuilder.mapRooms(player.level(), run.runId(), run.currentFloor()))
-                if (room.contains(player.blockPosition()) && !rooms.contains(room)) rooms.add(room);
-            var discovery = new Discovery(key, rooms);
-            if (!discovery.equals(old) || !data.sent.contains(player.getUUID())) {
-                data.players.put(player.getUUID(), discovery); data.setDirty(); data.sent.add(player.getUUID());
-                PacketDistributor.sendToPlayer(player, new SurveyPayload(Discovery.CODEC.encodeStart(JsonOps.INSTANCE, discovery).getOrThrow().toString()));
+            var rooms = new ArrayList<Room>();
+            for (var room : FloorBuilder.mapRooms(player.level(), run.runId(), run.currentFloor())) {
+                boolean known = old != null && old.floor().equals(key) && old.rooms().stream().anyMatch(previous -> previous.contains(new BlockPos((room.x() + room.endX()) / 2, (room.y() + room.endY()) / 2, (room.z() + room.endZ()) / 2)));
+                if (known || room.contains(player.blockPosition())) rooms.add(room);
             }
+            var links = visibleLinks(FloorBuilder.mapLinks(player.level(), run.runId(), run.currentFloor()), rooms);
+            var discovery = new Discovery(key, rooms, links, List.of());
+            if (!discovery.equals(old)) { data.players.put(player.getUUID(), discovery); data.setDirty(); }
+            data.sent.add(player.getUUID());
+            var peers = new ArrayList<Peer>();
+            var participants = run.participants().stream().sorted().toList();
+            for (UUID id : participants) {
+                var peer = event.getServer().getPlayerList().getPlayer(id);
+                if (peer != null && peer.level() == player.level() && rooms.stream().anyMatch(room -> room.contains(peer.blockPosition())))
+                    peers.add(new Peer(id, peer.getX(), peer.getZ(), peer.getYRot(), peerColor(participants.indexOf(id))));
+            }
+            var update = new Discovery(key, rooms, links, peers);
+            PacketDistributor.sendToPlayer(player, new SurveyPayload(Discovery.CODEC.encodeStart(JsonOps.INSTANCE, update).getOrThrow().toString()));
         }
+    }
+
+    static List<Link> visibleLinks(List<Link> links, List<Room> rooms) {
+        return links.stream().filter(link -> rooms.stream().anyMatch(room -> room.containsXZ(link.x(), link.z()))
+                && rooms.stream().anyMatch(room -> room.containsXZ(link.endX(), link.endZ()))).toList();
+    }
+
+    public static int peerColor(int index) {
+        return java.awt.Color.HSBtoRGB((float)((index * .61803398875) % 1), .65F, 1F);
     }
 
     private static void compass(ServerPlayer player) {

@@ -43,12 +43,12 @@ public final class KnowledgeScreen extends Screen {
             for (int branch = 0; branch < BRANCHES.size(); branch++) {
                 String name = BRANCHES.get(branch);
                 var entries = KnowledgeClient.entries().stream().filter(e -> e.branch().equals(name)).toList();
-                for (int row = 0; row < entries.size(); row++) nodes.put(entries.get(row).id(), new float[]{18 + branch * 43, 22 + row * 35});
+                for (int row = 0; row < entries.size(); row++) nodes.put(entries.get(row).id(), new float[]{18 + branch * 43, 22 + row * 46});
             }
             for (var entry : nodes.entrySet()) {
                 var position = entry.getValue();
                 String title = KnowledgeClient.entries().stream().filter(e -> e.id().equals(entry.getKey())).findFirst().orElseThrow().title();
-                var button = addRenderableWidget(new Area((int)nodeX(position) - 11, (int)nodeY(position) - 11, 22, 22,
+                var button = addRenderableWidget(new Area((int)nodeX(position) - 13, (int)nodeY(position) - 13, 26, 26,
                         title, b -> selected = entry.getKey()));
                 nodeButtons.put(entry.getKey(), button);
             }
@@ -76,9 +76,9 @@ public final class KnowledgeScreen extends Screen {
         for (var entry : nodeButtons.entrySet()) {
             var position = nodes.get(entry.getKey());
             var button = entry.getValue();
-            button.setX((int)nodeX(position) - 11); button.setY((int)nodeY(position) - 11);
-            button.visible = button.getY() >= top + 42 && button.getY() + 22 <= top + 137
-                    && button.getX() >= left + 5 && button.getX() + 22 <= left + WIDTH - 5;
+            button.setX((int)nodeX(position) - 13); button.setY((int)nodeY(position) - 13);
+            button.visible = button.getY() >= top + 42 && button.getY() + 26 <= top + 137
+                    && button.getX() >= left + 5 && button.getX() + 26 <= left + WIDTH - 5;
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         UiTextures.panel(graphics, left, top, WIDTH, HEIGHT);
@@ -130,17 +130,28 @@ public final class KnowledgeScreen extends Screen {
             float x = nodeX(p), y = nodeY(p);
             for (String parent : entry.requires()) {
                 var q = nodes.get(parent);
-                if (q != null) graphics.fill((int) x - 1, (int) nodeY(q) + 10, (int) x + 1, (int) y - 10, known(parent) ? 0xFF70C79A : 0xFF4B5060);
+                if (q != null) {
+                    int start = (int)nodeY(q) + 13, end = (int)y - 13;
+                    for (int lineY = start; lineY < end; lineY += 20) {
+                        int height = Math.min(20, end - lineY);
+                        graphics.blit(RenderPipelines.GUI_TEXTURED, knowledge(known(parent) ? "link" : "link-disabled"), (int)x - 5, lineY, 0, 0, 10, height, 10, 20);
+                    }
+                }
             }
             boolean unlocked = known(entry.id());
             boolean available = !unlocked && KnowledgeClient.progress().unlocked().containsAll(entry.requires());
             int border = unlocked ? 0xFF72D59B : available ? 0xFFDCC079 : 0xFF565C6A;
-            graphics.fill((int)x - 11, (int)y - 11, (int)x + 11, (int)y + 11, entry.id().equals(selected) ? 0xFF9CD6FF : border);
-            graphics.fill((int)x - 10, (int)y - 10, (int)x + 10, (int)y + 10, unlocked ? 0xFF214436 : 0xFF20232D);
+            boolean hovered = mouseX >= x - 13 && mouseX < x + 13 && mouseY >= y - 13 && mouseY < y + 13;
+            boolean affordable = KnowledgeClient.progress().points() >= entry.cost();
+            String frame = unlocked ? (hovered ? "unlocked-hovered" : "unlocked")
+                    : available && affordable ? (hovered ? "unlockable-hovered" : "unlockable")
+                    : available ? "disabled" : "unlocked-disabled";
+            graphics.blit(RenderPipelines.GUI_TEXTURED, knowledge(available || unlocked ? "skill_widget" : "skill_widget-disabled"), (int)x - 13, (int)y - 13, 0, 0, 26, 26, 26, 26);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, knowledge((entry.id().equals(selected) && !hovered ? "special" : frame)), (int)x - 13, (int)y - 13, 0, 0, 26, 26, 26, 26);
             var icon = BuiltInRegistries.ITEM.getValue(Identifier.parse(entry.icon()));
             graphics.item(new ItemStack(icon), (int)x - 8, (int)y - 8);
-            text(graphics, unlocked ? "Known" : entry.cost() + " KP", (int)x - 10, (int)y + 12, border, .5F);
-            if (mouseX >= x - 12 && mouseX < x + 12 && mouseY >= y - 12 && mouseY < y + 12 && mouseY >= top + 42) {
+            text(graphics, unlocked ? "Known" : entry.cost() + " KP", (int)x - 10, (int)y + 15, border, .5F);
+            if (hovered && mouseY >= top + 42) {
                 var lines = new ArrayList<Component>();
                 lines.add(Component.literal(entry.title())); lines.add(Component.literal(entry.text()));
                 lines.add(Component.literal(unlocked ? "Unlocked" : "Cost: " + entry.cost() + " knowledge points"));
@@ -152,15 +163,17 @@ public final class KnowledgeScreen extends Screen {
         graphics.disableScissor();
     }
 
+    private static Identifier knowledge(String name) { return Identifier.parse("avarice:textures/gui/knowledge/" + name + ".png"); }
+
     private float nodeX(float[] position) { return left + WIDTH / 2F + (position[0] - WIDTH / 2F) * zoom + panX; }
     private float nodeY(float[] position) { return top + 50 + position[1] * zoom + panY; }
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (tree && event.button() == 0 && mouseX >= left + 5 && mouseX < left + WIDTH - 5 && mouseY >= top + 42 && mouseY < top + 137) { panY = Math.clamp(panY + (float)dy, -120, 0); panX = Math.clamp(panX + (float)dx, -80, 80); return true; }
+        if (tree && event.button() == 0 && mouseX >= left + 5 && mouseX < left + WIDTH - 5 && mouseY >= top + 42 && mouseY < top + 137) { panY = Math.clamp(panY + (float)dy, -240, 0); panX = Math.clamp(panX + (float)dx, -80, 80); return true; }
         return super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (x < left || x >= left + WIDTH || y < top || y >= top + HEIGHT) return false;
-        if (tree) panY = Math.clamp(panY + (float)vertical * 15, -120, 0);
+        if (tree) panY = Math.clamp(panY + (float)vertical * 15, -240, 0);
         else { gospelScroll -= (int)Math.signum(vertical); refresh(); }
         return true;
     }

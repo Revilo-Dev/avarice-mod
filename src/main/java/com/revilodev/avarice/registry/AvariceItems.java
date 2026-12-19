@@ -29,14 +29,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class AvariceItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Avarice.MODID);
     static {
-        for (String wood : List.of("chestnut", "mahogany", "timber", "willow")) ITEMS.addAlias(Identifier.parse("avarice:" + wood + "_planks"), Identifier.parse("avarice:" + wood + "_panel"));
         ITEMS.addAlias(Identifier.parse("avarice:test_crafter"), Identifier.parse("minecraft:crafting_table"));
     }
     public static final java.util.List<DeferredItem<BlockItem>> DECOR = AvariceBlocks.DECOR.values().stream().map(ITEMS::registerSimpleBlockItem).toList();
     public static final java.util.Map<String, DeferredItem<Item>> LOOT = lootItems();
     private static java.util.Map<String, DeferredItem<Item>> lootItems() {
         var items = new java.util.LinkedHashMap<String, DeferredItem<Item>>();
-        for (String id : List.of("spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "heart", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99)));
+        for (String id : List.of("willow_scrap", "timber_scrap", "mahogany_scrap", "chestnut_scrap", "spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "heart", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99)));
         items.put("arcane_apple", ITEMS.registerSimpleItem("arcane_apple", properties -> properties.food(net.minecraft.world.food.Foods.APPLE)));
         return java.util.Collections.unmodifiableMap(items);
     }

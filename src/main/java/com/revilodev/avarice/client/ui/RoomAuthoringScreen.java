@@ -49,6 +49,7 @@ public final class RoomAuthoringScreen extends Screen {
     private EditBox markerHeight;
     private EditBox markerRadius;
     private EditBox markerWeight;
+    private EditBox markerChance;
     private SliceButton lootTypeButton;
     private SliceButton miniButton;
     private String lootType = "any";
@@ -130,6 +131,7 @@ public final class RoomAuthoringScreen extends Screen {
         markerHeight = field(x + 86, y + 137, "Opening height", Integer.toString(marker.openingHeight()), 76);
         markerRadius = field(x, y + 105, "Radius", Integer.toString(marker.radius()), 76);
         markerWeight = field(x + 86, y + 105, "Loot weight", Integer.toString(marker.lootWeight()), 76);
+        markerChance = field(x + 172, y + 105, "Spawn %", Integer.toString(marker.spawnPercent()), 76);
         lootType = marker.lootType();
         customConnection = field(x, y + 105, "New connection ID", customId, 184);
         customConnection.setMaxLength(64);
@@ -165,6 +167,7 @@ public final class RoomAuthoringScreen extends Screen {
         markerHeight.setVisible(show);
         markerRadius.setVisible(markerType == RoomMarkerType.MOB_SPAWN || markerType == RoomMarkerType.LOOT_SPAWN);
         markerWeight.setVisible(markerType == RoomMarkerType.LOOT_SPAWN);
+        markerChance.setVisible(markerType == RoomMarkerType.LOOT_SPAWN);
         lootTypeButton.visible = markerType == RoomMarkerType.LOOT_SPAWN;
     }
 
@@ -248,7 +251,7 @@ public final class RoomAuthoringScreen extends Screen {
                             : markerType == RoomMarkerType.MOB_SPAWN ? mobGroup : markerData.getValue();
                     data = GSON.toJson(new RoomMarker(markerType, 0, 0, 0, markerFacing.getValue().toLowerCase(Locale.ROOT), markerId, id,
                             Integer.parseInt(markerWidth.getValue()), Integer.parseInt(markerHeight.getValue()),
-                            Integer.parseInt(markerRadius.getValue()), Integer.parseInt(markerWeight.getValue()), lootType));
+                            Integer.parseInt(markerRadius.getValue()), Integer.parseInt(markerWeight.getValue()), lootType, Integer.parseInt(markerChance.getValue())));
                 }
             }
             ClientPacketDistributor.sendToServer(new RoomAuthoringRequestPayload(target.pos(), target.mode(), data, action, first, second));

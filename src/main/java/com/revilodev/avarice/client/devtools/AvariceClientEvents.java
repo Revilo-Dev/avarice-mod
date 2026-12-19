@@ -35,11 +35,13 @@ public final class AvariceClientEvents {
     static final KeyMapping INVENTORY = new KeyMapping("key.avarice.inventory", InputConstants.KEY_E, CATEGORY);
     static final KeyMapping TOGGLE_MAGNET = new KeyMapping("key.avarice.toggle_magnet", InputConstants.KEY_F6, CATEGORY);
     static final KeyMapping MARKERS = new KeyMapping("key.avarice.marker_outlines", InputConstants.KEY_F7, CATEGORY);
+    static final KeyMapping MAP = new KeyMapping("key.avarice.map", InputConstants.KEY_M, CATEGORY);
     private static boolean inspectKeyDown;
     private AvariceClientEvents() { }
-    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(MARKERS); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
+    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(MAP); event.register(MARKERS); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        while (MAP.consumeClick()) if (ClientScreenAccess.current() == null) com.revilodev.avarice.client.SurveyClient.toggle();
         while (ClientScreenAccess.current() == null && INVENTORY.consumeClick()) {
             if (minecraft.gameMode != null && minecraft.gameMode.getPlayerMode().isCreative()) ClientScreenAccess.open(new InventoryScreen(minecraft.player));
             else net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new OpenAvariceInventoryPayload());

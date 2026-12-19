@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "11";
+    public static final String PROTOCOL_VERSION = "14";
 
     private static final Gson GSON = new Gson();
 
@@ -29,6 +29,7 @@ public final class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(DebugPayload.TYPE, DebugPayload.CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.DebugMenu", "apply", DebugPayload.class, payload)))
                 .playToClient(SurveyPayload.TYPE, SurveyPayload.CODEC, (payload, context) -> context.enqueueWork(() ->
                         invokeClient("com.revilodev.avarice.client.SurveyClient", "apply", SurveyPayload.class, payload)))
                 .playToClient(KnowledgePayload.TYPE, KnowledgePayload.CODEC, (payload, context) -> context.enqueueWork(() ->

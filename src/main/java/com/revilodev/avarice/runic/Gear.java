@@ -280,7 +280,16 @@ public final class Gear {
     }
     public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor) {
         var data = GearData.current();
-        var entry = GearData.pick(data.boxes().get(rarity), random);
+        var eligible = data.boxes().get(rarity).stream().filter(e -> !e.type().equals("item") || data.progression().itemWeight(e.id(), floor) > 0).toList();
+        if (eligible.isEmpty()) return rarity.equals("common") ? new ItemStack(com.revilodev.avarice.registry.AvariceItems.RUSTY_COIN.get()) : loot(level, "common", random, floor);
+        double total = eligible.stream().mapToDouble(e -> e.weight() * (e.type().equals("item") ? data.progression().itemWeight(e.id(), floor) : 1)).sum();
+        double roll = random.nextDouble() * total;
+        var entry = eligible.getLast();
+        for (var candidate : eligible) {
+            roll -= candidate.weight() * (candidate.type().equals("item") ? data.progression().itemWeight(candidate.id(), floor) : 1);
+            if (roll < 0) { entry = candidate; break; }
+        }
+        String weaponMaterial = data.progression().weaponMaterial(floor, random);
         ItemStack stack;
         switch (entry.type()) {
             case "stat_rune" ->
@@ -306,13 +315,13 @@ public final class Gear {
                                 BuiltInRegistries.ITEM.getValue(Identifier.parse(entry.id())));
                 if (!entry.weaponKinds().isEmpty()) {
                     String kind = entry.weaponKinds().get(random.nextInt(entry.weaponKinds().size()));
-                    stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, floor);
+                    stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, weaponMaterial);
                 }
                 String path = Identifier.parse(entry.id()).getPath();
                 for (String material : entry.weaponKinds().isEmpty() ? data.weapons().materials().keySet() : java.util.Set.<String>of()) {
                     if (!path.startsWith(material + "_")) continue;
                     String kind = path.substring(material.length() + 1);
-                    stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, floor);
+                    stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, weaponMaterial);
                     break;
                 }
                 stack.set(DataComponents.RARITY, switch (rarity) {

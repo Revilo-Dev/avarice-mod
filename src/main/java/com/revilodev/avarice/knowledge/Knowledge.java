@@ -20,6 +20,7 @@ public final class Knowledge extends SimplePreparableReloadListener<Knowledge> {
     public static final String POUCHES = "avarice:pouches";
     public static final String DAYLIGHT = "avarice:daylight";
     public static final String COMPASS = "avarice:hunters_compass";
+    public static final String FULL_MAP = "avarice:full_map";
     public static final String MAP = "avarice:dungeon_map";
     public static final String TRASH = "avarice:salvage";
     public static final String SACRIFICES = "avarice:sacrifices";

@@ -211,5 +211,14 @@
   "item.avarice.heart": "Heart",
   "item.avarice.grimstone_chunk": "Grimstone Chunk",
   "item.avarice.dirt_clump": "Dirt Clump",
-  "item.avarice.arcane_apple": "Arcane Apple"
+  "item.avarice.arcane_apple": "Arcane Apple",
+  "block.avarice.chestnut_planks": "Chestnut Planks",
+  "item.avarice.chestnut_scrap": "Chestnut Scrap",
+  "block.avarice.mahogany_planks": "Mahogany Planks",
+  "item.avarice.mahogany_scrap": "Mahogany Scrap",
+  "block.avarice.timber_planks": "Timber Planks",
+  "item.avarice.timber_scrap": "Timber Scrap",
+  "block.avarice.willow_planks": "Willow Planks",
+  "item.avarice.willow_scrap": "Willow Scrap",
+  "key.avarice.map": "Toggle dungeon map"
 }

@@ -3,8 +3,8 @@ package com.revilodev.avarice.dungeon;
 import net.minecraft.util.RandomSource;
 
 public final class PatchQuantity {
-    public static final int BASE_MIN = 1;
-    public static final int BASE_MAX = 6;
+    public static final int BASE_MIN = 3;
+    public static final int BASE_MAX = 8;
 
     private PatchQuantity() { }
 
@@ -13,6 +13,6 @@ public final class PatchQuantity {
             throw new IllegalArgumentException("Invalid patch scaling");
         }
         int base = BASE_MIN + random.nextInt(BASE_MAX - BASE_MIN + 1);
-        return Math.max(1, (int) Math.round(base * Math.pow(1.08D, floor - 1) * modifierMultiplier));
+        return Math.clamp((int) Math.round(base * Math.pow(1.08D, floor - 1) * modifierMultiplier), 1, 256);
     }
 }

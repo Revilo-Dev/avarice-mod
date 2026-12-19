@@ -4,40 +4,127 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.revilodev.avarice.knowledge.Survey;
 import com.revilodev.avarice.network.SurveyPayload;
+import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 public final class SurveyClient {
     private static Survey.Discovery discovery;
+    private static List<Survey.Peer> previous = List.of();
+    private static long received;
+    private static boolean expanded;
+    private static int alpha = 255;
+    public static void toggle() {
+        var player = Minecraft.getInstance().player;
+        if (player != null && discovery != null && com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.FULL_MAP)) expanded = !expanded;
+    }
+    private static int color(int value) { return (value & 0xFFFFFF) | alpha << 24; }
     private SurveyClient() { }
-    public static void clear() { discovery = null; }
+    public static void clear() { discovery = null; expanded = false; previous = List.of(); received = 0; }
     public static void apply(SurveyPayload payload) {
-        discovery = payload.json().equals("{}") ? null : Survey.Discovery.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(payload.json())).getOrThrow();
+        if (payload.json().equals("{}")) { clear(); return; }
+        var next = Survey.Discovery.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(payload.json())).getOrThrow();
+        if (discovery == null || !discovery.floor().equals(next.floor())) expanded = false;
+        previous = discovery != null && discovery.floor().equals(next.floor()) ? discovery.peers() : next.peers();
+        discovery = next;
+        received = System.nanoTime();
+    }
+    private static void texture(GuiGraphicsExtractor graphics, String name, int x, int y, int width, int height, int color) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse("avarice:textures/gui/minimap/" + name + ".png"),
+                x, y, 0, 0, width, height, width, height, color(color));
+    }
+    public static int playerColor(UUID id) {
+        float hue = Math.floorMod(id.hashCode(), 360) / 360F;
+        return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, .65F, 1F) & 0xFFFFFF;
     }
     public static void render(GuiGraphicsExtractor graphics) {
         var minecraft = Minecraft.getInstance();
         var player = minecraft.player;
         if (discovery == null || player == null || !player.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON)) return;
         if (minecraft.options.keyPlayerList.isDown()) return;
-        int left = 5, top = 5, size = 84;
-        graphics.fill(left - 1, top - 1, left + size + 1, top + size + 11, 0xC0080C14);
-        graphics.enableScissor(left, top, left + size, top + size);
-        for (var room : discovery.rooms()) {
-            int x = left + size / 2 + (int)((room.x() - player.getX()) * 1.25);
-            int z = top + size / 2 + (int)((room.z() - player.getZ()) * 1.25);
-            int endX = left + size / 2 + (int)((room.endX() + 1 - player.getX()) * 1.25);
-            int endZ = top + size / 2 + (int)((room.endZ() + 1 - player.getZ()) * 1.25);
-            graphics.fill(x, z, endX, endZ, 0xFF63758A);
-            graphics.fill(x + 1, z + 1, endX - 1, endZ - 1, room.contains(player.blockPosition()) ? 0xFF3D626D : 0xFF2B3544);
+        boolean full = expanded && com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.FULL_MAP);
+        alpha = full ? 51 : 255;
+        int left = 5, top = 5;
+        if (!full) texture(graphics, "mini-map", left, top, 70, 70, 0xFFFFFFFF);
+        graphics.enableScissor(full ? 12 : left + 5, full ? 12 : top + 5, full ? graphics.guiWidth() - 12 : left + 65, full ? graphics.guiHeight() - 12 : top + 65);
+        float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var camera = player.getPosition(partial);
+        double centerX = camera.x, centerZ = camera.z;
+        float scale = 1;
+        if (full && !discovery.rooms().isEmpty()) {
+            double minX = Math.min(camera.x, discovery.rooms().stream().mapToInt(Survey.Room::x).min().orElse(0));
+            double maxX = Math.max(camera.x, discovery.rooms().stream().mapToInt(Survey.Room::endX).max().orElse(0) + 1);
+            double minZ = Math.min(camera.z, discovery.rooms().stream().mapToInt(Survey.Room::z).min().orElse(0));
+            double maxZ = Math.max(camera.z, discovery.rooms().stream().mapToInt(Survey.Room::endZ).max().orElse(0) + 1);
+            centerX = (minX + maxX) / 2; centerZ = (minZ + maxZ) / 2;
+            scale = (float)Math.min(4, Math.min((graphics.guiWidth() - 40) / Math.max(1, maxX - minX), (graphics.guiHeight() - 40) / Math.max(1, maxZ - minZ)));
         }
-        int cx = left + size / 2, cy = top + size / 2;
-        double radians = Math.toRadians(player.getYRot());
-        int dx = (int)Math.round(-Math.sin(radians) * 4), dz = (int)Math.round(Math.cos(radians) * 4);
-        graphics.fill(cx + dx - 1, cy + dz - 1, cx + dx + 2, cy + dz + 2, 0xFFFFFFA0);
-        graphics.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFFFFFF);
+        float screenX = full ? graphics.guiWidth() / 2F : left + 35;
+        float screenZ = full ? graphics.guiHeight() / 2F : top + 35;
+        // one shared transform keeps adjacent geometry on the same pixel grid
+        int originX = (int)Math.floor(centerX), originZ = (int)Math.floor(centerZ);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(screenX, screenZ);
+        graphics.pose().scale(scale, scale);
+        graphics.pose().translate((float)(originX - centerX), (float)(originZ - centerZ));
+        for (var link : discovery.links()) {
+            graphics.fill(Math.min(link.x(), link.endX()) - originX - 1, Math.min(link.z(), link.endZ()) - originZ - 1,
+                    Math.max(link.x(), link.endX()) - originX + 2, Math.max(link.z(), link.endZ()) - originZ + 2, color(0xFF536F83));
+        }
+        for (var room : discovery.rooms()) {
+            int x = room.x() - originX + 1, z = room.z() - originZ + 1, endX = Math.max(x + 1, room.endX() - originX), endZ = Math.max(z + 1, room.endZ() - originZ);
+            if (endX - x > 2 && endZ - z > 2) {
+                graphics.fill(x, z, endX, z + 1, color(0xFF7890A0));
+                graphics.fill(x, endZ - 1, endX, endZ, color(0xFF7890A0));
+                graphics.fill(x, z + 1, x + 1, endZ - 1, color(0xFF7890A0));
+                graphics.fill(endX - 1, z + 1, endX, endZ - 1, color(0xFF7890A0));
+                graphics.fill(x + 1, z + 1, endX - 1, endZ - 1,
+                        color(room.contains(player.blockPosition()) ? 0xFF3C6674 : 0xFF293D4B));
+            } else graphics.fill(x, z, endX, endZ, color(0xFF7890A0));
+        }
+        for (var room : discovery.rooms()) {
+            String icon = switch (room.kind()) {
+                case "boss" -> "boss";
+                case "treasure" -> "treasure";
+                case "shop" -> "shop";
+                case "entry", "spawn" -> "entry";
+                case "exit", "stairway", "stairs" -> "stairway";
+                default -> "";
+            };
+            if (icon.isEmpty()) continue;
+            int width = icon.equals("shop") ? 8 : 5;
+            int height = switch (icon) { case "treasure" -> 7; case "boss", "shop" -> 6; default -> 5; };
+            texture(graphics, "overlay-" + icon, (room.x() + room.endX() + 1) / 2 - originX - width / 2,
+                    (room.z() + room.endZ() + 1) / 2 - originZ - height / 2, width, height, 0xFFFFFFFF);
+        }
+        graphics.pose().popMatrix();
         graphics.disableScissor();
-        String label = "Floor " + discovery.floor().substring(discovery.floor().lastIndexOf('/') + 1);
-        graphics.pose().pushMatrix(); graphics.pose().translate(left + 3, top + size + 2); graphics.pose().scale(.65F);
-        graphics.text(minecraft.font, label, 0, 0, 0xFFE4E8F0, false); graphics.pose().popMatrix();
+        if (!full) texture(graphics, "mini-map-overlay", left, top, 70, 70, 0xFFFFFFFF);
+        graphics.enableScissor(full ? 12 : left + 5, full ? 12 : top + 5, full ? graphics.guiWidth() - 12 : left + 65, full ? graphics.guiHeight() - 12 : top + 65);
+        double blend = Math.clamp((System.nanoTime() - received) / 500_000_000.0, 0, 1);
+        for (var peer : discovery.peers()) {
+            var entity = minecraft.level.getPlayerByUUID(peer.id());
+            double x = peer.x(), z = peer.z(); float yaw = peer.yaw();
+            if (entity != null) {
+                var position = entity.getPosition(partial); x = position.x; z = position.z; yaw = entity.getViewYRot(partial);
+            } else {
+                var old = previous.stream().filter(value -> value.id().equals(peer.id())).findFirst().orElse(peer);
+                x = old.x() + (peer.x() - old.x()) * blend; z = old.z() + (peer.z() - old.z()) * blend;
+            }
+            cursor(graphics, screenX + (x - centerX) * scale, screenZ + (z - centerZ) * scale, yaw, peer.color());
+        }
+        if (discovery.peers().stream().noneMatch(peer -> peer.id().equals(player.getUUID())))
+            cursor(graphics, screenX + (camera.x - centerX) * scale, screenZ + (camera.z - centerZ) * scale, player.getViewYRot(partial), playerColor(player.getUUID()));
+        graphics.disableScissor();
+    }
+    private static void cursor(GuiGraphicsExtractor graphics, double x, double y, float yaw, int color) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float)x, (float)y);
+        graphics.pose().rotate((float)Math.toRadians(yaw + 180));
+        graphics.pose().translate(-2.5F, -1.5F);
+        texture(graphics, "overlay-player", 0, 0, 5, 3, color);
+        graphics.pose().popMatrix();
     }
 }

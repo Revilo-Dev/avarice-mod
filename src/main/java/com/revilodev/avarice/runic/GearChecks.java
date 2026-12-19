@@ -227,7 +227,9 @@ public final class GearChecks {
             for (int i = 0; i < 400; i++) {
                 var item = Gear.loot(level, "rare", random, floor);
                 if (!item.has(ModDataComponents.RUNE_SLOTS_CAPACITY.get())) continue;
-                require(item.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem || item.is(materialTag), "loot weapon used the wrong floor material " + floor + " " + item);
+                boolean allowedMaterial = snapshot.progression().materials().stream().anyMatch(m -> snapshot.progression().weight(m, floor) > 0
+                        && item.is(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.parse("avarice:runic_materials/" + (m.equals("ignium") ? "ignite" : m)))));
+                require(item.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem || allowedMaterial, "loot weapon exceeded progression " + floor + " " + item);
                 weaponTypes.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
                 require(item.get(DataComponents.RARITY) == net.minecraft.world.item.Rarity.RARE, "weapon lost crate rarity");
                 found++;
@@ -293,6 +295,7 @@ public final class GearChecks {
                     "tier upgrade applied twice");
         }
         com.revilodev.avarice.combat.CombatChecks.check(helper, player);
+        com.revilodev.avarice.devtools.DebugChecks.check(helper);
         com.revilodev.avarice.knowledge.KnowledgeChecks.check(player);
         com.revilodev.avarice.inventory.SlotChecks.creative((net.minecraft.server.level.ServerPlayer)
                 helper.makeMockServerPlayer(net.minecraft.world.level.GameType.CREATIVE));

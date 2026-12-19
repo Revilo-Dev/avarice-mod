@@ -4,62 +4,198 @@
       "model": "avarice:block/brown_carpet_small",
       "y": 0
     },
-    "north=true,east=false,south=false,west=false": {
-      "model": "avarice:block/brown_carpet_small-east",
-      "y": 90
-    },
-    "north=false,east=true,south=false,west=false": {
-      "model": "avarice:block/brown_carpet_small-west",
-      "y": 0
-    },
-    "north=true,east=true,south=false,west=false": {
-      "model": "avarice:block/brown_carpet_large-south-west",
-      "y": 0
-    },
-    "north=false,east=false,south=true,west=false": {
-      "model": "avarice:block/brown_carpet_small-west",
-      "y": 90
-    },
+    "north=true,east=false,south=false,west=false": [
+      {
+        "model": "avarice:block/brown_carpet_small-east",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_small-west",
+        "y": 270
+      }
+    ],
+    "north=false,east=true,south=false,west=false": [
+      {
+        "model": "avarice:block/brown_carpet_small-east",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_small-west",
+        "y": 0
+      }
+    ],
+    "north=true,east=true,south=false,west=false": [
+      {
+        "model": "avarice:block/brown_carpet_large-south-west",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-west",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south-east",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-east",
+        "y": 180
+      }
+    ],
+    "north=false,east=false,south=true,west=false": [
+      {
+        "model": "avarice:block/brown_carpet_small-east",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_small-west",
+        "y": 90
+      }
+    ],
     "north=true,east=false,south=true,west=false": {
       "model": "avarice:block/brown_carpet_small-centre",
       "y": 90
     },
-    "north=false,east=true,south=true,west=false": {
-      "model": "avarice:block/brown_carpet_large-north-west",
-      "y": 0
-    },
-    "north=true,east=true,south=true,west=false": {
-      "model": "avarice:block/brown_carpet_large-west",
-      "y": 0
-    },
-    "north=false,east=false,south=false,west=true": {
-      "model": "avarice:block/brown_carpet_small-east",
-      "y": 0
-    },
-    "north=true,east=false,south=false,west=true": {
-      "model": "avarice:block/brown_carpet_large-south-east",
-      "y": 0
-    },
+    "north=false,east=true,south=true,west=false": [
+      {
+        "model": "avarice:block/brown_carpet_large-south-west",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-west",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south-east",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-east",
+        "y": 270
+      }
+    ],
+    "north=true,east=true,south=true,west=false": [
+      {
+        "model": "avarice:block/brown_carpet_large-west",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-east",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north",
+        "y": 270
+      }
+    ],
+    "north=false,east=false,south=false,west=true": [
+      {
+        "model": "avarice:block/brown_carpet_small-east",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_small-west",
+        "y": 180
+      }
+    ],
+    "north=true,east=false,south=false,west=true": [
+      {
+        "model": "avarice:block/brown_carpet_large-south-west",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-west",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south-east",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-east",
+        "y": 90
+      }
+    ],
     "north=false,east=true,south=false,west=true": {
       "model": "avarice:block/brown_carpet_small-centre",
       "y": 0
     },
-    "north=true,east=true,south=false,west=true": {
-      "model": "avarice:block/brown_carpet_large-south",
-      "y": 0
-    },
-    "north=false,east=false,south=true,west=true": {
-      "model": "avarice:block/brown_carpet_large-north-east",
-      "y": 0
-    },
-    "north=true,east=false,south=true,west=true": {
-      "model": "avarice:block/brown_carpet_large-east",
-      "y": 0
-    },
-    "north=false,east=true,south=true,west=true": {
-      "model": "avarice:block/brown_carpet_large-north",
-      "y": 0
-    },
+    "north=true,east=true,south=false,west=true": [
+      {
+        "model": "avarice:block/brown_carpet_large-west",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-east",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north",
+        "y": 180
+      }
+    ],
+    "north=false,east=false,south=true,west=true": [
+      {
+        "model": "avarice:block/brown_carpet_large-south-west",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-west",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south-east",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north-east",
+        "y": 0
+      }
+    ],
+    "north=true,east=false,south=true,west=true": [
+      {
+        "model": "avarice:block/brown_carpet_large-west",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-east",
+        "y": 0
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north",
+        "y": 90
+      }
+    ],
+    "north=false,east=true,south=true,west=true": [
+      {
+        "model": "avarice:block/brown_carpet_large-west",
+        "y": 90
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-south",
+        "y": 180
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-east",
+        "y": 270
+      },
+      {
+        "model": "avarice:block/brown_carpet_large-north",
+        "y": 0
+      }
+    ],
     "north=true,east=true,south=true,west=true": {
       "model": "avarice:block/brown_carpet_large-centre",
       "y": 0

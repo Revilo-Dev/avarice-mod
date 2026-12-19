@@ -12,9 +12,16 @@ public record RoomMarker(
         int openingHeight,
         int radius,
         int lootWeight,
-        String lootType
+        String lootType,
+        Integer spawnPercent
 ) {
+    public RoomMarker(RoomMarkerType type, int x, int y, int z, String facing, String dataId, String connectionId,
+                      int openingWidth, int openingHeight, int radius, int lootWeight, String lootType) {
+        this(type, x, y, z, facing, dataId, connectionId, openingWidth, openingHeight, radius, lootWeight, lootType, 25);
+    }
     public RoomMarker {
+        if (spawnPercent == null) spawnPercent = 25;
+        if (spawnPercent < 0 || spawnPercent > 100) throw new IllegalArgumentException("spawn percent must be between 0 and 100");
         if (type == RoomMarkerType.CHEST_SPAWN) type = RoomMarkerType.LOOT_SPAWN;
         if (type == null) throw new IllegalArgumentException("marker type is required");
         if (dataId == null) dataId = "";

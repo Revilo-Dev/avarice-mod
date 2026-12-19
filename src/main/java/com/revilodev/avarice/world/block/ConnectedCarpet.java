@@ -16,9 +16,14 @@ public final class ConnectedCarpet extends CarpetBlock {
         registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(NORTH, EAST, SOUTH, WEST); }
+    private boolean connects(BlockState state) {
+        if (!(state.getBlock() instanceof ConnectedCarpet)) return false;
+        String own = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this).getPath().replace("old_", "");
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().replace("old_", "").equals(own);
+    }
     private BlockState connections(BlockState state, LevelReader level, BlockPos pos) {
-        return state.setValue(NORTH, level.getBlockState(pos.north()).is(this)).setValue(EAST, level.getBlockState(pos.east()).is(this))
-                .setValue(SOUTH, level.getBlockState(pos.south()).is(this)).setValue(WEST, level.getBlockState(pos.west()).is(this));
+        return state.setValue(NORTH, connects(level.getBlockState(pos.north()))).setValue(EAST, connects(level.getBlockState(pos.east())))
+                .setValue(SOUTH, connects(level.getBlockState(pos.south()))).setValue(WEST, connects(level.getBlockState(pos.west())));
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return connections(defaultBlockState(), context.getLevel(), context.getClickedPos()); }
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,

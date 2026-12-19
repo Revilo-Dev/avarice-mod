@@ -187,6 +187,18 @@
       "icon": "minecraft:map"
     },
     {
+      "id": "avarice:full_map",
+      "category": "items",
+      "title": "Map",
+      "text": "Press M to toggle the full discovered dungeon map while moving",
+      "cost": 3,
+      "requires": [
+        "avarice:dungeon_map"
+      ],
+      "branch": "exploration",
+      "icon": "minecraft:filled_map"
+    },
+    {
       "id": "avarice:salvage",
       "category": "items",
       "title": "Trash Slot",

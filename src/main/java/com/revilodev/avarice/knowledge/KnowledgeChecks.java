@@ -10,7 +10,7 @@ public final class KnowledgeChecks {
     private static void require(boolean value, String message) { if (!value) throw new IllegalStateException(message); }
     public static void check(ServerPlayer player) {
         var definitions = Knowledge.get(player.level().getServer());
-        require(definitions.entries().stream().filter(Knowledge.Entry::researchable).count() == 9, "knowledge tree lost nodes");
+        require(definitions.entries().stream().filter(Knowledge.Entry::researchable).count() == 10, "knowledge tree lost nodes");
         require(!Research.allows(player, new ItemStack(AvariceItems.HUNTERS_COMPASS.get())), "unresearched compass was usable");
         var crafting = new CraftingMenu(71, player.getInventory());
         crafting.getSlot(0).set(new ItemStack(AvariceItems.HUNTERS_COMPASS.get()));

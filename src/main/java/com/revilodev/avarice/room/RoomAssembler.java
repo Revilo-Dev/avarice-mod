@@ -533,8 +533,8 @@ public final class RoomAssembler {
     }
 
     private static void validateMarker(ServerLevel level, RoomDefinition def, RoomMarker marker, Map<String, RoomSnapshot> rooms) {
-        switch (marker.type()) {
-            case CONNECTION -> {
+        switch (marker.type().name()) {
+            case "CONNECTION" -> {
                 int x = marker.x();
                 int y = marker.y();
                 int z = marker.z();
@@ -550,13 +550,13 @@ public final class RoomAssembler {
                 }
                 if (!marker.dataId().isBlank()) parse(level, marker.dataId());
             }
-            case POINT_OF_INTEREST -> { if (!MiniStructures.selected(marker)) parse(level, marker.dataId()); else if (MiniStructures.candidates(List.copyOf(rooms.values()), marker.dataId()).isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId()); }
-            case MOB_SPAWN -> entityType(marker);
-            case LOOT_SPAWN, CHEST_SPAWN -> {
+            case "POINT_OF_INTEREST" -> { if (!MiniStructures.selected(marker)) parse(level, marker.dataId()); else if (MiniStructures.candidates(List.copyOf(rooms.values()), marker.dataId()).isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId()); }
+            case "MOB_SPAWN" -> entityType(marker);
+            case "LOOT_SPAWN", "CHEST_SPAWN" -> {
                 if (level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
                         .get(loot(marker)).isEmpty()) throw new IllegalArgumentException("Unknown loot table " + marker.dataId());
             }
-            case SUBSTRUCTURE_SPAWN -> {
+            case "SUBSTRUCTURE_SPAWN" -> {
                 if (!rooms.containsKey(marker.dataId())) throw new IllegalArgumentException("Unknown substructure " + marker.dataId());
             }
         }
@@ -690,11 +690,20 @@ public final class RoomAssembler {
         var random = level.getRandom();
         int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, 1.0D);
         int spawned = 0;
-        for (var spawnPos : patchPositions(level, placement.at(marker), count, marker.radius(), random)) {
+        var candidates = new ArrayList<BlockPos>();
+        var center = placement.at(marker);
+        for (int x = -marker.radius(); x <= marker.radius(); x++) for (int z = -marker.radius(); z <= marker.radius(); z++)
+            if (x * x + z * z <= marker.radius() * marker.radius()) candidates.add(center.offset(x, 0, z));
+        java.util.Collections.shuffle(candidates, new Random(random.nextLong()));
+        for (var spawnPos : candidates) {
+            if (spawned >= count) break;
             var entity = mobTypes.get(random.nextInt(mobTypes.size())).create(level, EntitySpawnReason.STRUCTURE);
             if (entity == null) continue;
-            entity.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
+            var surface = mobGround(level, spawnPos, placement.origin().getY() - 1);
+            if (surface.isEmpty()) continue;
+            entity.snapTo(spawnPos.getX() + 0.5, surface.getAsDouble(), spawnPos.getZ() + 0.5,
                     facing(placement, marker).toYRot(), 0);
+            if (!level.noCollision(entity)) continue;
             entity.addTag(floorMobTag);
             entity.addTag(mobTag);
             if (entity instanceof net.minecraft.world.entity.Mob mob) {
@@ -706,12 +715,27 @@ public final class RoomAssembler {
         return spawned;
     }
 
+    public static java.util.OptionalDouble mobGround(net.minecraft.world.level.Level level, BlockPos start, int bottom) {
+        for (int y = start.getY(); y >= Math.max(bottom, level.getMinY()); y--) {
+            var pos = new BlockPos(start.getX(), y, start.getZ());
+            var state = level.getBlockState(pos);
+            if (!state.getFluidState().isEmpty()) return java.util.OptionalDouble.empty();
+            var shape = state.getCollisionShape(level, pos);
+            if (!shape.isEmpty()) return java.util.OptionalDouble.of(y + shape.max(Direction.Axis.Y));
+        }
+        return java.util.OptionalDouble.empty();
+    }
+
     public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed, String mobTag) {
         return runtimeMarkers(level, rooms, layout, seed, mobTag, 1);
     }
 
     public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
                                                 String mobTag, int floor) {
+        return runtimeMarkers(level, rooms, layout, seed, mobTag, floor, 0, 1);
+    }
+    public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
+                                                String mobTag, int floor, double chanceBonus, double quantity) {
         var openings = new HashSet<BlockPos>();
         for (var link : layout.links()) openings.addAll(link.path());
         var work = new ArrayList<RoomTasks.Step>();
@@ -719,34 +743,25 @@ public final class RoomAssembler {
             var placement = rooms.get(roomIndex);
             for (var marker : placement.room().definition().markers()) {
                 var pos = placement.at(marker);
-                switch (marker.type()) {
-                    case CONNECTION -> {
+                switch (marker.type().name()) {
+                    case "CONNECTION" -> {
                         boolean open = openings.contains(pos);
                         if (!open && marker.dataId().isBlank() && Doorways.get(level.getServer()).block(marker.connectionId(), null) == null && Doorways.get(level.getServer()).block(Integer.toString(floor), null) == null) continue;
                         var state = open ? Blocks.AIR.defaultBlockState() : Doorways.get(level.getServer()).block(Integer.toString(floor), Doorways.get(level.getServer()).block(marker.connectionId(), marker.dataId().isBlank() ? Blocks.STONE_BRICKS.defaultBlockState() : parse(level, marker.dataId()))).rotate(Rotation.valueOf(placement.rotation().name()));
                         var direction = facing(placement, marker);
                         int half = marker.openingWidth() / 2;
-                        work.add(new RoomTasks.Step() {
-                            private long index;
-                            private final long count = (long) marker.openingWidth() * marker.openingHeight();
-
-                            @Override public boolean advance() {
-                                int w = (int) (index % marker.openingWidth()) - half;
-                                int h = (int) (index++ / marker.openingWidth());
-                                level.setBlock(pos.offset(Math.abs(direction.getStepZ()) * w, h, Math.abs(direction.getStepX()) * w), state, Block.UPDATE_ALL);
-                                return index == count;
-                            }
-                        });
+                        work.add(new DoorStep(level, pos, direction, state, marker.openingWidth(), marker.openingHeight()));
                     }
-                    case POINT_OF_INTEREST -> { if (MiniStructures.selected(marker)) continue; work.add(() -> {
+                    case "POINT_OF_INTEREST" -> { if (MiniStructures.selected(marker)) continue; work.add(() -> {
                         var state = parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name()));
                         int count = state.is(AvariceBlocks.COIN_PILE.get()) || state.is(AvariceBlocks.LOOT_CRATE.get())
                                 ? com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D) : 1;
                         for (var patchPos : patchPositions(level, pos, count, 3, level.getRandom())) level.setBlock(patchPos, state, Block.UPDATE_ALL);
                         return true;
                     }); }
-                    case LOOT_SPAWN, CHEST_SPAWN -> work.add(() -> {
-                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D);
+                    case "LOOT_SPAWN", "CHEST_SPAWN" -> work.add(() -> {
+                        if (level.getRandom().nextDouble() >= Math.clamp(marker.spawnPercent() / 100.0 + chanceBonus, 0, 1)) return true;
+                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, quantity);
                         var companions = new ArrayList<BlockPos>();
                         for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
                             var loot = LootSpawn.roll(marker, level.getRandom());
@@ -775,22 +790,41 @@ public final class RoomAssembler {
                         }
                         return true;
                     });
-                    case MOB_SPAWN -> { }
-                    case SUBSTRUCTURE_SPAWN -> { }
+                    case "MOB_SPAWN" -> { }
+                    case "SUBSTRUCTURE_SPAWN" -> { }
+                    default -> throw new IllegalArgumentException("unknown marker type " + marker.type());
                 }
             }
         }
-        var remaining = work.iterator();
-        return new RoomTasks.Step() {
-            private RoomTasks.Step current;
+        return new MarkerSteps(work.iterator());
+    }
 
-            @Override public boolean advance() {
-                if (current == null && remaining.hasNext()) current = remaining.next();
-                if (current == null) return true;
-                if (current.advance()) current = null;
-                return current == null && !remaining.hasNext();
-            }
-        };
+    private static final class DoorStep implements RoomTasks.Step {
+        private final ServerLevel level;
+        private final BlockPos pos;
+        private final Direction direction;
+        private final BlockState state;
+        private final int width, height;
+        private int index;
+        private DoorStep(ServerLevel level, BlockPos pos, Direction direction, BlockState state, int width, int height) {
+            this.level = level; this.pos = pos; this.direction = direction; this.state = state; this.width = width; this.height = height;
+        }
+        public boolean advance() {
+            int w = index % width - width / 2, h = index++ / width;
+            level.setBlock(pos.offset(Math.abs(direction.getStepZ()) * w, h, Math.abs(direction.getStepX()) * w), state, Block.UPDATE_ALL);
+            return index == width * height;
+        }
+    }
+    private static final class MarkerSteps implements RoomTasks.Step {
+        private final java.util.Iterator<RoomTasks.Step> remaining;
+        private RoomTasks.Step current;
+        private MarkerSteps(java.util.Iterator<RoomTasks.Step> remaining) { this.remaining = remaining; }
+        public boolean advance() {
+            if (current == null && remaining.hasNext()) current = remaining.next();
+            if (current == null) return true;
+            if (current.advance()) current = null;
+            return current == null && !remaining.hasNext();
+        }
     }
 
     private static List<BlockPos> patchPositions(ServerLevel level, BlockPos center, int count, int radius,

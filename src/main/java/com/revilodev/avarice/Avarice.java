@@ -42,6 +42,7 @@ public class Avarice {
         if (Boolean.getBoolean("avarice.runicChecks")) com.revilodev.avarice.runic.GearChecks.register(modEventBus);
         modEventBus.addListener(AvariceDataGenerators::gatherData);
         modEventBus.addListener(AvariceCreativeTabs::buildOperatorItems);
+        com.revilodev.avarice.devtools.Debug.logging(false);
         modEventBus.addListener(Network::register);
         modEventBus.addListener(Avarice::stackSizes);
         AvariceDataComponents.COMPONENTS.register(modEventBus);

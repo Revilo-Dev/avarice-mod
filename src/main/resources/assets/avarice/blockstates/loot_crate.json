@@ -1,9 +1,64 @@
 {
   "variants": {
-    "rarity=common": { "model": "avarice:block/lootbox_common" },
-    "rarity=uncommon": { "model": "avarice:block/lootbox_uncommon" },
-    "rarity=rare": { "model": "avarice:block/lootbox_rare" },
-    "rarity=epic": { "model": "avarice:block/lootbox_epic" },
-    "rarity=legendary": { "model": "avarice:block/lootbox_legendary" }
+    "rarity=common,shake=0": {
+      "model": "avarice:block/lootbox_common"
+    },
+    "rarity=common,shake=1": {
+      "model": "avarice:block/lootbox_common_shake_1"
+    },
+    "rarity=common,shake=2": {
+      "model": "avarice:block/lootbox_common_shake_2"
+    },
+    "rarity=common,shake=3": {
+      "model": "avarice:block/lootbox_common_shake_3"
+    },
+    "rarity=uncommon,shake=0": {
+      "model": "avarice:block/lootbox_uncommon"
+    },
+    "rarity=uncommon,shake=1": {
+      "model": "avarice:block/lootbox_uncommon_shake_1"
+    },
+    "rarity=uncommon,shake=2": {
+      "model": "avarice:block/lootbox_uncommon_shake_2"
+    },
+    "rarity=uncommon,shake=3": {
+      "model": "avarice:block/lootbox_uncommon_shake_3"
+    },
+    "rarity=rare,shake=0": {
+      "model": "avarice:block/lootbox_rare"
+    },
+    "rarity=rare,shake=1": {
+      "model": "avarice:block/lootbox_rare_shake_1"
+    },
+    "rarity=rare,shake=2": {
+      "model": "avarice:block/lootbox_rare_shake_2"
+    },
+    "rarity=rare,shake=3": {
+      "model": "avarice:block/lootbox_rare_shake_3"
+    },
+    "rarity=epic,shake=0": {
+      "model": "avarice:block/lootbox_epic"
+    },
+    "rarity=epic,shake=1": {
+      "model": "avarice:block/lootbox_epic_shake_1"
+    },
+    "rarity=epic,shake=2": {
+      "model": "avarice:block/lootbox_epic_shake_2"
+    },
+    "rarity=epic,shake=3": {
+      "model": "avarice:block/lootbox_epic_shake_3"
+    },
+    "rarity=legendary,shake=0": {
+      "model": "avarice:block/lootbox_legendary"
+    },
+    "rarity=legendary,shake=1": {
+      "model": "avarice:block/lootbox_legendary_shake_1"
+    },
+    "rarity=legendary,shake=2": {
+      "model": "avarice:block/lootbox_legendary_shake_2"
+    },
+    "rarity=legendary,shake=3": {
+      "model": "avarice:block/lootbox_legendary_shake_3"
+    }
   }
 }

@@ -298,6 +298,14 @@ public final class DungeonRunManager {
         return run.currentFloor() == FloorBuilder.MAX_FLOOR ? completeRun(player) : advanceFloor(player);
     }
 
+    public double lootChance(UUID runId) {
+        var state = deckStates.get(runId);
+        return state == null ? 0 : state.deckCardCounts()[DungeonDeck.CardType.LOOT_CHANCE.ordinal()] * .05;
+    }
+    public DungeonDeck.Modifiers lootModifiers(UUID runId) {
+        var state = deckStates.get(runId);
+        return state == null ? DungeonDeck.Modifiers.empty() : state.modifiers();
+    }
     public double eliteBonus(UUID runId) {
         var state = deckStates.get(runId);
         return state == null ? 0 : state.deckCardCounts()[DungeonDeck.CardType.ELITES.ordinal()] * DungeonDeck.CardType.ELITES.percentPerCopy() / 100.0;

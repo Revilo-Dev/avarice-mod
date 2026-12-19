@@ -2,7 +2,7 @@
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
     "side": "avarice:block/wooden_panels/willow-panel",
-    "top": "avarice:block/wooden_panels/willow-planks",
-    "bottom": "avarice:block/wooden_panels/willow-planks"
+    "top": "avarice:block/wooden_panels/willow-panel-top",
+    "bottom": "avarice:block/wooden_panels/willow-panel-top"
   }
 }

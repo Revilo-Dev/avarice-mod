@@ -148,7 +148,7 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
             Capacity weapons,
             Capacity armor,
             Map<String, List<Entry>> boxes,
-            Map<String, List<Entry>> pools) {
+            Map<String, List<Entry>> pools, com.revilodev.avarice.loot.LootProgression progression) {
         public Snapshot {
             loadouts = Map.copyOf(loadouts);
             boxes = Map.copyOf(boxes);
@@ -181,7 +181,7 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
         Map<String, JsonObject> files = new HashMap<>();
         List<String> paths =
                 new ArrayList<>(
-                        List.of("weapon_capacity", "armor_capacity", "rune_pools/weapon_runes"));
+                        List.of("weapon_capacity", "armor_capacity", "rune_pools/weapon_runes", "loot_progression"));
         for (var theme : LoadoutTheme.values())
             paths.add("loadouts/" + theme.name().toLowerCase(Locale.ROOT));
         for (var rarity : com.revilodev.avarice.loot.LootRarity.values())
@@ -389,7 +389,7 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
                                     + box.getKey()
                                     + " preapplied max exceeds minimum capacity");
                 }
-        return new Snapshot(presets, weapons, armor, boxes, pools);
+        return new Snapshot(presets, weapons, armor, boxes, pools, com.revilodev.avarice.loot.LootProgression.parse(java.util.Objects.requireNonNull(files.get("runic/loot_progression.json"), "missing loot_progression.json")));
     }
 
     private static Capacity capacity(Map<String, JsonObject> files, String path) {

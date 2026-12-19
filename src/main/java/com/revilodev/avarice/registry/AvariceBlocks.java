@@ -13,11 +13,10 @@ public final class AvariceBlocks {
     public static final java.util.Map<String, DeferredBlock<Block>> DECOR = decor();
     private static java.util.Map<String, DeferredBlock<Block>> decor() {
         var blocks = new java.util.LinkedHashMap<String, DeferredBlock<Block>>();
-        for (String id : java.util.List.of("chestnut_panel", "mahogany_panel", "timber_panel", "willow_panel", "polished_grimstone", "grimstone_tiles_cracked", "grimstone_tiles", "grimstone_tile_cracked", "grimstone_tile", "grimstone_bricks_cracked", "grimstone_bricks", "grimstone")) {
+        for (String id : java.util.List.of("chestnut_panel", "chestnut_planks", "mahogany_panel", "mahogany_planks", "timber_panel", "timber_planks", "willow_panel", "willow_planks", "polished_grimstone", "grimstone_tiles_cracked", "grimstone_tiles", "grimstone_tile_cracked", "grimstone_tile", "grimstone_bricks_cracked", "grimstone_bricks", "grimstone")) {
             boolean wood = id.endsWith("_panel") || id.endsWith("_planks");
             blocks.put(id, BLOCKS.registerBlock(id, Block::new, properties -> properties.strength(wood ? 2F : 1.5F).sound(wood ? SoundType.WOOD : SoundType.STONE)));
         }
-        for (String wood : java.util.List.of("chestnut", "mahogany", "timber", "willow")) BLOCKS.addAlias(net.minecraft.resources.Identifier.parse("avarice:" + wood + "_planks"), net.minecraft.resources.Identifier.parse("avarice:" + wood + "_panel"));
         BLOCKS.addAlias(net.minecraft.resources.Identifier.parse("avarice:test_crafter"), net.minecraft.resources.Identifier.parse("minecraft:crafting_table"));
         return java.util.Collections.unmodifiableMap(blocks);
     }
@@ -41,7 +40,7 @@ public final class AvariceBlocks {
             properties -> properties.strength(0.5F).sound(SoundType.WOOD).noLootTable().noOcclusion());
     public static final DeferredBlock<com.revilodev.avarice.world.block.LootCrateBlock> LOOT_CRATE = BLOCKS.registerBlock(
             "loot_crate", com.revilodev.avarice.world.block.LootCrateBlock::new,
-            properties -> properties.strength(1.5F).sound(SoundType.WOOD).noLootTable());
+            properties -> properties.strength(1.5F).sound(SoundType.WOOD).noLootTable().noOcclusion());
     public static final DeferredBlock<com.revilodev.avarice.world.block.DungeonExitBlock> DUNGEON_EXIT = BLOCKS.registerBlock(
             "dungeon_exit", com.revilodev.avarice.world.block.DungeonExitBlock::new,
             properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 12).sound(SoundType.AMETHYST).noLootTable());

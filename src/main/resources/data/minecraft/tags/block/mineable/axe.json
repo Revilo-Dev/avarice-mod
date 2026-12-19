@@ -5,6 +5,10 @@
     "avarice:mahogany_panel",
     "avarice:timber_panel",
     "avarice:willow_panel",
-    "avarice:archive_bookshelf"
+    "avarice:archive_bookshelf",
+    "avarice:chestnut_planks",
+    "avarice:mahogany_planks",
+    "avarice:timber_planks",
+    "avarice:willow_planks"
   ]
 }

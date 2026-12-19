@@ -98,9 +98,9 @@ public final class FloorBuilder {
             var current = rooms.stream().map(Box::of).toList();
             var old = previous == null ? List.<Box>of() : previous.boxes();
             String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
-            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor);
+            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor, DungeonRunManager.get(level.getServer()).lootChance(run), 1 + DungeonRunManager.get(level.getServer()).lootModifiers(run).quantityBonusModifier());
             var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
-            data.floors.put(key, new State(run, owned, false));
+            data.floors.put(key, new State(run, owned, false, List.of()));
             data.setDirty();
             var clears = old.stream().map(Box::selection).iterator();
             RoomTasks.enqueue(server, job, new RoomTasks.Step() {
@@ -141,7 +141,7 @@ public final class FloorBuilder {
                         || level.getBlockState(spawn.below()).isAir()) {
                     throw new IllegalStateException("Entry origin needs two air blocks above a floor");
                 }
-                data.floors.put(key, new State(run, current, true));
+                data.floors.put(key, new State(run, current, true, mapLinks(layout)));
                 data.setDirty();
                 com.revilodev.avarice.room.RoomCombat.register(level.getServer(), run, level, rooms, layout, mobTag, floor);
                 complete.run();
@@ -159,20 +159,34 @@ public final class FloorBuilder {
         return data(level).floors.entrySet().stream()
                 .filter(entry -> entry.getKey().endsWith("/" + floor) && entry.getValue().run().equals(run) && entry.getValue().complete())
                 .flatMap(entry -> entry.getValue().boxes().stream())
-                .map(box -> new com.revilodev.avarice.knowledge.Survey.Room(box.x(), box.y(), box.z(), box.endX(), box.endY(), box.endZ())).toList();
+                .filter(box -> !"mini".equals(box.kind()))
+                .map(box -> new com.revilodev.avarice.knowledge.Survey.Room(box.x() + 1, box.y() + 1, box.z() + 1, box.endX() - 1, box.endY() - 1, box.endZ() - 1, box.kind() == null ? "common" : box.kind())).toList();
     }
 
-    private record Box(int x, int y, int z, int endX, int endY, int endZ) {
+    public static List<com.revilodev.avarice.knowledge.Survey.Link> mapLinks(ServerLevel level, UUID run, int floor) {
+        return data(level).floors.entrySet().stream().filter(entry -> entry.getKey().endsWith("/" + floor) && entry.getValue().run().equals(run) && entry.getValue().complete())
+                .flatMap(entry -> entry.getValue().links() == null ? java.util.stream.Stream.empty() : entry.getValue().links().stream()).toList();
+    }
+    private static List<com.revilodev.avarice.knowledge.Survey.Link> mapLinks(com.revilodev.avarice.room.FloorLayout layout) {
+        var links = new java.util.ArrayList<com.revilodev.avarice.knowledge.Survey.Link>();
+        for (var connection : layout.links()) for (int i = 1; i < connection.path().size(); i++) {
+            var from = connection.path().get(i - 1); var to = connection.path().get(i);
+            links.add(new com.revilodev.avarice.knowledge.Survey.Link(from.getX(), from.getZ(), to.getX(), to.getZ()));
+        }
+        return List.copyOf(links);
+    }
+
+    private record Box(int x, int y, int z, int endX, int endY, int endZ, String kind) {
         static Box of(RoomPlacement piece) {
             var pos = piece.origin().offset(-1, -1, -1);
             var end = piece.end().offset(1, 1, 1);
-            return new Box(pos.getX(), pos.getY(), pos.getZ(), end.getX(), end.getY(), end.getZ());
+            return new Box(pos.getX(), pos.getY(), pos.getZ(), end.getX(), end.getY(), end.getZ(), piece.room().definition().tags().contains("shop") ? "shop" : piece.room().definition().type().id());
         }
 
         Selection selection() { return new Selection(new BlockPos(x, y, z), new BlockPos(endX, endY, endZ)); }
     }
 
-    private record State(UUID run, List<Box> boxes, boolean complete) { }
+    private record State(UUID run, List<Box> boxes, boolean complete, List<com.revilodev.avarice.knowledge.Survey.Link> links) { }
 
     private static final class FloorData extends SavedData {
         private static final Gson GSON = new Gson();

@@ -327,7 +327,10 @@ public final class LoadoutPresetRegistry {
 
     public static ItemStack weapon(String kind, int floor) {
         if (kind.equals("shield")) return new ItemStack(Items.SHIELD);
-        String material = materialAtFloor(floor);
+        return weapon(kind, materialAtFloor(floor));
+    }
+
+    public static ItemStack weapon(String kind, String material) {
         for (String namespace : List.of("arsenal", "avarice")) {
             Item item = optionalItem(namespace + ":" + material + "_" + kind, Items.AIR);
             if (item != Items.AIR) return new ItemStack(item);

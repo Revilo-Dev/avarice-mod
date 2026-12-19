@@ -115,6 +115,10 @@ public final class RoomGuides {
             double angle = Math.PI * 2.0D * index / segments;
             double radius = visibleRadius(marker.level(), marker.pos(), marker.radius(), angle);
             var current = center.add(Math.cos(angle) * radius, 0.05D, Math.sin(angle) * radius);
+            if (marker.type() == RoomMarkerType.MOB_SPAWN) {
+                var surface = com.revilodev.avarice.room.RoomAssembler.mobGround(marker.level(), BlockPos.containing(current), Math.max(marker.level().getMinY(), marker.pos().getY() - 64));
+                if (surface.isPresent()) current = new net.minecraft.world.phys.Vec3(current.x, surface.getAsDouble() + .05, current.z);
+            }
             if (previous != null) {
                 var midpoint = previous.add(current).scale(.5);
                 boolean interior = marker.type() == RoomMarkerType.LOOT_SPAWN && markers.stream().anyMatch(other -> {
@@ -144,7 +148,8 @@ public final class RoomGuides {
 
     private static boolean blocksMarkerPath(ClientLevel level, BlockPos position) {
         if (level.getBlockState(position).is(com.revilodev.avarice.registry.AvariceBlocks.ROOM_MARKER.get())) return false;
-        return !level.getBlockState(position).getCollisionShape(level, position).isEmpty();
+        var shape = level.getBlockState(position).getCollisionShape(level, position);
+        return !shape.isEmpty() && shape.max(net.minecraft.core.Direction.Axis.Y) > .5;
     }
 
     private record Snapshot(ClientLevel level, List<Guide> guides, List<MarkerGuide> markers) { }

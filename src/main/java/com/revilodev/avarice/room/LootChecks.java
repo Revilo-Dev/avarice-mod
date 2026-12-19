@@ -14,6 +14,35 @@ public final class LootChecks {
 
     public static void check(GameTestHelper helper) {
         var level = helper.getLevel();
+        var ground = helper.absolutePos(new BlockPos(25, 3, 25));
+        level.setBlock(ground, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(ground.above(), Blocks.OAK_SLAB.defaultBlockState(), Block.UPDATE_ALL);
+        require(RoomAssembler.mobGround(level, ground.above(8), ground.getY()).orElseThrow() == ground.getY() + 1.5, "airborne marker did not snap to slab");
+        level.setBlock(ground.above(), AvariceBlocks.CARPETS.get("red").get().defaultBlockState(), Block.UPDATE_ALL);
+        require(RoomAssembler.mobGround(level, ground.above(8), ground.getY()).orElseThrow() == ground.getY() + 1.0625, "carpet surface was ignored");
+        var cratePos = ground.above(2);
+        var crate = AvariceBlocks.LOOT_CRATE.get();
+        var player = (net.minecraft.server.level.ServerPlayer)helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        level.setBlock(cratePos, crate.defaultBlockState(), Block.UPDATE_ALL);
+        for (int hit = 1; hit <= 3; hit++) {
+            var state = level.getBlockState(cratePos);
+            level.setBlock(cratePos, state.setValue(com.revilodev.avarice.world.block.LootCrateBlock.SHAKE, 0), Block.UPDATE_ALL);
+            com.revilodev.avarice.world.block.LootCrateBlock.hit(level, cratePos, player);
+            if (hit < 3) require(level.getBlockState(cratePos).is(crate) && level.getBlockState(cratePos).getValue(com.revilodev.avarice.world.block.LootCrateBlock.HITS) == hit, "crate broke before three hits");
+        }
+        require(level.getBlockState(cratePos).isAir(), "third hit did not open crate");
+        level.setBlock(cratePos, crate.defaultBlockState(), Block.UPDATE_ALL);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.revilodev.avarice.registry.AvariceItems.MANA_STEEL_PAXEL.get()));
+        com.revilodev.avarice.world.block.LootCrateBlock.hit(level, cratePos, player);
+        require(level.getBlockState(cratePos).isAir(), "paxel did not open crate instantly");
+        var door = new RoomMarker(RoomMarkerType.CONNECTION, 0, 1, 0, "north", "minecraft:stone", "test", 1, 2);
+        var doorRoom = new RoomDefinition(1, "door-check", RoomType.ROOM, 3, 3, 3, 0, 0, 0,
+                List.of("minecraft:air"), List.of(door), List.of(RoomRotation.NONE), List.of(), 1);
+        var placement = new RoomPlacement(new RoomSnapshot(doorRoom, List.of()), ground, RoomRotation.NONE);
+        var tasks = RoomAssembler.runtimeMarkers(level, List.of(placement), new FloorLayout(List.of(placement), List.of()), 42, "door_check");
+        int limit = 0;
+        while (!tasks.advance()) require(++limit < 10, "door tasks did not complete");
+        require(level.getBlockState(ground.above()).is(Blocks.STONE), "door task failed to load or place blocks");
         String previousDevTools = System.getProperty("avarice.devtools");
         try {
             System.setProperty("avarice.devtools", "true");
@@ -60,7 +89,7 @@ public final class LootChecks {
             }
             require(!crates.isEmpty(), "any patch lost its crates");
             for (var book : fragments)
-                require(crates.stream().anyMatch(crate -> crate.distSqr(book) <= 9), "knowledge book spawned away from crates");
+                require(crates.stream().anyMatch(anchor -> anchor.distSqr(book) <= 9), "knowledge book spawned away from crates");
             books += fragments.size();
         }
         require(books > 0, "any patches never spawned knowledge books");
@@ -73,6 +102,10 @@ public final class LootChecks {
             if (state.is(AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get())) dedicated++;
         }
         require(dedicated > 0, "dedicated knowledge category spawned no books");
+        clear(level, origin);
+        spawn(level, origin, "any", 0);
+        for (int x = 0; x < 13; x++) for (int z = 0; z < 13; z++)
+            require(level.getBlockState(origin.offset(x, 1, z)).isAir(), "zero chance marker spawned loot");
         com.revilodev.avarice.Avarice.LOGGER.info("loot checks passed any companions and dedicated knowledge patches");
     }
 
@@ -81,8 +114,9 @@ public final class LootChecks {
             level.setBlock(origin.offset(x, 1, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
     }
 
-    private static void spawn(ServerLevel level, BlockPos origin, String category) {
-        var marker = new RoomMarker(RoomMarkerType.LOOT_SPAWN, 6, 1, 6, "north", "", "", 1, 1, 3, 100, category);
+    private static void spawn(ServerLevel level, BlockPos origin, String category) { spawn(level, origin, category, 100); }
+    private static void spawn(ServerLevel level, BlockPos origin, String category, int chance) {
+        var marker = new RoomMarker(RoomMarkerType.LOOT_SPAWN, 6, 1, 6, "north", "", "", 1, 1, 3, 100, category, chance);
         var definition = new RoomDefinition(1, "loot-check", RoomType.ROOM, 13, 3, 13, 0, 0, 0,
                 List.of("minecraft:air"), List.of(marker), List.of(RoomRotation.NONE), List.of(), 1);
         var placement = new RoomPlacement(new RoomSnapshot(definition, List.of()), origin, RoomRotation.NONE);

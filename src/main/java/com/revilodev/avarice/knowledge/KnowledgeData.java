@@ -78,6 +78,8 @@ public final class KnowledgeData extends SavedData {
         return !progress.unlocked().contains(entry.id()) && progress.unlocked().containsAll(entry.requires());
     }
 
+    public void debug(ServerPlayer player, Progress progress) { put(player, progress); if (player.connection != null) Archive.sync(player, false, "Knowledge updated"); }
+
     private void put(ServerPlayer player, Progress progress) {
         players.put(player.getUUID(), progress);
         setDirty();

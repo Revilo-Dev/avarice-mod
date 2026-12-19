@@ -273,6 +273,12 @@ public final class AvariceServerEvents {
             event.setCanceled(true);
             return;
         }
+        if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.revilodev.avarice.world.block.LootCrateBlock) {
+            if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getEntity() instanceof ServerPlayer player)
+                com.revilodev.avarice.world.block.LootCrateBlock.hit((ServerLevel)event.getLevel(), event.getPos(), player);
+            event.setCanceled(true);
+            return;
+        }
         if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
                 && axeCorner(event.getEntity(), event.getItemStack(), event.getPos(), true)) event.setCanceled(true);
     }
