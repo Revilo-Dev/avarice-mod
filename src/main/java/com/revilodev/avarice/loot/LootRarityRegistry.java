@@ -36,6 +36,7 @@ public final class LootRarityRegistry {
     );
 
     private static final List<String> RARE = List.of(
+            "avarice:spectral_dust", "avarice:spectral_ingot",
             "minecraft:diamond",
             "avarice:dark_essence",
             "avarice:saphire",

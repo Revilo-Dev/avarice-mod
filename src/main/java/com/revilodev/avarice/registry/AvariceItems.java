@@ -35,7 +35,7 @@ public final class AvariceItems {
     public static final java.util.Map<String, DeferredItem<Item>> LOOT = lootItems();
     private static java.util.Map<String, DeferredItem<Item>> lootItems() {
         var items = new java.util.LinkedHashMap<String, DeferredItem<Item>>();
-        for (String id : List.of("willow_scrap", "timber_scrap", "mahogany_scrap", "chestnut_scrap", "spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "heart", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99)));
+        for (String id : List.of("willow_scrap", "timber_scrap", "mahogany_scrap", "chestnut_scrap", "spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "heart", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99).rarity(id.startsWith("spectral_") ? net.minecraft.world.item.Rarity.RARE : net.minecraft.world.item.Rarity.COMMON)));
         items.put("arcane_apple", ITEMS.registerSimpleItem("arcane_apple", properties -> properties.food(net.minecraft.world.food.Foods.APPLE)));
         return java.util.Collections.unmodifiableMap(items);
     }

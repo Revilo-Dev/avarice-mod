@@ -115,7 +115,7 @@ public final class KnowledgeScreen extends Screen {
         var entry = entries.stream().filter(e -> e.id().equals(selected)).findFirst().orElse(null);
         String title = entry == null ? "The collective gospel" : known(entry.id()) ? entry.title() : "Unknown knowledge";
         wrapped(graphics, title, left + 82, top + 31, 86, 0xFFF1DBAB, .65F);
-        String body = entry == null ? "Collect books in the dungeon and claim them at the Archive Keeper. Missing fragments remain unknown until discovered. Repeated fragments become knowledge points." : !known(entry.id()) ? "A fragment is missing. Search the dungeon for its book." : entry.category().label() + "\n\n" + entry.text();
+        String body = entry == null ? "Collect books in the tower and claim them at the Archive Keeper. Missing fragments remain unknown until discovered. Repeated fragments become knowledge points." : !known(entry.id()) ? "A fragment is missing. Search the tower for its book." : entry.category().label() + "\n\n" + entry.text();
         graphics.enableScissor(left + 80, top + 53, left + WIDTH - 6, top + 157);
         wrapped(graphics, body, left + 82, top + 54, 86, 0xFFD8D8DC, .6F);
         graphics.disableScissor();

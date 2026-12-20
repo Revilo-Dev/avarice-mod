@@ -54,6 +54,7 @@ public final class GearChecks {
         var random = RandomSource.create(8192);
         var ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
         for (var preset : GearData.current().loadouts().values()) {
+            double health = 0, toughness = 0, knockback = 0;
             for (var slot :
                     List.of(
                             EquipmentSlot.HEAD,
@@ -113,6 +114,11 @@ public final class GearChecks {
                                                         * Gear.armorShare(slot))
                                 < .00001,
                         "duplicate base armor");
+                for (var entry : stack.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers()) {
+                    if (entry.attribute().equals(Attributes.MAX_HEALTH)) health += entry.modifier().amount();
+                    if (entry.attribute().equals(Attributes.ARMOR_TOUGHNESS)) toughness += entry.modifier().amount();
+                    if (entry.attribute().equals(Attributes.KNOCKBACK_RESISTANCE)) knockback += entry.modifier().amount();
+                }
                 ItemStack decoded =
                         ItemStack.CODEC
                                 .parse(ops, ItemStack.CODEC.encodeStart(ops, stack).getOrThrow())
@@ -129,6 +135,13 @@ public final class GearChecks {
                                 .sum();
                 require(Math.abs(after - armor) < .00001, "later rune duplicated armor");
             }
+            double expectedHealth = preset.armorStats().stream().filter(s -> s.id().equals("health")).mapToDouble(GearData.Stat::value).sum();
+            double expectedToughness = preset.armorStats().stream().filter(s -> s.id().equals("toughness")).mapToDouble(GearData.Stat::value).sum();
+            require(Math.abs(health - expectedHealth) < .00001, "full set health mismatch " + preset.definition().id() + " " + health);
+            require(Math.abs(toughness - expectedToughness) < .00001, "full set toughness mismatch " + preset.definition().id() + " " + toughness);
+            require(Math.abs(knockback - preset.definition().armorSet().knockbackResistance()) < .00001, "full set knockback mismatch " + preset.definition().id());
+            var utility = Gear.utility(level, preset);
+            require(utility.isEmpty() || utility.getCount() == preset.utilityCount(), "utility count mismatch");
             for (boolean secondary : List.of(false, true)) {
                 String kind =
                         secondary
@@ -142,9 +155,23 @@ public final class GearChecks {
                                 EquipmentSlot.MAINHAND,
                                 secondary,
                                 random);
+                String actualKind = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+                require(actualKind.endsWith("_" + kind) || actualKind.equals(kind),
+                        "loadout weapon kind mismatch " + preset.definition().id() + " expected " + kind + " got " + actualKind);
                 require(
                         RuneSlots.countAppliedEnhancements(stack) == 0,
                         "inherent weapon consumes slots");
+                require(LoadoutPresetRegistry.extractionAllowed(stack, 3), "primary weapon cannot extract");
+                require(LoadoutPresetRegistry.extractionAllowed(stack, 4), "secondary weapon cannot extract");
+                require(!LoadoutPresetRegistry.extractionAllowed(stack, 0), "replaced loadout weapon can extract");
+                require(!LoadoutPresetRegistry.extractionAllowed(stack, 40), "offhand weapon can extract");
+                var pouch = new ItemStack(com.revilodev.avarice.registry.AvariceItems.POUCH.get());
+                pouch.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(
+                        List.of(stack, new ItemStack(Items.DIAMOND))));
+                require(!LoadoutPresetRegistry.extractionAllowed(pouch, 0), "pouch bypasses extraction rule");
+                var kept = LoadoutPresetRegistry.extracted(pouch, 0).get(DataComponents.CONTAINER);
+                require(kept.nonEmptyItemCopyStream().count() == 1
+                        && kept.nonEmptyItemCopyStream().allMatch(item -> item.is(Items.DIAMOND)), "extraction changed non weapon loot");
                 ItemStack retry =
                         Gear.loadout(
                                 level, stack, preset, EquipmentSlot.MAINHAND, secondary, random);
@@ -156,7 +183,7 @@ public final class GearChecks {
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
                             Identifier.parse("avarice:" + material.getKey() + "_sword"));
             Set<Integer> capacities = new HashSet<>();
-            for (int i = 0; i < 500; i++)
+            for (int i = 0; i < 5000; i++)
                 capacities.add(
                         Gear.ensureCapacity(
                                 new ItemStack(item), random, GearData.current().weapons()));
@@ -181,7 +208,7 @@ public final class GearChecks {
                 "upgrade reduced inherent stat or miscounted slots");
         for (String rarity : GearData.current().boxes().keySet()) {
             int runes = 0, weapons = 0;
-            for (int i = 0; i < 500; i++) {
+            for (int i = 0; i < 5000; i++) {
                 ItemStack loot = Gear.loot(level, rarity, random);
                 require(!loot.isEmpty(), "empty loot " + rarity);
                 if (loot.getItem() instanceof net.revilodev.runic.item.custom.RuneItem) {
@@ -216,7 +243,10 @@ public final class GearChecks {
             for (String kind : List.of(preset.definition().primaryWeaponKind(), preset.definition().secondaryWeaponKind())) {
                 var baseWeapon = LoadoutPresetRegistry.weapon(kind, 1);
                 String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(baseWeapon.getItem()).getPath();
-                require(!path.startsWith("iron_"), "floor one loadout fell back to iron " + kind);
+                var preferred = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(Identifier.parse("arsenal:mana_steel_" + kind));
+                var own = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(Identifier.parse("avarice:mana_steel_" + kind));
+                require(preferred.isEmpty() && own.isEmpty() || path.startsWith("mana_steel_"),
+                        "loadout ignored available mana steel " + kind);
             }
         }
         for (int floor : List.of(1, 10, 20, 70)) {

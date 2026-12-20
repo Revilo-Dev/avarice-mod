@@ -19,7 +19,7 @@ public record RoomRules(String theme, List<RoomType> sequence, int attempts, int
                 || sequence.getLast() != RoomType.EXIT_ROOM || attempts < 1 || attempts > 100_000
                 || startingRooms < 2 || growth < 1.0D || !Double.isFinite(growth)
                 || minimumExitDistance < 1 || treasureRooms < 1) {
-            throw new IllegalArgumentException("Invalid dungeon generation rules");
+            throw new IllegalArgumentException("Invalid tower generation rules");
         }
     }
 

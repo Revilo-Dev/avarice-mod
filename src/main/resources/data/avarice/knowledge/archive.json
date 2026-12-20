@@ -177,8 +177,8 @@
     {
       "id": "avarice:dungeon_map",
       "category": "items",
-      "title": "Dungeon Map",
-      "text": "Reveal visited dungeon rooms on a minimap",
+      "title": "Tower Map",
+      "text": "Reveal visited tower rooms on a minimap",
       "cost": 2,
       "requires": [
         "avarice:hunters_compass"
@@ -190,7 +190,7 @@
       "id": "avarice:full_map",
       "category": "items",
       "title": "Map",
-      "text": "Press M to toggle the full discovered dungeon map while moving",
+      "text": "Press M to toggle the full discovered tower map while moving",
       "cost": 3,
       "requires": [
         "avarice:dungeon_map"

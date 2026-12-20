@@ -173,6 +173,8 @@ public final class AvariceServerEvents {
     @SubscribeEvent
     public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            if (event.getFrom().equals(AvariceDimensions.DUNGEON))
+                com.revilodev.avarice.dungeon.LoadoutPresetRegistry.discardUnsecuredWeapons(player);
             RoomAuthoring.forget(player);
             PartyManager.refreshHud(player);
             if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
@@ -270,6 +272,7 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel() instanceof ServerLevel level && com.revilodev.avarice.room.RoomCombat.locked(level, event.getPos()) && !event.getEntity().isCreative()) { event.setCanceled(true); return; }
         var block = event.getLevel().getBlockState(event.getPos()).getBlock();
         if (event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON) && !event.getEntity().isCreative()
                 && (block instanceof net.minecraft.world.level.block.CarpetBlock || block instanceof net.minecraft.world.level.block.TorchBlock || block instanceof net.minecraft.world.level.block.WallTorchBlock)) {
@@ -406,7 +409,7 @@ public final class AvariceServerEvents {
     private static int validateStructures(CommandSourceStack source) {
         var errors = RoomLibrary.validateAll(source.getServer());
         if (errors.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("All dungeon structures are valid."), false);
+            source.sendSuccess(() -> Component.literal("All tower structures are valid."), false);
             return Command.SINGLE_SUCCESS;
         }
         source.sendFailure(Component.literal("Structure validation found " + errors.size() + " error(s):"));

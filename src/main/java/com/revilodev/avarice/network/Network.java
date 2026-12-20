@@ -312,7 +312,7 @@ public final class Network {
         try {
             Class.forName(className).getMethod(method, payloadType).invoke(null, payload);
         } catch (ReflectiveOperationException exception) {
-            Avarice.LOGGER.warn("Could not update client dungeon state", exception);
+            Avarice.LOGGER.warn("Could not update client tower state", exception);
         }
     }
 }

@@ -8,6 +8,64 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RoomFrameworkTest {
     @Test
+    void capturedCatalogueAssemblesWhenAvailable() throws Exception {
+        var project = java.nio.file.Path.of(System.getProperty("avarice.projectDir"));
+        var saved = project.resolve("run/avarice/structures");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(saved));
+        var rooms = new java.util.TreeMap<String, RoomSnapshot>();
+        try (var files = Files.walk(project.resolve("src/main/resources/data/avarice/structures"))) {
+            for (var file : files.filter(Files::isRegularFile).sorted().toList())
+                try (var reader = Files.newBufferedReader(file)) {
+                    var room = RoomStore.readJson(reader);
+                    rooms.put(RoomLibrary.key(room), room);
+                }
+        }
+        try (var files = Files.walk(saved)) {
+            for (var file : files.filter(path -> path.toString().endsWith(".room.gz")).sorted().toList()) {
+                var room = RoomStore.read(file);
+                rooms.put(RoomLibrary.key(room), room);
+            }
+        }
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.ROOM, RoomType.EXIT_ROOM), 10000, 36, 1.65D, 3, 2);
+        var limits = new Selection(new BlockPos(-160, -48, -160), new BlockPos(160, 200, 160));
+        for (int seed = 0; seed < 8; seed++) {
+            var layout = RoomAssembler.plan(List.copyOf(rooms.values()), rules, new BlockPos(6, 1, 6), seed, limits, 1);
+            assertEquals(36, layout.rooms().size());
+            assertDoesNotThrow(() -> RoomAssembler.expand(layout, List.copyOf(rooms.values()), limits));
+        }
+    }
+
+    @Test
+    void themedBossConnectsToLegacyArchiveDoors() throws Exception {
+        var root = java.nio.file.Path.of(System.getProperty("avarice.projectDir"), "src/main/resources/data/avarice/structures");
+        var rooms = new java.util.ArrayList<RoomSnapshot>();
+        try (var files = Files.walk(root)) {
+            for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
+                try (var reader = Files.newBufferedReader(file)) {
+                    var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                    for (var marker : json.getAsJsonArray("markers")) {
+                        var value = marker.getAsJsonObject();
+                        if (value.get("type").getAsString().equals("CONNECTION")) value.addProperty("connectionId", "floor_one");
+                    }
+                    var room = RoomStore.readJson(new java.io.StringReader(json.toString()));
+                    if (room.definition().type() != RoomType.BOSS_ROOM) rooms.add(room);
+                }
+            }
+        }
+        try (var reader = new java.io.InputStreamReader(getClass().getResourceAsStream("/rooms/archive-boss.json"))) {
+            rooms.add(RoomStore.readJson(reader));
+        }
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.ROOM, RoomType.EXIT_ROOM), 10000, 36, 1.65D, 3, 2);
+        var limits = new Selection(new BlockPos(-160, -48, -160), new BlockPos(160, 200, 160));
+        for (int seed = 0; seed < 8; seed++) {
+            var layout = RoomAssembler.plan(rooms, rules, new BlockPos(6, 1, 6), seed, limits, 1);
+            assertEquals(36, layout.rooms().size());
+            assertEquals(RoomType.BOSS_ROOM, layout.rooms().get(34).room().definition().type());
+            assertTrue(layout.links().stream().anyMatch(link -> link.from().equals(layout.rooms().get(34)) && link.to().equals(layout.rooms().getLast())));
+        }
+    }
+
+    @Test
     void selectionUsesInclusiveOverflowSafeDimensions() {
         Selection selection = new Selection(new BlockPos(4, -2, 9), new BlockPos(1, 1, 5));
         assertEquals(4, selection.width());
@@ -117,8 +175,30 @@ class RoomFrameworkTest {
             assertEquals(2, generated.rooms().stream().filter(room ->
                     room.room().definition().type() == RoomType.TREASURE_ROOM).count());
             assertEquals(RoomType.EXIT_ROOM, generated.rooms().getLast().room().definition().type());
+            assertEquals(RoomType.BOSS_ROOM, generated.rooms().get(generated.rooms().size() - 2).room().definition().type());
+            assertTrue(generated.links().stream().anyMatch(link -> link.to().equals(generated.rooms().getLast()) && link.from().room().definition().type() == RoomType.BOSS_ROOM));
         }
         assertTrue(alternateLayouts > 0);
+    }
+
+    @Test
+    void bossPrecedesExitInGeneratedFloors() throws Exception {
+        var root = java.nio.file.Path.of(System.getProperty("avarice.projectDir"), "src/main/resources/data/avarice/structures");
+        var rooms = new java.util.ArrayList<RoomSnapshot>();
+        try (var files = Files.walk(root)) {
+            for (var file : files.filter(Files::isRegularFile).sorted().toList())
+                try (var reader = Files.newBufferedReader(file)) { rooms.add(RoomStore.readJson(reader)); }
+        }
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.ROOM, RoomType.EXIT_ROOM), 10000, 36, 1.65D, 3, 2);
+        var limits = new Selection(new BlockPos(-160, -48, -160), new BlockPos(160, 200, 160));
+        for (int seed = 0; seed < 32; seed++) {
+            var generated = RoomAssembler.plan(rooms, rules, new BlockPos(6, 1, 6), seed, limits, 1);
+            assertEquals(36, generated.rooms().size());
+            var boss = generated.rooms().get(generated.rooms().size() - 2);
+            assertEquals(RoomType.BOSS_ROOM, boss.room().definition().type());
+            assertTrue(boss.room().definition().markers().stream().anyMatch(m -> m.dataId().equals("pool:boss")));
+            assertTrue(generated.links().stream().anyMatch(l -> l.from().equals(boss) && l.to().equals(generated.rooms().getLast())));
+        }
     }
 
     @Test

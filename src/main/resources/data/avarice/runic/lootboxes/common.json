@@ -119,6 +119,41 @@
         "dual_crossbow",
         "scatter_crossbow"
       ]
+    },
+    {
+      "type": "item",
+      "id": "avarice:dirt_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:wooden_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:grimstone_chunk",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:moss_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:stone_brick",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
     }
   ]
 }

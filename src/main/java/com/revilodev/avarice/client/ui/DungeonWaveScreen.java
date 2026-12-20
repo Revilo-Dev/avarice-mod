@@ -24,6 +24,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     private static final int DRAW_CARD_GAP = 4;
     private static final int DRAW_STAGGER_MS = 70;
     private static final int DRAW_DURATION_MS = 420;
+    private static final Identifier DICE = texture("gui/cards/dice.png");
     private static final Identifier LOADOUT_CARD = texture("gui/cards/item-card.png");
     private static final Identifier LOADOUT_CARD_HOVER = texture("gui/cards/item-card_hovered.png");
     private static final Identifier BOOSTER_BACKGROUND = texture("gui/cards/boosterpack/booster_background.png");
@@ -76,6 +77,11 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
             button.active = menu.stage() == DungeonWaveMenu.STAGE_LOADOUT || menu.ownerCanSelect();
             addRenderableWidget(button);
         }
+        if (menu.stage() == DungeonWaveMenu.STAGE_LOADOUT && com.revilodev.avarice.client.DebugMenu.enabled())
+            addRenderableWidget(Button.builder(Component.literal("Reload"), button -> {
+                if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, -1);
+
+            }).bounds(leftPos + imageWidth - 62, topPos + 151, 60, 20).build());
         if (!entranceStarted) startEntrance();
     }
 
@@ -90,13 +96,9 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        long coins = com.revilodev.avarice.network.ClientDevelopmentState.current()
-                .filter(state -> minecraft.player != null && state.playerId().equals(minecraft.player.getUUID()))
-                .map(com.revilodev.avarice.network.ClientDevelopmentState.Snapshot::coins).orElse(0L);
-        centered(graphics, RarityTintedItemName.coins("Coins: " + coins), width / 2, topPos - 3, 0xFFFFFF00);
-        String heading = menu.stage() == DungeonWaveMenu.STAGE_BOOSTER ? "Select booster pack" : "Loadout selection";
-        centered(graphics, heading, width / 2, topPos + 10, 0xFFE36B);
-        centered(graphics, "Floor " + menu.floor(), width / 2, topPos + 22, 0xFFB8B8B8);
+        boolean loadout = menu.stage() == DungeonWaveMenu.STAGE_LOADOUT;
+        centered(graphics, loadout ? "Select a Loadout" : "Select booster pack", width / 2, topPos + 10, 0xFFFFE36B);
+        centered(graphics, loadout ? "Your starting gear set for this run" : "Floor " + menu.floor(), width / 2, topPos + 24, 0xFFB8B8B8);
         for (int index = 0; index < menu.options().size(); index++) renderOption(graphics, index);
     }
 
@@ -114,7 +116,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
             ItemStack stack = hoveredGear(option, index, cardX, cardY);
             if (stack.isEmpty()) continue;
             List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(stack));
-            lines.addAll(details(option, index, stack));
+
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
             return;
         }
@@ -149,29 +151,34 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     private void renderLoadout(GuiGraphicsExtractor graphics, DungeonWaveMenu.WaveOptionView option, int index, int x, int y, float scale) {
         pose(graphics, x, y, scale, () -> {
             drawTexture(graphics, hovered(index) ? LOADOUT_CARD_HOVER : LOADOUT_CARD, 0, 0, CARD_WIDTH, CARD_HEIGHT);
-            centered(graphics, option.title(), CARD_WIDTH / 2, 7, 0xFFF3D78A);
+
             if (option.primary().isEmpty() && option.secondary().isEmpty()) {
-                centered(graphics, "RANDOM", CARD_WIDTH / 2, 45, 0xFFE6E6E6);
+                pose(graphics, 22, 35, 2, () -> graphics.blit(RenderPipelines.GUI_TEXTURED, DICE, 0, 0, 0, 0, 16, 16, 16, 16));
                 return;
             }
-            boolean shield = option.secondary().is(Items.SHIELD);
-            if (shield) {
-                graphics.item(option.primary(), 30, 28);
-                graphics.item(option.secondary(), 22, 47);
-            } else {
-                graphics.item(option.primary(), 19, 28);
-                graphics.item(option.secondary(), 41, 28);
-            }
-            if (!option.utility().isEmpty()) graphics.item(option.utility(), shield ? 40 : 30, 47);
+            centered(graphics, option.title(), CARD_WIDTH / 2, 7, 0xFFF3D78A);
+            graphics.item(option.primary(), 19, 25);
+            graphics.item(option.secondary(), 41, 25);
+            smallLabel(graphics, "Utility", 8, 44);
+            smallLabel(graphics, "Offhand", 40, 44);
+            ItemStack utility = option.utility().is(Items.SHIELD) ? ItemStack.EMPTY : option.utility();
+            ItemStack offhand = option.utility().is(Items.SHIELD) ? option.utility() : ItemStack.EMPTY;
+            graphics.item(utility, 14, 50);
+            graphics.item(offhand, 46, 50);
+            if (!utility.isEmpty()) graphics.itemDecorations(font, utility, 14, 50);
             if (hovered(index) && this.mouseY < y + 65) {
-                String[] labels = {"Speed", "Damage", "Power", "Defence", "Atk Spd"};
+                String[] labels = {"Speed", "Damage", "Control", "Defence", "Atk Spd"};
                 int[] points = option.ratings();
                 for (int row = 0; row < labels.length; row++) {
                     graphics.pose().pushMatrix();
-                    graphics.pose().translate(5, 61 + row * 8);
-                    graphics.pose().scale(.5F);
+                    graphics.pose().translate(5, 66 + row * 7);
+                    graphics.pose().scale(.6F);
                     graphics.text(font, labels[row], 0, 0, 0xFFF4F4F4, false);
-                    graphics.text(font, "\u25CF".repeat(Math.clamp(points[row], 0, 5)), 86, 0, 0xFFFFE36B, true);
+                    graphics.pose().popMatrix();
+                    graphics.pose().pushMatrix();
+                    graphics.pose().translate(36, 66 + row * 7);
+                    graphics.pose().scale(.8F);
+                    graphics.text(font, "\u2605".repeat(Math.clamp(points[row], 0, 5)) + "\u2606".repeat(5 - Math.clamp(points[row], 0, 5)), 0, 0, 0xFFFFE36B, true);
                     graphics.pose().popMatrix();
                 }
                 return;
@@ -305,9 +312,8 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
 
     private ItemStack hoveredGear(DungeonWaveMenu.WaveOptionView option, int index, int x, int y) {
         ItemStack[] stacks = {option.primary(), option.secondary(), option.utility(), option.head(), option.chest(), option.legs(), option.feet()};
-        int[][] positions = {{19, 28}, {41, 28}, {30, 47}, {6, 70}, {22, 70}, {38, 70}, {54, 70}};
-        if (option.secondary().is(Items.SHIELD)) positions[1] = new int[]{22, 47};
-        if (option.secondary().is(Items.SHIELD)) positions[2] = new int[]{40, 47};
+        int[][] positions = {{19, 25}, {41, 25}, {14, 50}, {6, 70}, {22, 70}, {38, 70}, {54, 70}};
+        if (option.utility().is(Items.SHIELD)) positions[2] = new int[]{46, 50};
         for (int item = 0; item < stacks.length; item++) {
             int itemX = x + positions[item][0];
             int itemY = y + positions[item][1];
@@ -316,20 +322,17 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
         return ItemStack.EMPTY;
     }
 
-    private List<Component> details(DungeonWaveMenu.WaveOptionView option, int index, ItemStack stack) {
-        List<String> values;
-        if (stack == option.primary()) values = option.primaryDetails();
-        else if (stack == option.secondary()) values = option.secondaryDetails();
-        else if (stack == option.head() || stack == option.chest() || stack == option.legs() || stack == option.feet()) values = option.armorDetails();
-        else values = List.of();
-        List<Component> lines = new ArrayList<>(values.size());
-        values.forEach(value -> lines.add(Component.literal(value)));
-        return lines;
-    }
-
     private int cardX(int index) {
         int totalWidth = menu.options().size() * CARD_WIDTH + Math.max(0, menu.options().size() - 1) * CARD_GAP;
         return (imageWidth - totalWidth) / 2 + index * (CARD_WIDTH + CARD_GAP) + leftPos;
+    }
+
+    private void smallLabel(GuiGraphicsExtractor graphics, String text, int x, int y) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(.5F);
+        graphics.text(font, text, 0, 0, 0xFFB8B8B8, false);
+        graphics.pose().popMatrix();
     }
 
     private void centered(GuiGraphicsExtractor graphics, String value, int x, int y, int color) {

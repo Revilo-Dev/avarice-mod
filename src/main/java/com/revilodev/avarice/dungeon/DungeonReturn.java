@@ -49,7 +49,7 @@ public final class DungeonReturn {
             terminal = run.terminate(outcome, tick());
         } catch (IllegalStateException exception) {
             rollbackPlayers(moved, run);
-            Avarice.LOGGER.warn("Rejected dungeon return run={} status={} outcome={}", run.runId(), run.status(), outcome);
+            Avarice.LOGGER.warn("Rejected tower return run={} status={} outcome={}", run.runId(), run.status(), outcome);
             return DungeonOperationResult.failure("message.avarice.run.invalid_transition", run);
         }
         for (ServerPlayer participant : moved) {

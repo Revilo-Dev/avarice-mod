@@ -123,7 +123,7 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
             List<Stat> secondaryStats,
             List<Effect> armorEffects,
             List<Effect> primaryEffects,
-            List<Effect> secondaryEffects) {
+            List<Effect> secondaryEffects, int utilityCount, List<Stat> utilityStats) {
         public Preset {
             armor = Map.copyOf(armor);
         }
@@ -441,6 +441,8 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
         var kinds =
                 Set.of(
                         "dagger",
+                        "sickle",
+                        "cleaver",
                         "longsword",
                         "battleaxe",
                         "machete",
@@ -512,7 +514,10 @@ public final class GearData extends SimplePreparableReloadListener<GearData.Snap
                         specs(se),
                         supplies,
                         ammo);
-        return new Preset(definition, items, as, ps, ss, ae, pe, se);
+        int count = utility.has("count") ? utility.get("count").getAsInt() : 1;
+        require(count >= 1 && count <= 64, "utility count must be between 1 and 64");
+        return new Preset(definition, items, as, ps, ss, ae, pe, se, count,
+                json.has("utility_stats") ? stats(json, "utility_stats") : List.of());
     }
 
     private static List<StatRollRange> ranges(List<Stat> stats) {

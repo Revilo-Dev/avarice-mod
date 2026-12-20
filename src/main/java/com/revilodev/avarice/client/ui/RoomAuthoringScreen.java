@@ -29,7 +29,7 @@ public final class RoomAuthoringScreen extends Screen {
     private static final int OPTION_HEIGHT = 18;
     private static final int VISIBLE_OPTIONS = 6;
     private static final List<String> MOB_GROUPS = List.of(
-            "pool:d1-random", "pool:d1-hoard", "pool:d1-mixed", "pool:d1-ranged", "pool:d1-hard");
+            "pool:d1-random", "pool:d1-hoard", "pool:d1-mixed", "pool:d1-ranged", "pool:d1-hard", "pool:boss");
     private final RoomAuthoringPayload target;
     private final List<Field> fields = new ArrayList<>();
     private final List<String> connections = new ArrayList<>();
@@ -58,7 +58,7 @@ public final class RoomAuthoringScreen extends Screen {
     private String error = "";
 
     public RoomAuthoringScreen(RoomAuthoringPayload target) {
-        super(Component.literal(target.mode() == 0 ? (target.form().contains("MINI_STRUCTURE") ? "Mini Structure" : "Dungeon Structure") : "Dungeon Marker"));
+        super(Component.literal(target.mode() == 0 ? (target.form().contains("MINI_STRUCTURE") ? "Mini Structure" : "Tower Structure") : "Tower Marker"));
         this.target = target;
     }
 

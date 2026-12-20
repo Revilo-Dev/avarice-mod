@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:assassin_boots",
+    "avarice:beserker_boots",
+    "avarice:gladiator_boots",
+    "avarice:knight_boots",
+    "avarice:marksman_boots",
+    "avarice:nomad_boots",
+    "avarice:ranger_boots",
+    "avarice:reaper_boots",
+    "avarice:samurai_boots",
+    "avarice:spellblade_boots",
+    "avarice:vanguard_boots",
+    "avarice:warlock_boots"
+  ]
+}

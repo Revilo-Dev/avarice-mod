@@ -163,7 +163,7 @@ public final class PartyManager {
     private static String memberHudLine(ServerPlayer viewer, UUID id) {
         ServerPlayer member = viewer.level().getServer().getPlayerList().getPlayer(id);
         if (member == null) return "Offline|OFFLINE|0";
-        String state = member.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON) ? "IN DUNGEON" : "OUTSIDE";
+        String state = member.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON) ? "IN TOWER" : "OUTSIDE";
         return member.getName().getString() + "|" + state + "|" + Math.max(0, (int) Math.ceil(member.getHealth()));
     }
 

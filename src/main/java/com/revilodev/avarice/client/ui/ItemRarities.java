@@ -53,6 +53,9 @@ public final class ItemRarities {
 
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
+        if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(event.getItemStack()))
+            event.getToolTip().add(Component.literal("non equiped weapons cant be extracted from the tower")
+                    .withStyle(net.minecraft.ChatFormatting.RED));
         Tier tier = items.get(BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem()));
         var lines = event.getToolTip();
         if (tier == null || lines.isEmpty()) return;

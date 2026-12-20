@@ -31,7 +31,7 @@ public final class DungeonCompleteScreen extends Screen {
     private int lootPage;
 
     public DungeonCompleteScreen(DungeonCompletePayload payload) {
-        super(Component.literal(payload.survived() ? "Dungeon Complete" : "You Died"));
+        super(Component.literal(payload.survived() ? "Tower Complete" : "You Died"));
         this.payload = payload;
     }
 

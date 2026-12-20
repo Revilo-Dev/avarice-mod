@@ -140,7 +140,7 @@ public final class BuildStats {
                     Component.literal(
                             "Active regeneration effect level " + (effect.getAmplifier() + 1)));
         }
-        regen.add(Component.literal("Natural regeneration is disabled in the dungeon"));
+        regen.add(Component.literal("Natural regeneration is disabled in the tower"));
         rows.add(new Row("renewal", "Regen / s", regenValue, 0, false, regen));
         Set<RuneStatType> covered =
                 Set.of(

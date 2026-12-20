@@ -113,6 +113,8 @@ public final class AvariceInventorySlots {
     }
 
     public static boolean canUseWeapon(Player player, net.minecraft.world.InteractionHand hand) {
+        if (hand == net.minecraft.world.InteractionHand.OFF_HAND
+                && com.revilodev.avarice.combat.DualWield.copy(player.getOffhandItem())) return true;
         if (player.isCreative()) return true;
         if (!isWeapon(player.getItemInHand(hand))) return true;
         return hand == net.minecraft.world.InteractionHand.MAIN_HAND

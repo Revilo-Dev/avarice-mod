@@ -33,7 +33,7 @@ public final class AbyssSkyboxRenderer implements CustomSkyboxRenderer {
             .build();
     static final RenderPipeline DAYLIGHT_PIPELINE = RenderPipeline.builder()
             .withLocation(id("pipeline/daylight_sky")).withVertexShader(id("core/abyss_mist"))
-            .withFragmentShader(id("core/daylight_sky"))
+            .withFragmentShader(id("core/daylight_clouds"))
             .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(false).build();

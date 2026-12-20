@@ -49,6 +49,12 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     @Override
     protected void init() {
         super.init();
+        var armorToggle = addRenderableWidget(new SliceButton(leftPos + 77, topPos + 8, 21, 12,
+                Component.literal(com.revilodev.avarice.client.ArmorVisibility.hidden() ? "Off" : "On"), button -> {
+                    com.revilodev.avarice.client.ArmorVisibility.toggle();
+                    button.setMessage(Component.literal(com.revilodev.avarice.client.ArmorVisibility.hidden() ? "Off" : "On"));
+                }));
+        armorToggle.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Toggle your armor visibility")));
         addRenderableWidget(new TabButton(QUESTS_TAB_Y, "Quests", button -> openQuests()));
         addRenderableWidget(new TabButton(SKILLS_TAB_Y, "Skills", button -> {
             minecraft.player.closeContainer();

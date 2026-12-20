@@ -16,6 +16,8 @@ public abstract class PlayerActionMixin {
 
     @Inject(method = "handlePlayerAction", at = @At("HEAD"), cancellable = true)
     private void retainEquippedWeapon(ServerboundPlayerActionPacket packet, CallbackInfo result) {
+        if (packet.getAction() == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND
+                && com.revilodev.avarice.combat.DualWield.copy(player.getOffhandItem())) { result.cancel(); return; }
         if (!SlotRules.inDungeon(player)
                 || !AvariceInventorySlots.isWeaponSlot(player.getInventory().getSelectedSlot())
                 || player.getMainHandItem().isEmpty()) return;

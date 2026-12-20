@@ -43,11 +43,44 @@ final class GearTest {
                         .findFirst()
                         .orElseThrow()
                         .value());
-        assertTrue(
-                data.loadouts().get("spellblade").armorStats().stream()
-                        .anyMatch(s -> s.id().equals("aura:ability_blood_bonus")));
+        assertTrue(data.loadouts().values().stream().flatMap(p -> p.armorStats().stream())
+                .noneMatch(s -> s.domain().equals("aura")));
+        assertEquals("sickle", data.loadouts().get("reaper").definition().primaryWeaponKind());
+        assertEquals("cleaver", data.loadouts().get("gladiator").definition().secondaryWeaponKind());
+        assertEquals(3, assassin.utilityCount());
+        assertEquals(0.05F, data.loadouts().get("knight").utilityStats().getFirst().value());
         assertEquals(new GearData.Range(3, 11), data.weapons().materials().get("mana_steel"));
         assertEquals(new GearData.Range(11, 19), data.weapons().materials().get("prismatic_steel"));
+    }
+
+    @Test
+    void fullSetBonusesAndAmmunitionHaveExactTotals() throws Exception {
+        var data = GearData.decode(files());
+        var slots = List.of(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET);
+        assertEquals(1, slots.stream().mapToDouble(Gear::armorShare).sum(), .00001);
+        int[] armor = {4, 12, 7, 16, 9, 8, 7, 9, 11, 8, 12, 7};
+        int[] health = {20, 24, 26, 26, 22, 22, 22, 22, 24, 22, 24, 22};
+        var ids = List.of("assassin", "knight", "berserker", "vanguard", "samurai", "reaper",
+                "ranger", "marksman", "gladiator", "spellblade", "warlord", "nomad");
+        for (int i = 0; i < ids.size(); i++) {
+            var preset = data.loadouts().get(ids.get(i));
+            assertEquals(armor[i], preset.definition().armorSet().armor());
+            double bonus = preset.armorStats().stream().filter(s -> s.id().equals("health"))
+                    .mapToDouble(GearData.Stat::value).sum();
+            assertEquals(health[i], 20 + bonus);
+            assertTrue(preset.primaryStats().stream().noneMatch(s -> s.id().equals("health")));
+            assertTrue(preset.secondaryStats().stream().noneMatch(s -> s.id().equals("health")));
+        }
+        var ranger = data.loadouts().get("ranger").definition().ammunition().getFirst();
+        assertEquals(30, ranger.count(4));
+        assertEquals(32, ranger.count(5));
+        assertEquals(34, ranger.count(10));
+        var invalid = files();
+        invalid.get("runic/loadouts/assassin.json").getAsJsonObject("utility").addProperty("count", 0);
+        assertThrows(IllegalArgumentException.class, () -> GearData.decode(invalid));
     }
 
     @Test
@@ -98,6 +131,10 @@ final class GearTest {
         assertEquals(1.5F, Gear.sourceValue(RuneStatType.LEECHING_CHANCE, .015F));
         assertEquals(0, Gear.sourceValue(RuneStatType.ATTACK_SPEED, 0));
         assertEquals(2, Gear.sourceValue(RuneStatType.ATTACK_DAMAGE, 2));
+        assertEquals(18, Gear.sourceValue(RuneStatType.POWER, .18F));
+        assertEquals(15, Gear.sourceValue(RuneStatType.UNDEAD_DAMAGE, .15F));
+        assertEquals(6, Gear.sourceValue(RuneStatType.FANGS, .06F));
+        assertEquals(15, Gear.sourceValue(RuneStatType.DURABILITY, .15F));
         assertEquals("mana_steel", LoadoutPresetRegistry.materialAtFloor(9));
         assertEquals("astrite", LoadoutPresetRegistry.materialAtFloor(10));
         assertEquals("lunarium", LoadoutPresetRegistry.materialAtFloor(20));

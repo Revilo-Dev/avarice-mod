@@ -7,14 +7,15 @@
   "primary": "machete",
   "secondary": "long_bow",
   "utility": {
-    "id": "minecraft:shield"
+    "id": "minecraft:shield",
+    "count": 1
   },
   "armor": {
     "id": "nomad_set",
     "name": "Nomad Set",
-    "total": 7.0,
-    "resistance": 0.041999999999999996,
-    "knockback": 0.06,
+    "total": 7,
+    "resistance": 0,
+    "knockback": 0.05,
     "items": {
       "helmet": "avarice:nomad_helmet",
       "chestplate": "avarice:nomad_chestplate",
@@ -24,98 +25,87 @@
   },
   "armor_stats": [
     {
-      "id": "movement_speed",
-      "value": 0.09,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "resistance",
-      "value": 0.020999999999999998,
-      "domain": "runic",
-      "optional": false
-    },
-    {
       "id": "health",
       "value": 2,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "aura:ability_power",
-      "value": 0.35,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_fire_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_poison_bonus",
-      "value": 1,
-      "domain": "aura",
+      "id": "movement_speed",
+      "value": 0.11,
+      "domain": "runic",
       "optional": false
     }
   ],
   "primary_stats": [
     {
-      "id": "attack_speed",
-      "value": 0.04,
+      "id": "attack_damage",
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "draw_speed",
+      "id": "attack_speed",
+      "value": 0.1,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "poison_chance",
       "value": 0.05,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "durability",
-      "value": 12,
+      "value": 0.15,
       "domain": "runic",
       "optional": false
     }
   ],
   "secondary_stats": [
     {
-      "id": "attack_speed",
-      "value": 0.04,
+      "id": "power",
+      "value": 0.1,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "draw_speed",
-      "value": 0.05,
+      "value": 0.06,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "durability",
-      "value": 12,
+      "value": 0.15,
       "domain": "runic",
       "optional": false
     }
   ],
   "armor_effects": [
     {
-      "id": "combat_roll:longfooted",
+      "id": "minecraft:depth_strider",
       "level": 1,
-      "optional": true,
-      "kind": "runic"
+      "kind": "ordinary",
+      "optional": false
     }
   ],
   "primary_effects": [],
   "secondary_effects": [],
-  "supplies": [],
+  "supplies": [
+    {
+      "item": "minecraft:golden_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 1
+    }
+  ],
   "ammunition": [
     {
       "id": "managed_ammunition",
       "count": 30,
       "bonus": 2
     }
-  ]
+  ],
+  "utility_stats": []
 }

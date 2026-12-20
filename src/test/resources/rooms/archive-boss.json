@@ -1,0 +1,77 @@
+{
+  "formatVersion": 1,
+  "id": "archive-bossroom-01",
+  "type": "BOSS_ROOM",
+  "width": 23,
+  "height": 23,
+  "depth": 19,
+  "originX": 6,
+  "originY": 1,
+  "originZ": 6,
+  "palette": [
+    "minecraft:air",
+    "minecraft:polished_blackstone_bricks",
+    "minecraft:glowstone"
+  ],
+  "markers": [
+    {
+      "type": "CONNECTION",
+      "x": 13,
+      "y": 1,
+      "z": 0,
+      "facing": "north",
+      "dataId": "avarice:grimstone_bricks",
+      "connectionId": "forgotten_archives_1",
+      "openingWidth": 3,
+      "openingHeight": 4,
+      "radius": 0,
+      "lootWeight": 0,
+      "lootType": "any",
+      "spawnPercent": 25
+    },
+    {
+      "type": "MOB_SPAWN",
+      "x": 11,
+      "y": 1,
+      "z": 9,
+      "facing": "east",
+      "dataId": "pool:boss",
+      "connectionId": "",
+      "openingWidth": 3,
+      "openingHeight": 4,
+      "radius": 5,
+      "lootWeight": 0,
+      "lootType": "any",
+      "spawnPercent": 25
+    },
+    {
+      "type": "CONNECTION",
+      "x": 13,
+      "y": 1,
+      "z": 18,
+      "facing": "south",
+      "dataId": "avarice:grimstone_bricks",
+      "connectionId": "forgotten_archives_1",
+      "openingWidth": 3,
+      "openingHeight": 4,
+      "radius": 0,
+      "lootWeight": 0,
+      "lootType": "any",
+      "spawnPercent": 25
+    }
+  ],
+  "allowedRotations": [
+    "NONE",
+    "CLOCKWISE_90",
+    "CLOCKWISE_180",
+    "COUNTERCLOCKWISE_90"
+  ],
+  "tags": [
+    "floor_one"
+  ],
+  "selectionWeight": 1,
+  "theme": "archive",
+  "name": "bossroom",
+  "variant": "01",
+  "blocks": []
+}

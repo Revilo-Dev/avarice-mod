@@ -54,6 +54,11 @@ public final class RoomAssembler {
         var pools = branchingPools(rooms, rules, floor, true);
         var searchFailure = new StringBuilder();
         var result = frontierLayout(pools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
+        // restart trapped searches with deterministic alternative branch ordering
+        for (int restart = 0; result == null && restart < 3; restart++) {
+            searchFailure.setLength(0);
+            result = frontierLayout(pools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
+        }
         if (result == null) {
             var fallbackPools = branchingPools(rooms, rules, floor, true);
             var fallbackRooms = new ArrayList<RoomPlacement>();
@@ -110,6 +115,7 @@ public final class RoomAssembler {
                                           List<RoomLink> links, Selection bounds, int minimumExitDistance,
                                           int[] attempts, Random random, FrontierState state) {
         if (index == pools.size()) return true;
+        if (attempts[0] <= 0) return false;
         state.maxPlaced = Math.max(state.maxPlaced, layout.size());
         boolean exit = index == pools.size() - 1;
         var options = frontierOptions(pools.get(index), layout, links, bounds, exit, minimumExitDistance,
@@ -150,6 +156,7 @@ public final class RoomAssembler {
             usedVariants.merge(RoomLibrary.key(placed.room()), 1, Integer::sum);
         }
         for (var parent : layout) {
+            if (exit && layout.stream().anyMatch(r -> r.room().definition().type() == RoomType.BOSS_ROOM) && parent.room().definition().type() != RoomType.BOSS_ROOM) continue;
             int distance = graphDistance(layout.getFirst(), parent, links);
             if (exit && distance < minimumExitDistance - 1) continue;
             var parentConnections = connections(parent);
@@ -163,7 +170,7 @@ public final class RoomAssembler {
                         var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
                         for (var in : connections(zero)) {
                             boolean roomPair = requiresConnector(parent, room);
-                            if (roomPair && !allowRoomPair) continue;
+                            if (roomPair && !allowRoomPair && !(exit && parent.room().definition().type() == RoomType.BOSS_ROOM)) continue;
                             if (!compatible(out, direction, in, facing(zero, in))) continue;
                             var placement = new RoomPlacement(room,
                                     parent.at(out).relative(direction).subtract(zero.at(in)), rotation);
@@ -252,14 +259,14 @@ public final class RoomAssembler {
     private static int potentialLinks(RoomPlacement placement, List<RoomPlacement> layout) {
         var endpoints = new HashSet<ConnectionPoint>();
         for (var other : layout) for (var out : connections(other)) {
-            endpoints.add(new ConnectionPoint(other.at(out), out.connectionId(), out.openingWidth(),
+            endpoints.add(new ConnectionPoint(other.at(out), connectionId(out), out.openingWidth(),
                     out.openingHeight(), facing(other, out)));
         }
         int count = 0;
         for (var in : connections(placement)) {
             var direction = facing(placement, in);
             if (endpoints.contains(new ConnectionPoint(placement.at(in).relative(direction.getOpposite()),
-                    in.connectionId(), in.openingWidth(), in.openingHeight(), direction.getOpposite()))) count++;
+                    connectionId(in), in.openingWidth(), in.openingHeight(), direction.getOpposite()))) count++;
         }
         return count;
     }
@@ -285,10 +292,10 @@ public final class RoomAssembler {
         }
         var ordinary = rooms.stream().filter(room -> themeMatches(room, rules.theme())
                 && room.definition().type() != RoomType.ENTRY_ROOM && room.definition().type() != RoomType.EXIT_ROOM
-                && room.definition().type() != RoomType.TREASURE_ROOM && room.definition().type() != RoomType.SPECIAL_ROOM).toList();
+                && room.definition().type() != RoomType.TREASURE_ROOM && room.definition().type() != RoomType.SPECIAL_ROOM && room.definition().type() != RoomType.BOSS_ROOM).toList();
         var pools = new ArrayList<List<RoomSnapshot>>();
         pools.add(entry);
-        int middle = rules.roomCount(floor) - 2;
+        int middle = rules.roomCount(floor) - 3;
         int treasureCount = Math.min(rules.treasureRooms(), middle);
         int treasureStart = Math.max(1, middle - treasureCount - 1);
         int specialIndex = special.isEmpty() ? -1 : Math.min(middle - treasureCount - 2, treasureStart - 1);
@@ -309,6 +316,8 @@ public final class RoomAssembler {
                 pools.add(pool.isEmpty() ? ordinary : pool);
             }
         }
+        var bosses = rooms.stream().filter(r -> r.definition().type() == RoomType.BOSS_ROOM && themeMatches(r, rules.theme())).toList();
+        pools.add((bosses.isEmpty() ? common : bosses).stream().map(RoomAssembler::bossRoom).toList());
         pools.add(exit);
         return pools;
     }
@@ -342,6 +351,7 @@ public final class RoomAssembler {
         candidates.sort(java.util.Comparator.comparingDouble(Weighted::key));
         var parents = index == 0 ? java.util.Collections.<RoomPlacement>singletonList(null) : new ArrayList<>(layout);
         if (index == pools.size() - 1) {
+            if (layout.stream().anyMatch(r -> r.room().definition().type() == RoomType.BOSS_ROOM)) parents.removeIf(r -> r.room().definition().type() != RoomType.BOSS_ROOM);
             parents.removeIf(parent -> graphDistance(layout.getFirst(), parent, links) < minimumExitDistance - 1);
         } else if (index > 0 && minimumExitDistance == 0) {
             parents = List.of(layout.getLast());
@@ -476,8 +486,13 @@ public final class RoomAssembler {
     }
 
     private static boolean compatible(RoomMarker out, Direction facing, RoomMarker in, Direction other) {
-        return facing.getOpposite() == other && out.connectionId().equals(in.connectionId())
+        return facing.getOpposite() == other && connectionId(out).equals(connectionId(in))
                 && out.openingWidth() == in.openingWidth() && out.openingHeight() == in.openingHeight();
+    }
+
+    private static String connectionId(RoomMarker marker) {
+        // older saved archive rooms predate themed connection ids
+        return marker.connectionId().equals("floor_one") ? "forgotten_archives_1" : marker.connectionId();
     }
 
     private static List<RoomMarker> connections(RoomPlacement placement) {
@@ -596,7 +611,7 @@ public final class RoomAssembler {
         for (int i = 0; i < result.size(); i++) {
             var parent = result.get(i);
             budget += parent.room().blocks().size();
-            if (result.size() > 512 || budget > RoomStore.MAX_BLOCKS) throw new IllegalArgumentException("Dungeon placement budget exceeded");
+            if (result.size() > 512 || budget > RoomStore.MAX_BLOCKS) throw new IllegalArgumentException("Tower placement budget exceeded");
             for (var marker : parent.room().definition().markers()) {
                 if (marker.type() != RoomMarkerType.SUBSTRUCTURE_SPAWN && !MiniStructures.selected(marker)) continue;
                 var pool = MiniStructures.selected(marker) ? MiniStructures.candidates(rooms, marker.dataId()) : List.of(catalogue.get(marker.dataId()));
@@ -688,7 +703,7 @@ public final class RoomAssembler {
                                 String mobTag, String floorMobTag, double eliteBonus) {
         var mobTypes = MobPool.resolve(marker.dataId());
         var random = level.getRandom();
-        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, 1.0D);
+        int count = marker.dataId().equals("pool:boss") ? 1 : com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, 1.0D);
         int spawned = 0;
         var candidates = new ArrayList<BlockPos>();
         var center = placement.at(marker);
@@ -710,8 +725,11 @@ public final class RoomAssembler {
                 mob.setPersistenceRequired();
                 var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
                 if (attack != null) attack.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:dungeon_damage"), .1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
+                if (marker.dataId().equals("pool:boss")) com.revilodev.avarice.combat.Bosses.apply(mob);
+                else if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
             }
+            if (entity instanceof net.minecraft.world.entity.Mob mob) com.revilodev.avarice.combat.Armaments.equip(mob);
+            if (!level.noCollision(entity)) continue;
             if (level.addFreshEntity(entity)) spawned++;
         }
         return spawned;
@@ -827,6 +845,13 @@ public final class RoomAssembler {
             if (current.advance()) current = null;
             return current == null && !remaining.hasNext();
         }
+    }
+
+    private static RoomSnapshot bossRoom(RoomSnapshot room) {
+        var d = room.definition();
+        var markers = new ArrayList<>(d.markers().stream().filter(m -> m.type() != RoomMarkerType.MOB_SPAWN).toList());
+        markers.add(new RoomMarker(RoomMarkerType.MOB_SPAWN, d.width() / 2, d.height() - 2, d.depth() / 2, "north", "pool:boss", "", 1, 1, 5, 0, "any"));
+        return new RoomSnapshot(new RoomDefinition(d.formatVersion(), d.id(), RoomType.BOSS_ROOM, d.width(), d.height(), d.depth(), d.originX(), d.originY(), d.originZ(), d.palette(), markers, d.allowedRotations(), d.tags(), d.selectionWeight(), d.theme(), d.name(), d.variant()), room.blocks());
     }
 
     private static List<BlockPos> patchPositions(ServerLevel level, BlockPos center, int count, int radius,

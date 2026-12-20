@@ -76,7 +76,7 @@ public final class RoomAuthoring {
     public static void clearCorners(ServerPlayer player) {
         var editor = target(player, player.blockPosition());
         if (editor == null) {
-            message(player, "No dungeon structure is in edit mode.");
+            message(player, "No tower structure is in edit mode.");
             return;
         }
         editor.setController(editor.controller(), null);
@@ -86,7 +86,7 @@ public final class RoomAuthoring {
     public static void report(ServerPlayer player) {
         var editor = target(player, player.blockPosition());
         var bounds = editor == null ? null : editor.selection();
-        message(player, bounds == null ? "No complete bounds on a nearby dungeon structure in edit mode." : description(bounds));
+        message(player, bounds == null ? "No complete bounds on a nearby tower structure in edit mode." : description(bounds));
     }
 
     private static RoomEditData target(ServerPlayer player, BlockPos pos) {

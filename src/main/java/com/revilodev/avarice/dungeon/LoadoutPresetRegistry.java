@@ -68,7 +68,7 @@ public final class LoadoutPresetRegistry {
                 armor(definition, "boots"),
                 weapon(definition.primaryWeaponKind()),
                 weapon(definition.secondaryWeaponKind()),
-                new ItemStack(definition.utilityItem()),
+                new ItemStack(definition.utilityItem(), GearData.loaded().orElseGet(GearData::bundled).loadouts().get(definition.id()).utilityCount()),
                 definition.supplies().stream()
                         .map(supply -> new ItemStack(supply.item(), rollCount(supply, random)))
                         .filter(stack -> !stack.isEmpty())
@@ -85,7 +85,22 @@ public final class LoadoutPresetRegistry {
                         weapon(definition.secondaryWeaponKind())));
     }
 
+    public static LoadoutOption preview(ServerPlayer player, LoadoutOption option, int floor) {
+        var preset = GearData.current().loadouts().get(option.loadoutId());
+        var level = player.level();
+        var random = net.minecraft.util.RandomSource.create(0);
+        return new LoadoutOption(option.loadoutId(), option.title(), option.description(),
+                Gear.loadout(level, option.head(), preset, EquipmentSlot.HEAD, false, random),
+                Gear.loadout(level, option.chest(), preset, EquipmentSlot.CHEST, false, random),
+                Gear.loadout(level, option.legs(), preset, EquipmentSlot.LEGS, false, random),
+                Gear.loadout(level, option.feet(), preset, EquipmentSlot.FEET, false, random),
+                Gear.loadout(level, weapon(preset.definition().primaryWeaponKind(), floor), preset, EquipmentSlot.MAINHAND, false, random),
+                Gear.loadout(level, weapon(preset.definition().secondaryWeaponKind(), floor), preset, EquipmentSlot.MAINHAND, true, random),
+                Gear.utility(level, preset), option.supplies(), option.ammunition(), List.of(), List.of(), List.of());
+    }
+
     public static void grant(ServerPlayer player, LoadoutOption loadout) {
+        com.revilodev.avarice.combat.DualWield.restore(player);
         var preset = GearData.current().loadouts().get(loadout.loadoutId());
         if (preset == null)
             throw new IllegalArgumentException("unknown loadout " + loadout.loadoutId());
@@ -143,7 +158,7 @@ public final class LoadoutPresetRegistry {
                                 EquipmentSlot.MAINHAND,
                                 true,
                                 random),
-                        new ItemStack(preset.definition().utilityItem()),
+                        Gear.utility(level, preset),
                         preset.definition().supplies().stream()
                                 .map(
                                         supply ->
@@ -182,10 +197,17 @@ public final class LoadoutPresetRegistry {
         placeSupplies(player, loadout.supplies());
         for (var ammo : preset.definition().ammunition()) {
             if (ammo.ammoId().equals("managed_ammunition") || ammo.ammoId().equals("firework_rockets")) {
-                com.revilodev.avarice.combat.Quiver.collect(player, new ItemStack(Items.ARROW, ammo.countPerWave()));
+                com.revilodev.avarice.combat.Quiver.collect(player, new ItemStack(Items.ARROW, ammo.count(player.experienceLevel)));
             }
         }
         player.setHealth(player.getMaxHealth());
+        if (List.of("assassin", "ranger", "nomad").contains(loadout.loadoutId())) {
+            var store = com.revilodev.avarice.persistence.PlayerDataStore.get(player.level().getServer());
+            if (store.magnetSlot(player.getUUID()).isEmpty()) {
+                store.setMagnetSlot(player.getUUID(), bound(new ItemStack(AvariceItems.MANA_STEEL_MAGNET.get())));
+                store.setMagnetEnabled(player.getUUID(), true);
+            }
+        }
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
     }
@@ -215,7 +237,7 @@ public final class LoadoutPresetRegistry {
         byId(loadoutId)
                 .ifPresent(
                         definition -> {
-                            ItemStack utility = new ItemStack(definition.utilityItem());
+                            ItemStack utility = Gear.utility(player.level(), GearData.current().loadouts().get(loadoutId));
                             if (utility.is(Items.SHIELD)) {
                                 player.setItemSlot(EquipmentSlot.OFFHAND, bound(utility));
                                 player.getInventory()
@@ -267,7 +289,9 @@ public final class LoadoutPresetRegistry {
                         details.add(
                                 formatId(stat.statId())
                                         + ": "
-                                        + formatValue(stat.min())
+                                        + (stat.statId().equals("attack_damage")
+                                                ? Float.toString(stat.min()).replaceAll("\\.0$", "")
+                                                : formatValue(stat.min()))
                                         + (stat.statId().equals("bonus_chance")
                                                 ? " (unsupported)"
                                                 : stat.statId().startsWith("aura:")
@@ -331,15 +355,28 @@ public final class LoadoutPresetRegistry {
     }
 
     public static ItemStack weapon(String kind, String material) {
+        if (kind.equals("shield")) return new ItemStack(Items.SHIELD);
+        for (String tier : List.of(material, "mana_steel", "iron", "stone", "astrite")) {
+            for (String namespace : List.of("arsenal", "avarice")) {
+                String id = namespace + ":" + tier + "_" + kind;
+                Item item = optionalItem(id, Items.AIR);
+                if (item != Items.AIR) return new ItemStack(item);
+                var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse(id));
+                for (var entry : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) return new ItemStack(entry.value());
+            }
+        }
+        Item ranged = optionalItem("arsenal:" + kind, Items.AIR);
+        return ranged == Items.AIR ? fallbackWeapon(kind) : new ItemStack(ranged);
+    }
+
+    public static boolean weaponExists(String kind, String material) {
         for (String namespace : List.of("arsenal", "avarice")) {
-            Item item = optionalItem(namespace + ":" + material + "_" + kind, Items.AIR);
-            if (item != Items.AIR) return new ItemStack(item);
+            String id = namespace + ":" + material + "_" + kind;
+            if (optionalItem(id, Items.AIR) != Items.AIR) return true;
+            var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse(id));
+            if (BuiltInRegistries.ITEM.getTagOrEmpty(tag).iterator().hasNext()) return true;
         }
-        if (!kind.contains("bow")) {
-            Item item = optionalItem("avarice:" + material + "_sword", Items.AIR);
-            if (item != Items.AIR) return new ItemStack(item);
-        }
-        return weapon(kind);
+        return kind.contains("bow") && optionalItem("arsenal:" + kind, Items.AIR) != Items.AIR;
     }
 
     public static String materialAtFloor(int floor) {
@@ -356,36 +393,7 @@ public final class LoadoutPresetRegistry {
     }
 
     private static ItemStack weapon(String kind) {
-        if (kind.equals("shield")) return new ItemStack(Items.SHIELD);
-        for (String namespace : List.of("avarice", "arsenal")) {
-            Item item = optionalItem(namespace + ":mana_steel_" + kind, Items.AIR);
-            if (item != Items.AIR) return new ItemStack(item);
-        }
-        String[] ids =
-                switch (kind) {
-                    case "dagger" ->
-                            new String[] {"avarice:mana_steel_dagger", "arsenal:mana_steel_dagger"};
-                    case "longsword" ->
-                            new String[] {"avarice:mana_steel_longsword", "arsenal:mana_steel_longsword"};
-                    case "glaive" ->
-                            new String[] {"avarice:mana_steel_glaive", "arsenal:mana_steel_glaive"};
-                    case "hammer" ->
-                            new String[] {"avarice:mana_steel_hammer", "arsenal:mana_steel_hammer"};
-                    case "machete" ->
-                            new String[] {"avarice:mana_steel_machete", "arsenal:mana_steel_machete"};
-                    case "short_bow" -> new String[] {"arsenal:short_bow"};
-                    case "long_bow" -> new String[] {"arsenal:long_bow"};
-                    case "heavy_crossbow" -> new String[] {"arsenal:heavy_crossbow"};
-                    case "dual_crossbow" -> new String[] {"arsenal:dual_crossbow"};
-                    case "scatter_crossbow" -> new String[] {"arsenal:scatter_crossbow"};
-                    case "battleaxe" -> new String[] {"arsenal:mana_steel_battleaxe"};
-                    default -> new String[0];
-                };
-        for (String id : ids) {
-            Item item = optionalItem(id, Items.AIR);
-            if (item != Items.AIR) return new ItemStack(item);
-        }
-        return fallbackWeapon(kind);
+        return weapon(kind, "mana_steel");
     }
 
     private static ItemStack fallbackWeapon(String kind) {
@@ -401,6 +409,7 @@ public final class LoadoutPresetRegistry {
     }
 
     public static void clearDungeonEquipment(ServerPlayer player) {
+        com.revilodev.avarice.combat.DualWield.restore(player);
         for (int index = 0; index < player.getInventory().getNonEquipmentItems().size(); index++)
             if (isBound(player.getInventory().getNonEquipmentItems().get(index)))
                 player.getInventory().setItem(index, ItemStack.EMPTY);
@@ -454,6 +463,42 @@ public final class LoadoutPresetRegistry {
                 .copyTag()
                 .getCompoundOrEmpty(ROOT_KEY)
                 .getBooleanOr(BOUND_KEY, false);
+    }
+
+    public static boolean extractionAllowed(ItemStack stack, int slot) {
+        if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(stack)
+                && !com.revilodev.avarice.inventory.AvariceInventorySlots.isWeaponSlot(slot)) return false;
+        var container = stack.get(DataComponents.CONTAINER);
+        if (container != null && container.nonEmptyItemCopyStream().anyMatch(item -> !extractionAllowed(item, -1))) return false;
+        var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null && bundle.itemCopies().anyMatch(item -> !extractionAllowed(item, -1))) return false;
+        return true;
+    }
+
+    public static ItemStack extracted(ItemStack stack, int slot) {
+        if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(stack)
+                && !com.revilodev.avarice.inventory.AvariceInventorySlots.isWeaponSlot(slot)) return ItemStack.EMPTY;
+        var copy = stack.copy();
+        var container = copy.get(DataComponents.CONTAINER);
+        if (container != null) copy.set(DataComponents.CONTAINER,
+                container.copyWithContents(container.itemCopies().map(item -> extracted(item, -1))));
+        var bundle = copy.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            copy.set(DataComponents.BUNDLE_CONTENTS, bundle.copyWithContents(
+                    bundle.itemCopies().map(item -> extracted(item, -1)).filter(item -> !item.isEmpty())));
+        }
+        return copy;
+    }
+
+    public static void discardUnsecuredWeapons(ServerPlayer player) {
+        com.revilodev.avarice.combat.DualWield.restore(player);
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            inventory.setItem(slot, extracted(inventory.getItem(slot), slot));
+        }
+        player.containerMenu.setCarried(extracted(player.containerMenu.getCarried(), -1));
+        inventory.setChanged();
+        player.containerMenu.broadcastChanges();
     }
 
     private static ItemStack armor(LoadoutDefinition definition, String slot) {

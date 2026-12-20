@@ -29,7 +29,7 @@ public final class DungeonPreview {
 
     public static void enter(ServerPlayer player, long seed) throws IOException {
         if (owns(player) && player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
-            throw new IllegalStateException("You are already in the preview. Use dungeon reset to rebuild it.");
+            throw new IllegalStateException("You are already in the preview. Use tower reset to rebuild it.");
         }
         build(player, seed, false);
     }
@@ -46,18 +46,18 @@ public final class DungeonPreview {
         var server = from.getServer();
         var previous = SESSIONS.get(server);
         if (previous != null && !previous.owner().equals(player.getUUID())) {
-            throw new IllegalStateException("Another player is using the dungeon preview.");
+            throw new IllegalStateException("Another player is using the tower preview.");
         }
-        if (RoomTasks.busy(server, JOB)) throw new IllegalStateException("The dungeon preview is already being generated.");
+        if (RoomTasks.busy(server, JOB)) throw new IllegalStateException("The tower preview is already being generated.");
         if (DungeonRunManager.get(server).findActiveRun(player.getUUID()).isPresent()) {
-            throw new IllegalStateException("Leave your active dungeon run before opening a preview.");
+            throw new IllegalStateException("Leave your active tower run before opening a preview.");
         }
         boolean inside = from.dimension().equals(AvariceDimensions.DUNGEON);
         if (inside ? previous == null : !StructureWorld.isGallery(from) && !from.dimension().equals(AvariceDimensions.ABYSS)) {
-            throw new IllegalStateException("Start the dungeon preview from Avarice Structure World or the Abyss.");
+            throw new IllegalStateException("Start the tower preview from Avarice Structure World or the Abyss.");
         }
         var dungeon = server.getLevel(AvariceDimensions.DUNGEON);
-        if (dungeon == null) throw new IllegalStateException("The dungeon dimension is unavailable in this save.");
+        if (dungeon == null) throw new IllegalStateException("The tower dimension is unavailable in this save.");
 
         long startedAt = System.nanoTime();
         RoomLibrary.refresh(server);
@@ -79,16 +79,16 @@ public final class DungeonPreview {
                 if (reset) {
                     double seconds = (System.nanoTime() - startedAt) / 1_000_000_000.0D;
                     RoomAuthoring.message(player, String.format(Locale.ROOT,
-                            "Dungeon regenerated in %.2f seconds with seed %d.", seconds, seed));
+                            "Tower regenerated in %.2f seconds with seed %d.", seconds, seed));
                 } else {
-                    RoomAuthoring.message(player, "Dungeon preview ready with seed " + seed + ".");
+                    RoomAuthoring.message(player, "Tower preview ready with seed " + seed + ".");
                 }
             }, error -> failed(player, session, error));
         } catch (RuntimeException e) {
             SESSIONS.remove(server, session);
             throw e;
         }
-        RoomAuthoring.message(player, (reset ? "Regenerating" : "Generating") + " the dungeon preview with the latest saved structures.");
+        RoomAuthoring.message(player, (reset ? "Regenerating" : "Generating") + " the tower preview with the latest saved structures.");
     }
 
     public static boolean owns(ServerPlayer player) {
@@ -100,14 +100,14 @@ public final class DungeonPreview {
         var server = player.level().getServer();
         var session = SESSIONS.get(server);
         if (!owns(player) || DungeonRunManager.get(server).findActiveRun(player.getUUID()).isPresent()) {
-            throw new IllegalStateException("You are not using the dungeon preview.");
+            throw new IllegalStateException("You are not using the tower preview.");
         }
         if (!player.level().dimension().equals(session.origin().dimension()) && !returnTo(player, session)) {
             throw new IllegalStateException("Could not return you to a safe position.");
         }
         player.setHealth(player.getMaxHealth());
         close(player);
-        RoomAuthoring.message(player, "Exited the dungeon preview.");
+        RoomAuthoring.message(player, "Exited the tower preview.");
     }
 
     public static void close(ServerPlayer player) {
@@ -134,7 +134,7 @@ public final class DungeonPreview {
 
     private static void failed(ServerPlayer player, Session session, String error) {
         var server = player.level().getServer();
-        if (SESSIONS.remove(server, session)) RoomAuthoring.message(player, "Dungeon preview failed: " + error);
+        if (SESSIONS.remove(server, session)) RoomAuthoring.message(player, "Tower preview failed: " + error);
     }
 
     private record Session(UUID owner, DungeonLocation origin, long seed) { }

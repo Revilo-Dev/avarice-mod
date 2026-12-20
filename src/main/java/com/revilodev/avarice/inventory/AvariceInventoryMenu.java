@@ -138,7 +138,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     public static boolean canTrash(ItemStack stack) { return trashable(stack, 0); }
     private static boolean trashable(ItemStack stack, int depth) {
-        if (stack.isEmpty() || depth > 16 || AvariceInventorySlots.isWeapon(stack)) return false;
+        if (stack.isEmpty() || depth > 16 || com.revilodev.avarice.combat.DualWield.copy(stack)) return false;
         var container = stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
         if (container != null && container.nonEmptyItemCopyStream().anyMatch(item -> !trashable(item, depth + 1))) return false;
         var bundle = stack.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);

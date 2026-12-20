@@ -87,6 +87,8 @@ public final class LootCrateBlock extends Block {
         level.removeBlock(pos, false);
         if (level instanceof ServerLevel serverLevel) {
             RandomSource random = serverLevel.getRandom();
+            boolean common = rarity == LootboxRarity.COMMON;
+            boolean weapon = common && weaponDrop(random);
             var manager = com.revilodev.avarice.dungeon.DungeonRunManager.get(serverLevel.getServer());
             var run = manager.findActiveRun(player.getUUID()).orElse(null);
             int floor = run == null ? 1 : run.currentFloor();
@@ -96,7 +98,7 @@ public final class LootCrateBlock extends Block {
             if (random.nextDouble() < quality) rarity = LootboxRarity.values()[Math.min(LootboxRarity.values().length - 1, rarity.ordinal() + 1)];
             int count = Math.clamp((int)Math.round(Math.max(1, rarity.itemCount(random) / 2) * curve.quantity(floor) * (1 + modifiers.quantityBonusModifier())), 1, 128);
             for (int index = 0; index < count; index++) {
-                ItemStack item = loot(serverLevel, rarity, random, player);
+                ItemStack item = com.revilodev.avarice.runic.Gear.loot(serverLevel, rarity.name().toLowerCase(java.util.Locale.ROOT), random, floor, runeDrop(random, index), common ? weapon && index == 0 : null);
                 if (!com.revilodev.avarice.knowledge.Research.allows(player, item)) item = new ItemStack(AvariceItems.RUSTY_COIN.get());
                 if (item.isEmpty()) continue;
                 serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, item));
@@ -110,6 +112,9 @@ public final class LootCrateBlock extends Block {
         }
         level.removeBlock(pos, false);
     }
+
+    public static boolean runeDrop(RandomSource random, int index) { return index == 0 && random.nextDouble() < .10; }
+    public static boolean weaponDrop(RandomSource random) { return random.nextInt(20) == 0; }
 
     private static ItemStack loot(ServerLevel level, LootboxRarity rarity, RandomSource random, ServerPlayer player) {
         ItemStack stack = com.revilodev.avarice.runic.Gear.loot(level, rarity.name().toLowerCase(java.util.Locale.ROOT), random, com.revilodev.avarice.dungeon.DungeonRunManager.get(level.getServer()).findActiveRun(player.getUUID()).map(run -> run.currentFloor()).orElse(1));

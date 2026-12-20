@@ -14,12 +14,13 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 public final class DebugMenu {
     private static boolean enabled;
     private DebugMenu() { }
+    public static boolean enabled() { return enabled; }
     public static void apply(DebugPayload payload) { enabled = payload.enabled(); com.revilodev.avarice.devtools.Debug.logging(enabled); }
     @SubscribeEvent public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) { enabled = false; com.revilodev.avarice.devtools.Debug.logging(false); }
     @SubscribeEvent public static void init(ScreenEvent.Init.Post event) {
         if (!enabled || !(event.getScreen() instanceof PauseScreen screen)) return;
-        String[] labels = {"Enter Abyss", "Enter Build World", "Enter Dungeon", "New Dungeon Run"};
-        String[] actions = {"abyss", "build", "dungeon", "new"};
+        String[] labels = {"Enter Abyss", "Enter Build World", "Enter Tower", "New Tower Run", "New Loadout"};
+        String[] actions = {"abyss", "build", "dungeon", "new", "loadout"};
         int x = Math.min(screen.width - 126, screen.width / 2 + 108), y = screen.height / 2 - 48;
         for (int i = 0; i < labels.length; i++) {
             String action = actions[i];

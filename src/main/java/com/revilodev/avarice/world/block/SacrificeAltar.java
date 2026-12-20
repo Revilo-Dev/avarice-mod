@@ -23,7 +23,7 @@ public final class SacrificeAltar extends Block {
             return InteractionResult.FAIL;
         }
         if (!com.revilodev.avarice.inventory.AvariceInventoryMenu.sacrificeable(stack)) {
-            server.sendSystemMessage(Component.literal("Hold sellable dungeon loot to sacrifice it"));
+            server.sendSystemMessage(Component.literal("Hold sellable tower loot to sacrifice it"));
             return InteractionResult.FAIL;
         }
         long value = LootValue.value(stack);

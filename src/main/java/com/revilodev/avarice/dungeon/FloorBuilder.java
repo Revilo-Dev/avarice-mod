@@ -147,7 +147,7 @@ public final class FloorBuilder {
                 complete.run();
             }, failed);
         } catch (IOException e) {
-            throw new IllegalStateException("Could not read dungeon definitions", e);
+            throw new IllegalStateException("Could not read tower definitions", e);
         }
     }
 

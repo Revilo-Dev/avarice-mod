@@ -36,7 +36,13 @@ public final class SlotChecks {
         require(menu.getCarried().isEmpty() && !menu.getSlot(menu.trashIndex()).hasItem(), "zero value trash was returned instead of discarded");
         var protectedPouch = new ItemStack(com.revilodev.avarice.registry.AvariceItems.POUCH.get());
         com.revilodev.avarice.item.Pouch.setContents(protectedPouch, java.util.List.of(new ItemStack(Items.IRON_SWORD)));
-        require(!AvariceInventoryMenu.canTrash(protectedPouch), "container bypassed weapon trash protection");
+        require(AvariceInventoryMenu.canTrash(protectedPouch), "weapon pouch could not be trashed");
+        var duplicate = new ItemStack(Items.IRON_SWORD);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                duplicate, tag -> tag.putBoolean("avarice_dual_copy", true));
+        require(!AvariceInventoryMenu.canTrash(duplicate), "temporary offhand copy could be sold");
+        com.revilodev.avarice.item.Pouch.setContents(protectedPouch, java.util.List.of(duplicate));
+        require(!AvariceInventoryMenu.canTrash(protectedPouch), "container bypassed temporary copy protection");
     }
 
     public static void check(ServerPlayer player) {
@@ -59,7 +65,7 @@ public final class SlotChecks {
         var menu = new AvariceInventoryMenu(98, player.getInventory());
         require(AvariceInventoryMenu.canTrash(new ItemStack(Items.DIRT)), "valueless item was protected from trash");
         require(AvariceInventoryMenu.canTrash(new ItemStack(Items.BOOK)), "book was protected from trash");
-        require(!AvariceInventoryMenu.canTrash(new ItemStack(Items.IRON_SWORD)), "weapon could be trashed");
+        require(AvariceInventoryMenu.canTrash(new ItemStack(Items.IRON_SWORD)), "weapon could not be trashed");
         player.getInventory().setItem(39, new ItemStack(Items.IRON_HELMET));
         menu.setCarried(ItemStack.EMPTY);
         require(SlotRules.click(menu, 0, 0, ContainerInput.PICKUP, player, true)

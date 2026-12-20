@@ -43,10 +43,26 @@ public final class RoomCombat {
                         (link.from().equals(room) || link.to().equals(room)) && link.path().contains(room.at(marker)));
                 if (linked) doorways.addAll(RoomAssembler.doorwayPositions(room, marker));
             }
+            var exitDoors = new ArrayList<BlockPos>();
+            if (room.room().definition().type() == RoomType.BOSS_ROOM) {
+                for (var exit : layout.rooms()) if (exit.room().definition().type() == RoomType.EXIT_ROOM)
+                    for (var marker : exit.room().definition().markers()) if (marker.type() == RoomMarkerType.CONNECTION)
+                        exitDoors.addAll(RoomAssembler.doorwayPositions(exit, marker));
+            }
             encounters.add(new Encounter(runId, level, room, mobTag + "_room_" + roomIndex, mobTag,
-                    List.copyOf(doorways), List.copyOf(spawns), floor));
+                    List.copyOf(doorways), List.copyOf(spawns), floor, exitDoors));
         }
         ENCOUNTERS.computeIfAbsent(server, ignored -> new ArrayList<>()).addAll(encounters);
+    }
+
+    @SubscribeEvent public static void bossDied(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (!(event.getEntity().level() instanceof ServerLevel level) || !event.getEntity().entityTags().contains("avarice_boss")) return;
+        for (var encounter : ENCOUNTERS.getOrDefault(level.getServer(), List.of()))
+            if (event.getEntity().entityTags().contains(encounter.mobTag())) encounter.bossDefeated = true;
+    }
+
+    public static boolean locked(ServerLevel level, BlockPos pos) {
+        return ENCOUNTERS.getOrDefault(level.getServer(), List.of()).stream().anyMatch(e -> e.level == level && e.previousDoors.containsKey(pos));
     }
 
     public static void clearRun(MinecraftServer server, UUID runId) {
@@ -75,15 +91,18 @@ public final class RoomCombat {
 
     private static void update(MinecraftServer server, Encounter encounter, java.util.Set<UUID> seen) {
         if (!encounter.spawned() && isApproaching(server, encounter)) {
+            int spawned = 0;
             for (MobSpawn spawn : encounter.spawns()) {
-                RoomAssembler.spawnMobs(encounter.level(), spawn.room(), spawn.marker(), encounter.floor(),
+                spawned += RoomAssembler.spawnMobs(encounter.level(), spawn.room(), spawn.marker(), encounter.floor(),
                         encounter.mobTag(), encounter.floorMobTag(), com.revilodev.avarice.dungeon.DungeonRunManager.get(server).eliteBonus(encounter.runId()));
             }
-            encounter.spawned(true);
+            encounter.spawned(spawned > 0 || encounter.room().room().definition().type() != RoomType.BOSS_ROOM);
         }
         int remaining = encounter.level().getEntities(EntityTypeTest.forClass(Entity.class),
                 entity -> entity.entityTags().contains(encounter.mobTag())).size();
-        if (encounter.entered() && remaining == 0) encounter.restoreDoors();
+        if (encounter.spawned() && !encounter.bossDefeated && encounter.room().room().definition().type() == RoomType.BOSS_ROOM && remaining == 0) remaining = 1;
+        if (encounter.spawned() && remaining == 0) encounter.restoreDoors();
+        if (!encounter.spawned() || remaining > 0) encounter.lockExit();
         if (encounter.entered() && remaining > 0) encounter.closeDoors(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level() != encounter.level() || !encounter.room().contains(player.blockPosition())) continue;
@@ -125,10 +144,18 @@ public final class RoomCombat {
         private final String floorMobTag;
         private final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> previousDoors = new HashMap<>();
         private final List<BlockPos> doorways;
+        private final List<BlockPos> exitDoors;
+        private void lockExit() {
+            for (var pos : exitDoors) {
+                previousDoors.putIfAbsent(pos, level.getBlockState(pos));
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+        }
         private void closeDoors(MinecraftServer server) {
             String group = room.room().definition().markers().stream().filter(marker -> marker.type() == RoomMarkerType.CONNECTION)
                     .map(RoomMarker::connectionId).findFirst().orElse("");
             var block = Doorways.get(server).block(Integer.toString(floor), Doorways.get(server).block(group, null));
+            if (block == null && room.room().definition().type() == RoomType.BOSS_ROOM) block = net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState();
             if (block == null) return;
             for (var pos : doorways) {
                 previousDoors.putIfAbsent(pos, level.getBlockState(pos));
@@ -143,15 +170,17 @@ public final class RoomCombat {
         private final int floor;
         private boolean entered;
         private boolean spawned;
+        private boolean bossDefeated;
 
         private Encounter(UUID runId, ServerLevel level, RoomPlacement room, String mobTag, String floorMobTag,
-                          List<BlockPos> doorways, List<MobSpawn> spawns, int floor) {
+                          List<BlockPos> doorways, List<MobSpawn> spawns, int floor, List<BlockPos> exitDoors) {
             this.runId = runId;
             this.level = level;
             this.room = room;
             this.mobTag = mobTag;
             this.floorMobTag = floorMobTag;
             this.doorways = doorways;
+            this.exitDoors = List.copyOf(exitDoors);
             this.spawns = spawns;
             this.floor = floor;
         }

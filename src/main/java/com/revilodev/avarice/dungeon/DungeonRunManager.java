@@ -553,7 +553,7 @@ public final class DungeonRunManager {
             boolean duplicatePlayer = run.participants().stream().anyMatch(activePlayers::contains);
             if (!allocator.isValidSlot(run.allocationSlot()) || invalidFloor || invalidTransition || duplicateSlot || duplicatePlayer) {
                 data.put(run.terminate(DungeonRunStatus.FAILED, tick()));
-                Avarice.LOGGER.warn("Invalid persisted dungeon run marked failed run={} slot={} status={}", run.runId(), run.allocationSlot(), run.status());
+                Avarice.LOGGER.warn("Invalid persisted tower run marked failed run={} slot={} status={}", run.runId(), run.allocationSlot(), run.status());
             } else {
                 activeSlots.add(run.allocationSlot());
                 activePlayers.addAll(run.participants());
@@ -562,7 +562,7 @@ public final class DungeonRunManager {
     }
 
     private DungeonOperationResult reject(DungeonRun run, String messageKey) {
-        Avarice.LOGGER.warn("Rejected dungeon operation run={} status={} floor={}", run.runId(), run.status(), run.currentFloor());
+        Avarice.LOGGER.warn("Rejected tower operation run={} status={} floor={}", run.runId(), run.status(), run.currentFloor());
         return DungeonOperationResult.failure(messageKey, run);
     }
 

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Debug {
     private static boolean enabled;
     private Debug() { }
+    public static boolean enabled(CommandSourceStack source) { return enabled && allowed(source); }
     public static void logging(boolean debug) {
         org.apache.logging.log4j.core.config.Configurator.setLevel("net.revilodev.aura", debug ? org.apache.logging.log4j.Level.DEBUG : org.apache.logging.log4j.Level.ERROR);
     }
@@ -43,7 +44,7 @@ public final class Debug {
         knowledge.then(Commands.literal("reset").executes(c -> edit(c.getSource(), "reset", "")));
         root.then(knowledge);
         var travel = Commands.literal("travel").requires(s -> enabled);
-        for (String action : List.of("abyss", "build", "dungeon", "new")) travel.then(Commands.literal(action).executes(c -> travel(c.getSource(), action)));
+        for (String action : List.of("abyss", "build", "dungeon", "new", "loadout")) travel.then(Commands.literal(action).executes(c -> travel(c.getSource(), action)));
         root.then(travel);
         event.getDispatcher().register(Commands.literal("avarice").then(root));
     }
@@ -85,9 +86,10 @@ public final class Debug {
             try { StructureWorld.refresh(target, player, false); } catch (Exception error) { source.sendFailure(Component.literal(error.getMessage())); return 0; }
             return 1;
         }
-        if (!action.equals("new") && player.level().dimension().equals(AvariceDimensions.DUNGEON)) { manager.openSelectionMenu(player); return 1; }
+        if (!action.equals("new") && !action.equals("loadout") && player.level().dimension().equals(AvariceDimensions.DUNGEON)) { manager.openSelectionMenu(player); return 1; }
         var leave = manager.enterAbyss(player); if (!leave.success()) return result(source, leave);
-        if (action.equals("new")) LoadoutPresetRegistry.clearDungeonEquipment(player);
+        if (action.equals("loadout")) com.revilodev.avarice.persistence.PlayerDataStore.get(source.getServer()).setRetainedLoadout(player.getUUID(), "");
+        if (action.equals("new") || action.equals("loadout")) LoadoutPresetRegistry.clearDungeonEquipment(player);
         return result(source, manager.startRun(player));
     }
     private static int result(CommandSourceStack source, DungeonOperationResult result) {

@@ -7,14 +7,15 @@
   "primary": "hammer",
   "secondary": "broadsword",
   "utility": {
-    "id": "minecraft:shield"
+    "id": "minecraft:shield",
+    "count": 1
   },
   "armor": {
     "id": "vanguard_set",
     "name": "Vanguard Set",
-    "total": 15.0,
-    "resistance": 0.308,
-    "knockback": 0.46,
+    "total": 16,
+    "resistance": 0,
+    "knockback": 0.3,
     "items": {
       "helmet": "avarice:vanguard_helmet",
       "chestplate": "avarice:vanguard_chestplate",
@@ -24,40 +25,8 @@
   },
   "armor_stats": [
     {
-      "id": "resistance",
-      "value": 0.077,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "movement_speed",
-      "value": 0.01,
-      "domain": "runic",
-      "optional": false
-    },
-    {
       "id": "health",
-      "value": 8,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_power",
-      "value": 0.1,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_lightning_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
-    }
-  ],
-  "primary_stats": [
-    {
-      "id": "resistance",
-      "value": 0.09,
+      "value": 6,
       "domain": "runic",
       "optional": false
     },
@@ -66,88 +35,59 @@
       "value": 4,
       "domain": "runic",
       "optional": false
-    },
+    }
+  ],
+  "primary_stats": [
     {
-      "id": "health",
-      "value": 5,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "knockback_resistance",
-      "value": 0.08,
+      "id": "attack_damage",
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "stun_chance",
-      "value": 0.02,
+      "value": 0.08,
       "domain": "runic",
       "optional": false
     }
   ],
   "secondary_stats": [
     {
-      "id": "resistance",
-      "value": 0.09,
+      "id": "attack_damage",
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "toughness",
-      "value": 4,
+      "id": "weakening_chance",
+      "value": 0.06,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "health",
-      "value": 5,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "knockback_resistance",
-      "value": 0.08,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "stun_chance",
-      "value": 0.02,
+      "id": "sweeping_range",
+      "value": 0.12,
       "domain": "runic",
       "optional": false
     }
   ],
-  "armor_effects": [
-    {
-      "id": "minecraft:thorns",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "primary_effects": [
-    {
-      "id": "expanded_combat:ground_slam",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "secondary_effects": [
-    {
-      "id": "expanded_combat:ground_slam",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
+  "armor_effects": [],
+  "primary_effects": [],
+  "secondary_effects": [],
   "supplies": [
     {
       "item": "minecraft:golden_apple",
       "fallback": "minecraft:golden_apple",
-      "count": 5
+      "count": 1
     }
   ],
-  "ammunition": []
+  "ammunition": [],
+  "utility_stats": [
+    {
+      "id": "block_chance",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    }
+  ]
 }

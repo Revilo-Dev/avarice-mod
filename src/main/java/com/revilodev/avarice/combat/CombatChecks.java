@@ -22,6 +22,7 @@ public final class CombatChecks {
     }
 
     public static void check(GameTestHelper helper, ServerPlayer player) {
+        dualWield(player);
         var elite = (net.minecraft.world.entity.Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:zombie")).create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
         Elites.apply(elite);
         Elites.apply(elite);
@@ -150,5 +151,40 @@ public final class CombatChecks {
         static List<ItemStack> shot(ItemStack weapon, ItemStack ammo, ServerPlayer player) {
             return draw(weapon, ammo, player);
         }
+    }
+    private static void dualWield(ServerPlayer player) {
+        int selected = player.getInventory().getSelectedSlot();
+        var main = player.getInventory().getItem(3).copy();
+        var offhand = player.getOffhandItem().copy();
+        var shield = new ItemStack(Items.SHIELD);
+        shield.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Saved shield"));
+        player.getInventory().setSelectedSlot(3);
+        var dagger = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon("dagger", 1);
+        var sickle = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon("sickle", 1);
+        player.getInventory().setItem(3, dagger);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, shield);
+        DualWield.update(player);
+        require(DualWield.copy(player.getOffhandItem()) && player.getOffhandItem().is(dagger.getItem()), "dagger did not duplicate into offhand");
+        require(AvariceInventorySlots.canUseWeapon(player, net.minecraft.world.InteractionHand.OFF_HAND), "offhand duplicate cannot attack");
+        var mirror = player.getOffhandItem().copy();
+        player.getInventory().setItem(8, mirror);
+        DualWield.update(player);
+        require(player.getInventory().getItem(8).isEmpty(), "offhand copy became inventory loot");
+        player.getInventory().setItem(3, sickle);
+        DualWield.update(player);
+        require(player.getOffhandItem().is(sickle.getItem()) && DualWield.copy(player.getOffhandItem()), "weapon swap retained old duplicate");
+        int offhandSlot = player.inventoryMenu.slots.size() - 1;
+        require(SlotRules.click(player.inventoryMenu, offhandSlot, 0, ContainerInput.PICKUP, player), "offhand duplicate could be picked up");
+        player.getInventory().setItem(3, new ItemStack(Items.IRON_SWORD));
+        DualWield.update(player);
+        require(ItemStack.matches(shield, player.getOffhandItem()), "offhand item components were not restored");
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        player.getInventory().setItem(3, dagger);
+        DualWield.update(player);
+        DualWield.restore(player);
+        require(player.getOffhandItem().isEmpty(), "empty offhand was not restored");
+        player.getInventory().setItem(3, main);
+        player.getInventory().setSelectedSlot(selected);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, offhand);
     }
 }

@@ -4,7 +4,7 @@ import java.util.Locale;
 
 public record CardModifier(CardType type, double value, int playerLevel) {
     public String summary() {
-        if (type == CardType.LOADOUT) return "Automatically grants the crystal owner a random dungeon loadout";
+        if (type == CardType.LOADOUT) return "Automatically grants the crystal owner a random tower loadout";
         if (type.multiplier()) {
             return "x" + String.format(Locale.ROOT, "%.1f", value) + " " + type.displayName().toLowerCase(Locale.ROOT).replace(" multiplier", "");
         }

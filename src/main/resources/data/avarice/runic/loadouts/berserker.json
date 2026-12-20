@@ -7,15 +7,16 @@
   "primary": "battleaxe",
   "secondary": "machete",
   "utility": {
-    "id": "arsenal:golden_bomb",
-    "fallback": "minecraft:tnt"
+    "id": "arsenal:bomb",
+    "fallback": "minecraft:tnt",
+    "count": 2
   },
   "armor": {
     "id": "berserker_set",
     "name": "Berserker Set",
-    "total": 9.0,
-    "resistance": 0.11199999999999999,
-    "knockback": 0.06,
+    "total": 7,
+    "resistance": 0,
+    "knockback": 0.05,
     "items": {
       "helmet": "avarice:beserker_helmet",
       "chestplate": "avarice:beserker_chestplate",
@@ -25,8 +26,8 @@
   },
   "armor_stats": [
     {
-      "id": "resistance",
-      "value": 0.034999999999999996,
+      "id": "health",
+      "value": 6,
       "domain": "runic",
       "optional": false
     },
@@ -35,60 +36,24 @@
       "value": 0.04,
       "domain": "runic",
       "optional": false
-    },
-    {
-      "id": "health",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_power",
-      "value": 0.15,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_force_rampage_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:skill_strength_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
     }
   ],
   "primary_stats": [
     {
       "id": "attack_damage",
-      "value": 6,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "attack_speed",
-      "value": 0.03,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 3,
+      "value": 4,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "bleeding_chance",
-      "value": 0.02,
+      "value": 0.08,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "leeching_chance",
-      "value": 0.01,
+      "id": "sweeping_range",
+      "value": 0.08,
       "domain": "runic",
       "optional": false
     }
@@ -96,65 +61,33 @@
   "secondary_stats": [
     {
       "id": "attack_damage",
-      "value": 6,
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "attack_speed",
-      "value": 0.03,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 3,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "bleeding_chance",
-      "value": 0.02,
+      "value": 0.1,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "leeching_chance",
-      "value": 0.01,
+      "value": 0.04,
       "domain": "runic",
       "optional": false
     }
   ],
-  "armor_effects": [
-    {
-      "id": "minecraft:thorns",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "primary_effects": [
-    {
-      "id": "twilightforest:destruction",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "secondary_effects": [
-    {
-      "id": "twilightforest:destruction",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
+  "armor_effects": [],
+  "primary_effects": [],
+  "secondary_effects": [],
   "supplies": [
     {
       "item": "minecraft:golden_apple",
       "fallback": "minecraft:golden_apple",
-      "count": 5
+      "count": 1
     }
   ],
-  "ammunition": []
+  "ammunition": [],
+  "utility_stats": []
 }

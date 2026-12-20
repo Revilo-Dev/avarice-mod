@@ -72,6 +72,9 @@ public final class LoadoutModels {
     }
 
     public record AmmoSupplySpec(String ammoId, int countPerWave, int bonusEveryFiveLevels) {
+        public int count(int level) {
+            return countPerWave + Math.max(0, level) / 5 * bonusEveryFiveLevels;
+        }
         public AmmoSupplySpec {
             if (ammoId.isBlank() || countPerWave < 0 || bonusEveryFiveLevels < 0) throw new IllegalArgumentException("invalid ammunition supply");
         }

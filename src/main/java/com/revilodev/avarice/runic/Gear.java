@@ -61,8 +61,7 @@ public final class Gear {
                 throw new IllegalArgumentException(
                         "loadouts/" + preset.definition().id() + " armor slot mismatch " + slot);
             var set = preset.definition().armorSet();
-            stats.put(RuneStatType.RESISTANCE, set.baseResistance() * 100);
-            stats.put(RuneStatType.KNOCKBACK_RESISTANCE, set.knockbackResistance() * 100);
+            stats.put(RuneStatType.RESISTANCE, set.baseResistance() * 100 * (float) armorShare(slot));
         }
         for (var spec : specs) {
             if (!spec.domain().equals("runic")) continue;
@@ -72,7 +71,9 @@ public final class Gear {
                 continue;
             }
             if (!allowed(stack, type)) continue;
-            stats.merge(type, sourceValue(type, spec.value()), Float::sum);
+            float share = armor && type != RuneStatType.MOVEMENT_SPEED && type != RuneStatType.JUMP_HEIGHT
+                    ? (float) armorShare(slot) : 1;
+            stats.merge(type, sourceValue(type, spec.value()) * share, Float::sum);
         }
         // fixed bonuses are inherent and deliberately bypass rune roll caps
         RunicGear.setInherentStats(stack, new RuneStats(stats));
@@ -82,7 +83,10 @@ public final class Gear {
                 level,
                 stack,
                 armor
-                        ? preset.armorEffects()
+                        ? preset.armorEffects().stream().filter(effect ->
+                                !(effect.id().equals("minecraft:feather_falling")
+                                        || effect.id().equals("minecraft:depth_strider"))
+                                        || slot == EquipmentSlot.FEET).toList()
                         : secondary ? preset.secondaryEffects() : preset.primaryEffects(),
                 preset.definition().id());
         RunicGear.markInherentEffects(stack);
@@ -109,7 +113,11 @@ public final class Gear {
                         || type.id().contains("resistance")
                         || type.id().contains("speed")
                         || type.id().contains("range")
-                        || type == RuneStatType.JUMP_HEIGHT;
+                        || type == RuneStatType.JUMP_HEIGHT
+                        || type == RuneStatType.POWER
+                        || type == RuneStatType.DURABILITY
+                        || type == RuneStatType.UNDEAD_DAMAGE
+                        || type == RuneStatType.FANGS;
         return fraction ? Math.round(value * 10000F) / 100F : value;
     }
 
@@ -141,7 +149,8 @@ public final class Gear {
             };
         }
         if (RunicItemTargets.isRangedWeapon(stack))
-            return type == RuneStatType.DRAW_SPEED || type == RuneStatType.POWER;
+            return type == RuneStatType.DRAW_SPEED || type == RuneStatType.POWER
+                    || type == RuneStatType.DURABILITY;
         if (!RunicItemTargets.isWeapon(stack)) return false;
         return type != RuneStatType.DRAW_SPEED
                 && type != RuneStatType.MOVEMENT_SPEED
@@ -154,7 +163,7 @@ public final class Gear {
                 stack.getOrDefault(
                         DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         var builder = ItemAttributeModifiers.builder();
-        double nativeArmor = 0, nativeKnockback = 0;
+        double nativeArmor = 0, nativeKnockback = 0, nativeToughness = 0;
         for (var e : current.modifiers()) {
             builder.add(e.attribute(), e.modifier(), e.slot());
             if (e.slot().test(slot)
@@ -162,9 +171,15 @@ public final class Gear {
                 if (e.attribute().equals(Attributes.ARMOR)) nativeArmor += e.modifier().amount();
                 if (e.attribute().equals(Attributes.KNOCKBACK_RESISTANCE))
                     nativeKnockback += e.modifier().amount();
+                if (e.attribute().equals(Attributes.ARMOR_TOUGHNESS)
+                        && !e.modifier().id().getNamespace().equals("runic"))
+                    nativeToughness += e.modifier().amount();
             }
         }
         // offsets survive later runic rebuilds which restore prototype armor
+        builder.add(Attributes.ARMOR_TOUGHNESS,
+                new AttributeModifier(Identifier.parse("avarice:loadout_toughness_" + slot.getName()),
+                        -nativeToughness, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(slot));
         builder.add(
                 Attributes.ARMOR,
                 new AttributeModifier(
@@ -176,7 +191,7 @@ public final class Gear {
                 Attributes.KNOCKBACK_RESISTANCE,
                 new AttributeModifier(
                         Identifier.parse("avarice:loadout_knockback_" + slot.getName()),
-                        set.knockbackResistance() - nativeKnockback,
+                        set.knockbackResistance() * armorShare(slot) - nativeKnockback,
                         AttributeModifier.Operation.ADD_VALUE),
                 EquipmentSlotGroup.bySlot(slot));
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, builder.build());
@@ -220,6 +235,18 @@ public final class Gear {
                                 EquipmentSlotGroup.CHEST);
             }
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
+    }
+
+    public static ItemStack utility(ServerLevel level, GearData.Preset preset) {
+        var stack = new ItemStack(preset.definition().utilityItem(), preset.utilityCount());
+        if (stack.isEmpty()) return stack;
+        var stats = new EnumMap<RuneStatType, Float>(RuneStatType.class);
+        for (var stat : preset.utilityStats()) {
+            var type = RuneStatType.byIdOrThrow(stat.id());
+            stats.put(type, sourceValue(type, stat.value()));
+        }
+        if (!stats.isEmpty()) RunicGear.setInherentStats(stack, new RuneStats(stats));
+        return stack;
     }
 
     private static Holder.Reference<Enchantment> enchantment(ServerLevel level, String id) {
@@ -279,9 +306,15 @@ public final class Gear {
         return loot(level, rarity, random, 1);
     }
     public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor) {
+        return loot(level, rarity, random, floor, null);
+    }
+    public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor, Boolean runeOnly) {
+        return loot(level, rarity, random, floor, runeOnly, null);
+    }
+    public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor, Boolean runeOnly, Boolean weaponOnly) {
         var data = GearData.current();
-        var eligible = data.boxes().get(rarity).stream().filter(e -> !e.type().equals("item") || data.progression().itemWeight(e.id(), floor) > 0).toList();
-        if (eligible.isEmpty()) return rarity.equals("common") ? new ItemStack(com.revilodev.avarice.registry.AvariceItems.RUSTY_COIN.get()) : loot(level, "common", random, floor);
+        var eligible = data.boxes().get(rarity).stream().filter(e -> weaponOnly == null || e.type().equals("weapon") == weaponOnly).filter(e -> Boolean.TRUE.equals(weaponOnly) || runeOnly == null || (e.type().equals("stat_rune") || e.type().equals("effect_rune")) == runeOnly).filter(e -> !e.type().equals("item") || data.progression().itemWeight(e.id(), floor) > 0).toList();
+        if (eligible.isEmpty()) return rarity.equals("common") ? new ItemStack(com.revilodev.avarice.registry.AvariceItems.RUSTY_COIN.get()) : loot(level, "common", random, floor, runeOnly);
         double total = eligible.stream().mapToDouble(e -> e.weight() * (e.type().equals("item") ? data.progression().itemWeight(e.id(), floor) : 1)).sum();
         double roll = random.nextDouble() * total;
         var entry = eligible.getLast();
@@ -314,7 +347,9 @@ public final class Gear {
                         new ItemStack(
                                 BuiltInRegistries.ITEM.getValue(Identifier.parse(entry.id())));
                 if (!entry.weaponKinds().isEmpty()) {
-                    String kind = entry.weaponKinds().get(random.nextInt(entry.weaponKinds().size()));
+                    var available = entry.weaponKinds().stream().filter(kind ->
+                            com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weaponExists(kind, weaponMaterial)).toList();
+                    String kind = available.isEmpty() ? "sword" : available.get(random.nextInt(available.size()));
                     stack = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.weapon(kind, weaponMaterial);
                 }
                 String path = Identifier.parse(entry.id()).getPath();

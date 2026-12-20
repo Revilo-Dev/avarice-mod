@@ -65,6 +65,7 @@ public final class MobPool {
             "d1-ranged", D1_RANGED,
             "d1-hard", D1_HARD,
             "d1-random", D1_RANDOM,
+            "boss", D1_RANDOM,
             "archive", D1_RANDOM
     );
 

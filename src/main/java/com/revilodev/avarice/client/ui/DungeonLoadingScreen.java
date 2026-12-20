@@ -10,7 +10,7 @@ public final class DungeonLoadingScreen extends Screen {
     private final long openedAt = System.nanoTime();
 
     public DungeonLoadingScreen(int floor) {
-        super(Component.literal("Loading dungeon"));
+        super(Component.literal("Loading tower"));
         this.floor = floor;
     }
 
@@ -26,7 +26,7 @@ public final class DungeonLoadingScreen extends Screen {
         UiTextures.panel(graphics, panelX, panelY, panelWidth, panelHeight);
         graphics.fill(panelX + 18, panelY + 30, panelX + panelWidth - 18, panelY + 31, 0xFF332641);
         graphics.fill(panelX + 18, panelY + 30, panelX + 18 + Math.round((panelWidth - 36) * (0.22F + pulse * 0.68F)), panelY + 31, 0xFFE0A8FF);
-        String eyebrow = "DUNGEON DESCENT";
+        String eyebrow = "TOWER DESCENT";
         graphics.text(font, eyebrow, width / 2 - font.width(eyebrow) / 2, panelY + 12, 0xFFB88BDE, true);
         String title = String.format("FLOOR %02d", floor);
         graphics.text(font, title, width / 2 - font.width(title) / 2, panelY + 42, 0xFFF3D78A, true);

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "arsenal:short_bow",
+      "required": false
+    },
+    {
+      "id": "arsenal:long_bow",
+      "required": false
+    }
+  ]
+}

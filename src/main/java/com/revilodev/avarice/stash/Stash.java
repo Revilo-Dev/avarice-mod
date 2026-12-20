@@ -65,6 +65,9 @@ public final class Stash extends SavedData {
     }
 
     public int deposit(ServerPlayer player, ItemStack stack) {
+        if (com.revilodev.avarice.combat.DualWield.copy(stack)) return 0;
+        if (com.revilodev.avarice.inventory.SlotRules.inDungeon(player)
+                && !com.revilodev.avarice.dungeon.LoadoutPresetRegistry.extractionAllowed(stack, -1)) return 0;
         if (!isStashable(stack)) return 0;
         var entries = players.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
         if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(stack)) {

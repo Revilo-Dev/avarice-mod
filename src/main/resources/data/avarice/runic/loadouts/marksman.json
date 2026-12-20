@@ -7,14 +7,15 @@
   "primary": "heavy_crossbow",
   "secondary": "longsword",
   "utility": {
-    "id": "minecraft:shield"
+    "id": "minecraft:shield",
+    "count": 1
   },
   "armor": {
     "id": "marksman_set",
     "name": "Marksman Set",
-    "total": 9.0,
-    "resistance": 0.08399999999999999,
-    "knockback": 0.12,
+    "total": 9,
+    "resistance": 0,
+    "knockback": 0.1,
     "items": {
       "helmet": "avarice:marksman_helmet",
       "chestplate": "avarice:marksman_chestplate",
@@ -24,102 +25,54 @@
   },
   "armor_stats": [
     {
-      "id": "resistance",
-      "value": 0.034999999999999996,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "movement_speed",
-      "value": 0.08,
-      "domain": "runic",
-      "optional": false
-    },
-    {
       "id": "health",
       "value": 2,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "aura:ability_power",
-      "value": 0.35,
-      "domain": "aura",
+      "id": "toughness",
+      "value": 1,
+      "domain": "runic",
       "optional": false
     },
     {
-      "id": "aura:skill_power_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:skill_resistance_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
-    }
-  ],
-  "primary_stats": [
-    {
-      "id": "draw_speed",
-      "value": 0.06,
+      "id": "movement_speed",
+      "value": 0.03,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "projectile_resistance",
-      "value": 0.04,
+      "value": 0.08,
       "domain": "runic",
       "optional": false
-    },
+    }
+  ],
+  "primary_stats": [
     {
-      "id": "attack_damage",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "bonus_chance",
-      "value": 0.02,
-      "domain": "runic",
-      "optional": true
-    },
-    {
-      "id": "attack_range",
-      "value": 0.5,
+      "id": "power",
+      "value": 0.18,
       "domain": "runic",
       "optional": false
     }
   ],
   "secondary_stats": [
     {
-      "id": "draw_speed",
-      "value": 0.06,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "projectile_resistance",
-      "value": 0.04,
-      "domain": "runic",
-      "optional": false
-    },
-    {
       "id": "attack_damage",
-      "value": 2,
+      "value": 1.5,
       "domain": "runic",
       "optional": false
-    },
-    {
-      "id": "bonus_chance",
-      "value": 0.02,
-      "domain": "runic",
-      "optional": true
     },
     {
       "id": "attack_range",
-      "value": 0.5,
+      "value": 0.08,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "stun_chance",
+      "value": 0.05,
       "domain": "runic",
       "optional": false
     }
@@ -127,56 +80,26 @@
   "armor_effects": [],
   "primary_effects": [
     {
-      "id": "minecraft:power",
+      "id": "minecraft:piercing",
       "level": 1,
-      "optional": true,
-      "kind": "ordinary"
-    },
-    {
-      "id": "minecraft:punch",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    },
-    {
-      "id": "minecraft:flame",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
+      "kind": "ordinary",
+      "optional": false
     }
   ],
-  "secondary_effects": [
-    {
-      "id": "minecraft:power",
-      "level": 1,
-      "optional": true,
-      "kind": "ordinary"
-    },
-    {
-      "id": "minecraft:punch",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    },
-    {
-      "id": "minecraft:flame",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
+  "secondary_effects": [],
   "supplies": [
     {
-      "item": "avarice:arcane_apple",
+      "item": "minecraft:golden_apple",
       "fallback": "minecraft:golden_apple",
-      "count": 2
+      "count": 1
     }
   ],
   "ammunition": [
     {
-      "id": "firework_rockets",
+      "id": "managed_ammunition",
       "count": 30,
       "bonus": 2
     }
-  ]
+  ],
+  "utility_stats": []
 }

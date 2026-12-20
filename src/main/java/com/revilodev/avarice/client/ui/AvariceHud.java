@@ -36,7 +36,7 @@ public final class AvariceHud {
             texture("cards/modifiers/more-mobs"),
             texture("cards/modifiers/more-speed"),
             texture("cards/modifiers/more-leech"));
-    private static final String[] MODIFIER_NAMES = {"Enemy health", "Enemy damage", "Enemy quantity", "Enemy speed", "Enemy leech", "Coins", "Loot quantity", "Loot quality", "Dungeon xp", "Elite encounters", "Loot chance"};
+    private static final String[] MODIFIER_NAMES = {"Enemy health", "Enemy damage", "Enemy quantity", "Enemy speed", "Enemy leech", "Coins", "Loot quantity", "Loot quality", "Tower xp", "Elite encounters", "Loot chance"};
     private static final int[] MODIFIER_PERCENT = {5, 5, 10, 3, 0, 5, 5, 5, 3};
 
     private AvariceHud() { }
@@ -60,8 +60,13 @@ public final class AvariceHud {
 
         int x = (graphics.guiWidth() - 182) / 2;
         int y = graphics.guiHeight() - 48;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x, y, 0, 0, 182, 44, 182, 44);
-        renderBars(graphics, minecraft.font, player, x, y);
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        LowHealth.vignette(graphics, player, partialTick);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x, y, 0, 0, 82, 44, 182, 44);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x + 101, y, 101, 0, 81, 44, 182, 44);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x + 82, y, 82, 0, 19, 3, 182, 44);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x + 82, y + 21, 82, 21, 19, 23, 182, 44);
+        renderBars(graphics, minecraft.font, player, x, y, LowHealth.scale(player, partialTick));
         renderHotbar(graphics, minecraft.font, player, x, y + 4);
         renderModifiers(graphics, minecraft.font, player);
         renderParty(graphics, minecraft.font);
@@ -138,12 +143,12 @@ public final class AvariceHud {
         for (int index = 0; index < PartyHudClient.members().size(); index++) {
             String[] parts = PartyHudClient.members().get(index).split("\\|", -1);
             if (parts.length < 3) continue;
-            int color = "OFFLINE".equals(parts[1]) ? 0xFF777777 : "IN DUNGEON".equals(parts[1]) ? 0xFF8DFF9D : 0xFFFFE28A;
+            int color = "OFFLINE".equals(parts[1]) ? 0xFF777777 : "IN TOWER".equals(parts[1]) ? 0xFF8DFF9D : 0xFFFFE28A;
             graphics.text(font, parts[0] + "  " + parts[1] + "  ♥" + parts[2], x + 6, y + 18 + index * lineHeight, color, false);
         }
     }
 
-    private static void renderBars(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {
+    private static void renderBars(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y, float heartScale) {
         PlayerAbilities abilities = player.getData(AbilitiesAttachments.PLAYER_ABILITIES);
         int souls = Mth.clamp(abilities.souls(), 0, abilities.maxSouls());
         int maxSouls = Math.max(1, abilities.maxSouls());
@@ -158,9 +163,15 @@ public final class AvariceHud {
         if (levelWidth > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, LEVEL, x + 179 - levelWidth, y + 18, 83 - levelWidth, 0, levelWidth, 3, 83, 3);
         float healthRatio = player.getMaxHealth() <= 0 ? 0 : player.getHealth() / player.getMaxHealth();
         int healthHeight = Math.max(1, Math.round(18 * healthRatio));
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + 91.5F, y + 12);
+        graphics.pose().scale(heartScale);
+        graphics.pose().translate(-x - 91.5F, -y - 12);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x + 82, y + 3, 82, 3, 19, 18, 182, 44);
         if (healthRatio > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, HEALTH, x + 82, y + 21 - healthHeight, 0, 18 - healthHeight, 19, healthHeight, 19, 18);
-        outlinedCenteredSmall(graphics, font, Integer.toString(level), x + 139, y + 14, 0xFFB8DEFF);
         outlinedCentered(graphics, font, Integer.toString(Mth.ceil(player.getHealth())), x + 92, y + 6, 0xFFFFB8B8);
+        graphics.pose().popMatrix();
+        outlinedCenteredSmall(graphics, font, Integer.toString(level), x + 139, y + 14, 0xFFB8DEFF);
         outlinedCenteredSmall(graphics, font, souls + "/" + maxSouls, x + 43, y + 14, 0xFFE9B8FF);
     }
 

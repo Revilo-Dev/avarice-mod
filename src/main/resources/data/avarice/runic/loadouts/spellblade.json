@@ -7,14 +7,15 @@
   "primary": "longsword",
   "secondary": "glaive",
   "utility": {
-    "id": "minecraft:air"
+    "id": "minecraft:air",
+    "count": 1
   },
   "armor": {
     "id": "spellblade_set",
     "name": "Spellblade Set",
-    "total": 10.0,
-    "resistance": 0.126,
-    "knockback": 0.12,
+    "total": 8,
+    "resistance": 0,
+    "knockback": 0,
     "items": {
       "helmet": "avarice:spellblade_helmet",
       "chestplate": "avarice:spellblade_chestplate",
@@ -24,153 +25,80 @@
   },
   "armor_stats": [
     {
-      "id": "resistance",
-      "value": 0.034999999999999996,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "movement_speed",
-      "value": 0.04,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_power",
-      "value": 0.75,
-      "domain": "aura",
-      "optional": false
-    },
-    {
       "id": "health",
       "value": 2,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "aura:ability_blood_bonus",
+      "id": "toughness",
       "value": 1,
-      "domain": "aura",
+      "domain": "runic",
       "optional": false
     },
     {
-      "id": "aura:ability_ice_bonus",
-      "value": 1,
-      "domain": "aura",
+      "id": "movement_speed",
+      "value": 0.06,
+      "domain": "runic",
       "optional": false
     }
   ],
   "primary_stats": [
     {
-      "id": "shocking_chance",
-      "value": 0.02,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "fangs",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "bonus_chance",
-      "value": 0.02,
-      "domain": "runic",
-      "optional": true
-    },
-    {
       "id": "attack_damage",
-      "value": 2,
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "attack_speed",
-      "value": 0.03,
+      "value": 0.06,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "shocking_chance",
+      "value": 0.08,
       "domain": "runic",
       "optional": false
     }
   ],
   "secondary_stats": [
     {
-      "id": "shocking_chance",
-      "value": 0.02,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "fangs",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "bonus_chance",
-      "value": 0.02,
-      "domain": "runic",
-      "optional": true
-    },
-    {
       "id": "attack_damage",
-      "value": 2,
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "attack_speed",
-      "value": 0.03,
+      "id": "freezing_chance",
+      "value": 0.07,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "attack_range",
+      "value": 0.1,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "sweeping_range",
+      "value": 0.1,
       "domain": "runic",
       "optional": false
     }
   ],
   "armor_effects": [],
-  "primary_effects": [
-    {
-      "id": "aether:renewal",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    },
-    {
-      "id": "simplyswords:catalysis",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    },
-    {
-      "id": "deeperdarker:catalysis",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "secondary_effects": [
-    {
-      "id": "aether:renewal",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    },
-    {
-      "id": "simplyswords:catalysis",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    },
-    {
-      "id": "deeperdarker:catalysis",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
+  "primary_effects": [],
+  "secondary_effects": [],
   "supplies": [
     {
-      "item": "avarice:arcane_apple",
+      "item": "minecraft:golden_apple",
       "fallback": "minecraft:golden_apple",
-      "count": 4
+      "count": 1
     }
   ],
-  "ammunition": []
+  "ammunition": [],
+  "utility_stats": []
 }

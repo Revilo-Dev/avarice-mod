@@ -68,6 +68,11 @@ public final class SlotRules {
             ContainerInput type,
             Player player,
             boolean dungeon) {
+        Slot clicked = slotId >= 0 && slotId < menu.slots.size() ? menu.getSlot(slotId) : null;
+        if (com.revilodev.avarice.combat.DualWield.copy(menu.getCarried())
+                || clicked != null && com.revilodev.avarice.combat.DualWield.copy(clicked.getItem())
+                || type == ContainerInput.SWAP && button == 40
+                && com.revilodev.avarice.combat.DualWield.copy(player.getOffhandItem())) return true;
         if (player.isCreative()) return false;
         Slot slot = slotId >= 0 && slotId < menu.slots.size() ? menu.getSlot(slotId) : null;
         if (slot != null && armor(slot.getContainerSlot()) && locked(slot, player, dungeon)) {

@@ -9,6 +9,71 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.component.DataComponents;
 
 public final class GatewaySellValues {
+    private static final Map<String, Integer> RUNE_VALUES = Map.ofEntries(
+            Map.entry("aether:renewal", 1001),
+            Map.entry("combat_roll:acrobat", 1003),
+            Map.entry("combat_roll:longfooted", 1005),
+            Map.entry("combat_roll:multi_roll", 1007),
+            Map.entry("create:capacity", 1009),
+            Map.entry("create:potato_recovery", 1011),
+            Map.entry("deeperdarker:discharge", 1013),
+            Map.entry("deeperdarker:sculk_smite", 1015),
+            Map.entry("dungeons_arise:discharge", 1017),
+            Map.entry("dungeons_arise:ensnaring", 1019),
+            Map.entry("dungeons_arise:lolths_curse", 1021),
+            Map.entry("dungeons_arise:purification", 1023),
+            Map.entry("dungeons_arise:voltaic_shot", 1025),
+            Map.entry("expanded_combat:blocking", 1027),
+            Map.entry("expanded_combat:ground_slam", 1029),
+            Map.entry("farmersdelight:backstabbing", 1031),
+            Map.entry("minecraft:aqua_affinity", 1033),
+            Map.entry("minecraft:channeling", 1035),
+            Map.entry("minecraft:depth_strider", 1037),
+            Map.entry("minecraft:feather_falling", 1039),
+            Map.entry("minecraft:flame", 1041),
+            Map.entry("minecraft:fortune", 1043),
+            Map.entry("minecraft:frost_walker", 1045),
+            Map.entry("minecraft:impaling", 1047),
+            Map.entry("minecraft:infinity", 1049),
+            Map.entry("minecraft:looting", 1051),
+            Map.entry("minecraft:loyalty", 1053),
+            Map.entry("minecraft:luck_of_the_sea", 1055),
+            Map.entry("minecraft:lure", 1057),
+            Map.entry("minecraft:mending", 1059),
+            Map.entry("minecraft:piercing", 1061),
+            Map.entry("minecraft:punch", 1063),
+            Map.entry("minecraft:respiration", 1065),
+            Map.entry("minecraft:riptide", 1067),
+            Map.entry("minecraft:silk_touch", 1069),
+            Map.entry("minecraft:thorns", 1071),
+            Map.entry("mysticalagriculture:mystical_enlightenment", 1073),
+            Map.entry("supplementaries:stasis", 1075),
+            Map.entry("twilightforest:chill_aura", 1077),
+            Map.entry("twilightforest:destruction", 1079),
+            Map.entry("runic:artisans_workbench", 10),
+            Map.entry("runic:blank_etching", 13),
+            Map.entry("runic:blank_inscription", 16),
+            Map.entry("runic:cursed_inscription", 19),
+            Map.entry("runic:dissonant_inscription", 22),
+            Map.entry("runic:dragon_heart", 25),
+            Map.entry("runic:elder_guardians_eye", 28),
+            Map.entry("runic:enhanced_rune", 31),
+            Map.entry("runic:etching", 34),
+            Map.entry("runic:etching_table", 37),
+            Map.entry("runic:expansion_rune", 40),
+            Map.entry("runic:extraction_inscription", 43),
+            Map.entry("runic:nullification_rune", 46),
+            Map.entry("runic:purification_inscription", 49),
+            Map.entry("runic:relic_socket_inscription", 52),
+            Map.entry("runic:repair_rune", 55),
+            Map.entry("runic:reroll_inscription", 58),
+            Map.entry("runic:resonance_inscription", 61),
+            Map.entry("runic:stabilization_inscription", 64),
+            Map.entry("runic:tempering_inscription", 67),
+            Map.entry("runic:upgrade_rune", 70),
+            Map.entry("runic:wardens_soul", 73),
+            Map.entry("runic:wild_inscription", 76),
+            Map.entry("runic:wither_charge", 79));
     private static final String AVARICE_NAMESPACE = "avarice";
     private static final String ROOT_KEY = "avarice";
     private static final String BOUND_KEY = "dungeon_bound";
@@ -68,11 +133,20 @@ public final class GatewaySellValues {
     public static int unitValue(ItemStack stack) {
         if (stack.isEmpty()) return 0;
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id.toString().equals("runic:enhanced_rune")) {
+            var stats = net.revilodev.runic.stat.RuneStats.get(stack).view();
+            if (!stats.isEmpty()) return 200 + stats.keySet().stream().mapToInt(t -> t.ordinal() * 2).sum();
+            var effects = stack.get(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
+            if (effects != null && !effects.isEmpty()) {
+                var keys = effects.keySet().stream().map(h -> h.unwrapKey().orElseThrow().identifier().toString()).sorted().toList();
+                return keys.stream().mapToInt(k -> RUNE_VALUES.getOrDefault(k, 0)).sum();
+            }
+        }
         return id == null ? 0 : unitValue(id);
     }
 
     public static int unitValue(Identifier itemId) {
-        return VALUES.getOrDefault(itemId.toString(), 0);
+        return RUNE_VALUES.getOrDefault(itemId.toString(), VALUES.getOrDefault(itemId.toString(), 0));
     }
 
     public static int getUnitValue(ItemStack stack) {

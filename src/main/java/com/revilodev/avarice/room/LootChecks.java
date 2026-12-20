@@ -14,6 +14,39 @@ public final class LootChecks {
 
     public static void check(GameTestHelper helper) {
         var level = helper.getLevel();
+        var runeRandom = net.minecraft.util.RandomSource.create(7835);
+        int runeDrops = 0;
+        for (int crate = 0; crate < 10000; crate++) {
+            if (com.revilodev.avarice.world.block.LootCrateBlock.runeDrop(runeRandom, 0)) runeDrops++;
+            require(!com.revilodev.avarice.world.block.LootCrateBlock.runeDrop(runeRandom, 1), "crate allowed a second rune");
+        }
+        require(runeDrops > 900 && runeDrops < 1100, "runes did not average one per ten crates");
+        int weaponDrops = 0;
+        for (int crate = 0; crate < 100000; crate++)
+            if (com.revilodev.avarice.world.block.LootCrateBlock.weaponDrop(runeRandom)) weaponDrops++;
+        require(weaponDrops > 4700 && weaponDrops < 5300, "weapons did not average one per twenty common barrels");
+        for (int roll = 0; roll < 100; roll++) {
+            var weapon = com.revilodev.avarice.runic.Gear.loot(level, "common", runeRandom, 1, true, true);
+            require(com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(weapon), "weapon roll became a rune");
+            var other = com.revilodev.avarice.runic.Gear.loot(level, "common", runeRandom, 1, false, false);
+            require(!com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(other), "ordinary barrel roll added another weapon");
+        }
+        var boss = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+        com.revilodev.avarice.combat.Armaments.equip(boss, new com.revilodev.avarice.combat.Armaments.Rates(0, 1));
+        require(boss.getMainHandItem().isEmpty(), "zero chance mob received a weapon");
+        boss.addTag("avarice_elite");
+        com.revilodev.avarice.combat.Armaments.equip(boss, new com.revilodev.avarice.combat.Armaments.Rates(0, 1));
+        require(boss.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD) || boss.getMainHandItem().is(net.minecraft.world.item.Items.IRON_AXE), "elite did not receive an iron weapon");
+        var archer = net.minecraft.world.entity.EntityTypes.SKELETON.create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+        archer.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+        com.revilodev.avarice.combat.Armaments.equip(archer, new com.revilodev.avarice.combat.Armaments.Rates(1, 1));
+        require(archer.getMainHandItem().is(net.minecraft.world.item.Items.BOW), "archer lost its bow");
+        float originalHealth = boss.getMaxHealth();
+        double originalDamage = boss.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        com.revilodev.avarice.combat.Bosses.apply(boss);
+        require(boss.getMaxHealth() == originalHealth * 3 && boss.getHealth() == boss.getMaxHealth(), "boss health did not triple");
+        require(boss.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == originalDamage * 3, "boss damage did not triple");
+        require(boss.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE) == 1.5, "boss scale incorrect");
         var ground = helper.absolutePos(new BlockPos(25, 3, 25));
         level.setBlock(ground, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(ground.above(), Blocks.OAK_SLAB.defaultBlockState(), Block.UPDATE_ALL);

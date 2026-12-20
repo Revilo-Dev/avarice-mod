@@ -5,16 +5,17 @@
   "theme": "GLADIATOR",
   "spec": "MELEE",
   "primary": "broadsword",
-  "secondary": "dagger",
+  "secondary": "cleaver",
   "utility": {
-    "id": "minecraft:shield"
+    "id": "minecraft:shield",
+    "count": 1
   },
   "armor": {
     "id": "gladiator_set",
     "name": "Gladiator Set",
-    "total": 11.0,
-    "resistance": 0.13999999999999999,
-    "knockback": 0.2,
+    "total": 11,
+    "resistance": 0,
+    "knockback": 0.1,
     "items": {
       "helmet": "avarice:gladiator_helmet",
       "chestplate": "avarice:gladiator_chestplate",
@@ -24,70 +25,40 @@
   },
   "armor_stats": [
     {
-      "id": "resistance",
-      "value": 0.041999999999999996,
+      "id": "health",
+      "value": 4,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "toughness",
+      "value": 2,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "movement_speed",
-      "value": 0.04,
+      "value": 0.06,
       "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 3,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_power",
-      "value": 0.35,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:skill_resistance_bonus",
-      "value": 1,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:skill_strength_bonus",
-      "value": 1,
-      "domain": "aura",
       "optional": false
     }
   ],
   "primary_stats": [
     {
       "id": "attack_damage",
-      "value": 3,
+      "value": 2,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "sweeping_range",
-      "value": 0.4,
+      "value": 0.22,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "resistance",
-      "value": 0.04,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 3,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "stun_chance",
-      "value": 0.02,
+      "id": "weakening_chance",
+      "value": 0.05,
       "domain": "runic",
       "optional": false
     }
@@ -95,59 +66,26 @@
   "secondary_stats": [
     {
       "id": "attack_damage",
-      "value": 3,
+      "value": 1,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "sweeping_range",
-      "value": 0.4,
+      "id": "attack_speed",
+      "value": 0.12,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "resistance",
-      "value": 0.04,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 3,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "stun_chance",
-      "value": 0.02,
+      "id": "bleeding_chance",
+      "value": 0.07,
       "domain": "runic",
       "optional": false
     }
   ],
-  "armor_effects": [
-    {
-      "id": "minecraft:thorns",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "primary_effects": [
-    {
-      "id": "expanded_combat:blocking",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "secondary_effects": [
-    {
-      "id": "expanded_combat:blocking",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
+  "armor_effects": [],
+  "primary_effects": [],
+  "secondary_effects": [],
   "supplies": [
     {
       "item": "minecraft:golden_apple",
@@ -155,5 +93,6 @@
       "count": 1
     }
   ],
-  "ammunition": []
+  "ammunition": [],
+  "utility_stats": []
 }

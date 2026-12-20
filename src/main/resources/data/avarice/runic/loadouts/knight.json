@@ -7,14 +7,15 @@
   "primary": "longsword",
   "secondary": "dual_crossbow",
   "utility": {
-    "id": "minecraft:shield"
+    "id": "minecraft:shield",
+    "count": 1
   },
   "armor": {
     "id": "knight_set",
     "name": "Knight Set",
-    "total": 11.0,
-    "resistance": 0.154,
-    "knockback": 0.22,
+    "total": 12,
+    "resistance": 0,
+    "knockback": 0.15,
     "items": {
       "helmet": "avarice:knight_helmet",
       "chestplate": "avarice:knight_chestplate",
@@ -24,49 +25,25 @@
   },
   "armor_stats": [
     {
-      "id": "resistance",
-      "value": 0.049,
+      "id": "health",
+      "value": 4,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "toughness",
+      "value": 2,
       "domain": "runic",
       "optional": false
     },
     {
       "id": "movement_speed",
-      "value": 0.06,
+      "value": 0.02,
       "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 3,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "aura:ability_power",
-      "value": 0.15,
-      "domain": "aura",
-      "optional": false
-    },
-    {
-      "id": "aura:skill_strength_bonus",
-      "value": 2,
-      "domain": "aura",
       "optional": false
     }
   ],
   "primary_stats": [
-    {
-      "id": "resistance",
-      "value": 0.05,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "health",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
     {
       "id": "attack_damage",
       "value": 2,
@@ -75,59 +52,61 @@
     },
     {
       "id": "attack_range",
-      "value": 0.4,
+      "value": 0.08,
       "domain": "runic",
       "optional": false
     },
     {
-      "id": "toughness",
-      "value": 2,
+      "id": "weakening_chance",
+      "value": 0.06,
       "domain": "runic",
       "optional": false
     }
   ],
   "secondary_stats": [
     {
-      "id": "resistance",
+      "id": "power",
+      "value": 0.08,
+      "domain": "runic",
+      "optional": false
+    },
+    {
+      "id": "draw_speed",
+      "value": 0.04,
+      "domain": "runic",
+      "optional": false
+    }
+  ],
+  "armor_effects": [],
+  "primary_effects": [],
+  "secondary_effects": [
+    {
+      "id": "minecraft:piercing",
+      "level": 1,
+      "kind": "ordinary",
+      "optional": false
+    }
+  ],
+  "supplies": [
+    {
+      "item": "minecraft:golden_apple",
+      "fallback": "minecraft:golden_apple",
+      "count": 1
+    }
+  ],
+  "ammunition": [
+    {
+      "id": "managed_ammunition",
+      "count": 30,
+      "bonus": 0
+    }
+  ],
+  "utility_stats": [
+    {
+      "id": "block_chance",
       "value": 0.05,
       "domain": "runic",
       "optional": false
-    },
-    {
-      "id": "health",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "attack_damage",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "attack_range",
-      "value": 0.4,
-      "domain": "runic",
-      "optional": false
-    },
-    {
-      "id": "toughness",
-      "value": 2,
-      "domain": "runic",
-      "optional": false
     }
-  ],
-  "armor_effects": [
-    {
-      "id": "expanded_combat:blocking",
-      "level": 1,
-      "optional": true,
-      "kind": "runic"
-    }
-  ],
-  "primary_effects": [],
-  "secondary_effects": [],
-  "supplies": [],
-  "ammunition": []
+  ]
 }

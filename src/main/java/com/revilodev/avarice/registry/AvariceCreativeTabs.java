@@ -19,7 +19,7 @@ public final class AvariceCreativeTabs {
                     .icon(() -> new ItemStack(AvariceItems.DUNGEON_GATEWAY.get()))
                     .displayItems((parameters, output) -> AvariceItems.ITEMS.getEntries().stream()
                             .filter(entry -> !(entry.get() instanceof net.minecraft.world.item.BlockItem) && !isGear(entry.getId().getPath()) || functional(entry.getId().getPath()))
-                            .sorted(java.util.Comparator.comparing(entry -> entry.getId().getPath()))
+                            .sorted(java.util.Comparator.comparing(entry -> group(entry.getId().getPath()) + entry.getId().getPath()))
                             .forEach(entry -> output.accept(entry.get())))
                     .build()
     );
@@ -44,6 +44,16 @@ public final class AvariceCreativeTabs {
                             .sorted(java.util.Comparator.comparing(entry -> entry.getId().getPath()))
                             .forEach(entry -> output.accept(entry.get())))
                     .build());
+
+    private static String group(String path) {
+        if (functional(path)) return "0";
+        if (path.contains("pouch") || path.contains("apple") || path.contains("compass") || path.contains("book")) return "1";
+        if (path.endsWith("_ingot")) return "20";
+        if (path.endsWith("_scrap")) return "21";
+        if (path.contains("clump") || path.contains("chunk")) return "22";
+        if (AvariceItems.LOOT.containsKey(path) || com.revilodev.avarice.shop.GatewaySellValues.unitValue(net.minecraft.resources.Identifier.parse("avarice:" + path)) > 0) return "23";
+        return "3";
+    }
 
     private static boolean functional(String path) {
         return java.util.Set.of("dungeon_gateway", "dungeon_exit", "next_floor", "coin_pile", "knowledge_book_block", "loot_crate", "stash", "archive", "daylight_generator", "sacrifice_altar").contains(path);

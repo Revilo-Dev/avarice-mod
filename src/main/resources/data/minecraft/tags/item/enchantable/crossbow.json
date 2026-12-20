@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "arsenal:dual_crossbow",
+      "required": false
+    },
+    {
+      "id": "arsenal:heavy_crossbow",
+      "required": false
+    },
+    {
+      "id": "arsenal:scatter_crossbow",
+      "required": false
+    }
+  ]
+}

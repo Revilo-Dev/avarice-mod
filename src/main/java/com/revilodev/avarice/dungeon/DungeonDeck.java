@@ -28,9 +28,9 @@ public final class DungeonDeck {
         ENEMY_SPEED(true, 3, "Enemy Speed", "Increases enemy movement speed"),
         ENEMY_LEECH(true, 1, "Enemy Leech", "Enemies heal from damage dealt"),
         COINS(false, 5, "Coins", "Increases Mythic Coins earned"),
-        LOOT_QUANTITY(false, 5, "Loot Quantity", "Increases dungeon loot quantity"),
-        LOOT_QUALITY(false, 5, "Loot Quality", "Improves dungeon loot quality"),
-        XP(false, 3, "XP", "Increases dungeon XP earned"),
+        LOOT_QUANTITY(false, 5, "Loot Quantity", "Increases tower loot quantity"),
+        LOOT_QUALITY(false, 5, "Loot Quality", "Improves tower loot quality"),
+        XP(false, 3, "XP", "Increases tower XP earned"),
         ELITES(false, 5, "Elite Encounters", "Adds 5 percentage points to the elite spawn chance"),
         LOOT_CHANCE(false, 5, "Loot Chance", "Adds 5 percentage points to loot marker spawn chance");
 

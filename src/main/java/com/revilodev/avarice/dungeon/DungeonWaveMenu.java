@@ -24,6 +24,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
     private final boolean ownerCanSelect;
     private final List<WaveOptionView> options;
     private final DungeonDeck.RunState serverState;
+    private boolean reloading;
 
     public DungeonWaveMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf data) {
         super(AvariceMenus.DUNGEON_WAVE.get(), containerId);
@@ -53,7 +54,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                 ? inventory.player.getUUID().equals(state.ownerId())
                 : state.participants().contains(inventory.player.getUUID())
                 && !state.loadoutSelections().contains(inventory.player.getUUID());
-        this.options = createViews(state, stage);
+        this.options = createViews(state, stage, (ServerPlayer) inventory.player, floor);
     }
 
     public static MenuProvider provider(DungeonDeck.RunState state, int floor) {
@@ -74,6 +75,21 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer serverPlayer) || serverState == null || !stillValid(player)) return false;
         DungeonRunManager manager = DungeonRunManager.get(serverPlayer.level().getServer());
         if (stage == STAGE_LOADOUT) {
+            if (id == -1 && com.revilodev.avarice.devtools.Debug.enabled(serverPlayer.createCommandSourceStack())
+                    && serverState.loadoutSelections().isEmpty()) {
+                if (reloading) return false;
+                reloading = true;
+                var server = serverPlayer.level().getServer();
+                server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((ignored, error) -> server.execute(() -> {
+                    reloading = false;
+                    if (error != null) { serverPlayer.sendSystemMessage(Component.literal("Loadout reload failed: " + error.getMessage())); return; }
+                    if (!stillValid(serverPlayer) || !serverState.loadoutSelections().isEmpty()) return;
+                    DungeonDeck.rollLoadoutOptions(serverState, serverPlayer.getRandom());
+                    manager.closeSelectionMenus(serverState);
+                    manager.openSelectionMenus(manager.findActiveRun(serverPlayer.getUUID()).orElseThrow(), serverState);
+                }));
+                return true;
+            }
             if (!ownerCanSelect || serverState.loadoutOptions().isEmpty()) return false;
             int selected = id == serverState.loadoutOptions().size()
                     ? serverPlayer.getRandom().nextInt(serverState.loadoutOptions().size()) : id;
@@ -117,7 +133,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
 
-    private static List<WaveOptionView> createViews(DungeonDeck.RunState state, int stage) {
+    private static List<WaveOptionView> createViews(DungeonDeck.RunState state, int stage, ServerPlayer player, int floor) {
         if (stage == STAGE_BOOSTER) {
             return state.boosterOptions().stream().map(option -> new WaveOptionView(
                     option.title().getString(), option.description().getString(), option.difficulty(), option.cost(),
@@ -125,10 +141,13 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                     ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of())).toList();
         }
         ArrayList<WaveOptionView> views = new ArrayList<>();
-        for (LoadoutOption option : state.loadoutOptions()) views.add(new WaveOptionView(
+        for (LoadoutOption raw : state.loadoutOptions()) {
+            LoadoutOption option = LoadoutPresetRegistry.preview(player, raw, floor);
+            views.add(new WaveOptionView(
                 option.title().getString(), option.description().getString(), 0, 0, new int[0],
                 option.head(), option.chest(), option.legs(), option.feet(), option.primary(), option.secondary(), option.utility(), option.supplies(),
                 option.armorDetails(), option.primaryDetails(), option.secondaryDetails()).withRatings(LoadoutRatings.of(LoadoutPresetRegistry.byId(option.loadoutId()).orElseThrow())));
+        }
         views.add(new WaveOptionView("Random", "selects a random loadout", 0, 0, new int[0],
                 ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of()));
         return List.copyOf(views);
@@ -243,7 +262,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
             this.floor = floor;
         }
 
-        @Override public Component getDisplayName() { return Component.literal("Dungeon Selection"); }
+        @Override public Component getDisplayName() { return Component.literal("Tower Selection"); }
         @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new DungeonWaveMenu(id, inventory, state, floor); }
         @Override public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf data) { ((DungeonWaveMenu) menu).writeClientData(data); }
     }
