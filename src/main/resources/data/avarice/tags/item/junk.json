@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bone",
+    "minecraft:rotten_flesh",
+    "avarice:shattered_bones",
+    "minecraft:stone_bricks",
+    "avarice:stone_brick",
+    "minecraft:dirt",
+    "avarice:dirt_clump",
+    "avarice:grimstone_chunk",
+    "avarice:moss_clump",
+    "avarice:rusty_coin"
+  ]
+}

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class ItemRarities {
     private static final Identifier FILE = Identifier.fromNamespaceAndPath(Avarice.MODID, "rarities.json");
     private static Map<Identifier, Tier> items = Map.of();
+    private static Map<String, Tier> rarityTiers = Map.of();
 
     private ItemRarities() { }
 
@@ -46,6 +47,7 @@ public final class ItemRarities {
                 candidate.put(id, tier);
             }
             items = Map.copyOf(candidate);
+            rarityTiers = Map.copyOf(tiers);
         } catch (Exception error) {
             Avarice.LOGGER.error("Could not reload item rarities from {}", FILE, error);
         }
@@ -57,6 +59,8 @@ public final class ItemRarities {
             event.getToolTip().add(Component.literal("non equiped weapons cant be extracted from the tower")
                     .withStyle(net.minecraft.ChatFormatting.RED));
         Tier tier = items.get(BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem()));
+        var vanilla = com.revilodev.avarice.loot.LootRarity.vanilla(BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem()));
+        if (vanilla != null) tier = rarityTiers.get(vanilla.getSerializedName());
         var lines = event.getToolTip();
         if (tier == null || lines.isEmpty()) return;
         lines.set(0, RarityTintedItemName.tint(tier.id(), tier.color(), lines.getFirst()));

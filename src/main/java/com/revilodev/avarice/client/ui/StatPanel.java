@@ -18,6 +18,8 @@ public final class StatPanel {
     private long lastFrame = System.nanoTime(), nextRead;
     private BuildStats.Build build;
     private BuildStats.Row hovered;
+    private net.revilodev.aura.client.PlayerStatsRenderer.StatRow auraHovered;
+    private java.util.List<net.revilodev.aura.client.PlayerStatsRenderer.StatRow> auraRows = java.util.List.of();
 
     public void render(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
         var mc = Minecraft.getInstance();
@@ -27,13 +29,15 @@ public final class StatPanel {
         lastFrame = now;
         if (build == null || now >= nextRead) {
             build = BuildStats.read(mc.player, QuiverState.balance());
+            auraRows = net.revilodev.aura.client.PlayerStatsRenderer.statRows(mc.player).stream().filter(row -> !row.category()).toList();
             nextRead = now + 100_000_000L;
         }
         float blend = (float) (1 - Math.exp(-dt * 18));
         int x = left + X, y = top + Y;
         hovered = null;
+        auraHovered = null;
         var summaryIds = build.summary().stream().map(BuildStats.Row::id).collect(java.util.stream.Collectors.toSet());
-        var rows = build.rows().stream().filter(row -> !summaryIds.contains(row.id())).toList();
+        var rows = auraRows;
         int contentHeight = 33 + rows.size() * 9;
         int maxScroll = Math.max(0, contentHeight - HEIGHT);
         target = Math.clamp(target, 0, maxScroll);
@@ -63,12 +67,12 @@ public final class StatPanel {
                     inside(mouseX, mouseY, x, rowY, WIDTH, 9)
                             && mouseY >= y
                             && mouseY < y + HEIGHT;
-            float scale = animate(row.id(), over, blend);
+            float scale = animate(row.key(), over, blend);
             graphics.pose().pushMatrix();
             graphics.pose().translate(x + WIDTH / 2F, rowY + 4.5F);
             graphics.pose().scale(scale);
             graphics.pose().translate(-WIDTH / 2F, -4.5F);
-            String value = row.formatted();
+            String value = row.value();
             float fontScale = .5F;
             int valueWidth = (int) (mc.font.width(value) * fontScale);
             String label =
@@ -77,7 +81,7 @@ public final class StatPanel {
             text(graphics, label, 2, 2, fontScale, false);
             text(graphics, value, WIDTH - valueWidth - 2, 2, fontScale, false);
             graphics.pose().popMatrix();
-            if (over) hovered = row;
+            if (over) auraHovered = row;
         }
         graphics.disableScissor();
         if (maxScroll > 0) {
@@ -97,6 +101,10 @@ public final class StatPanel {
     }
 
     public void tooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        if (auraHovered != null) {
+            graphics.setTooltipForNextFrame(Minecraft.getInstance().font, java.util.List.of(Component.literal(auraHovered.label() + ": " + auraHovered.value()), Component.literal(java.util.Objects.toString(auraHovered.source(), "Aura"))), Optional.empty(), mouseX, mouseY);
+            return;
+        }
         if (hovered == null) return;
         List<Component> text = new ArrayList<>();
         text.add(Component.literal(hovered.label() + ": " + hovered.formatted()));

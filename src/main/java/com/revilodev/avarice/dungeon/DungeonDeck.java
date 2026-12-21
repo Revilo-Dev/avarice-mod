@@ -15,11 +15,77 @@ import com.revilodev.avarice.dungeon.LoadoutModels.LoadoutOption;
 
 public final class DungeonDeck {
     public static final int NEGATIVE_CARD_COUNT = 5;
-    private static final int BASE_CAPACITY = 12;
+
 
     private DungeonDeck() { }
 
-    public enum Phase { SELECTING_BOOSTER, SELECTING_LOADOUT, ACTIVE }
+    public enum Phase { SELECTING_BOOSTER, SELECTING_LOADOUT, EDITING_DECK, ACTIVE }
+
+    public enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
+
+    public record Card(Rarity rarity, CardType positive, CardType negative) {
+        public static final com.mojang.serialization.Codec<Card> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.STRING.xmap(Rarity::valueOf, Rarity::name).fieldOf("rarity").forGetter(Card::rarity),
+                com.mojang.serialization.Codec.STRING.xmap(CardType::valueOf, CardType::name).fieldOf("positive").forGetter(Card::positive),
+                com.mojang.serialization.Codec.STRING.xmap(CardType::valueOf, CardType::name).optionalFieldOf("negative").forGetter(card -> java.util.Optional.ofNullable(card.negative()))
+        ).apply(i, (rarity, positive, negative) -> new Card(rarity, positive, negative.orElse(null))));
+        public Card {
+            if (rarity == null || positive == null || positive.negative()
+                    || (rarity == Rarity.LEGENDARY ? negative != null : negative == null || !negative.negative()))
+                throw new IllegalArgumentException("invalid card effects");
+        }
+        public int strength() { return rarity.ordinal() + 1; }
+        public String effectText(CardType type) {
+            boolean rank = type.flat();
+            return "+" + (rank ? 1 : strength() * type.percentPerCopy()) + (rank ? " " : "% ") + type.title();
+        }
+    }
+
+    public record Snapshot(UUID runId, List<Card> hand, List<Card> cards, Map<String, String> loadouts, Phase phase, boolean preparingFloor, int pendingFloor) {
+        public static final com.mojang.serialization.Codec<Snapshot> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.STRING.xmap(UUID::fromString, UUID::toString).fieldOf("run").forGetter(Snapshot::runId),
+                Card.CODEC.listOf().fieldOf("hand").forGetter(Snapshot::hand),
+                Card.CODEC.listOf().fieldOf("cards").forGetter(Snapshot::cards),
+                com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING, com.mojang.serialization.Codec.STRING).fieldOf("loadouts").forGetter(Snapshot::loadouts),
+                com.mojang.serialization.Codec.STRING.xmap(Phase::valueOf, Phase::name).fieldOf("phase").forGetter(Snapshot::phase),
+                com.mojang.serialization.Codec.BOOL.fieldOf("preparing_floor").forGetter(Snapshot::preparingFloor),
+                com.mojang.serialization.Codec.intRange(0, 100).optionalFieldOf("pending_floor", 0).forGetter(Snapshot::pendingFloor)
+        ).apply(i, Snapshot::new));
+        public Snapshot {
+            hand = List.copyOf(hand);
+            cards = List.copyOf(cards);
+            loadouts = Map.copyOf(loadouts);
+            if (hand.size() + cards.size() > 512) throw new IllegalArgumentException("too many saved cards");
+        }
+    }
+
+    public static Snapshot snapshot(UUID runId, RunState run) {
+        var loadouts = new LinkedHashMap<String, String>();
+        run.activeLoadouts.forEach((id, loadout) -> loadouts.put(id.toString(), loadout));
+        return new Snapshot(runId, run.hand(), run.cards(), loadouts, run.phase(), run.preparingFloor, run.pendingFloor);
+    }
+
+    public static void restore(RunState run, Snapshot snapshot, RandomSource random) {
+        run.hand.clear(); run.hand.addAll(snapshot.hand()); sortHand(run);
+        run.cards.clear(); run.cards.addAll(snapshot.cards());
+        snapshot.loadouts().forEach((id, loadout) -> {
+            UUID player = UUID.fromString(id);
+            if (run.participants.contains(player)) { run.activeLoadouts.put(player, loadout); run.loadoutSelections.add(player); }
+        });
+        run.phase = snapshot.phase();
+        run.preparingFloor = snapshot.preparingFloor();
+        run.pendingFloor = snapshot.pendingFloor();
+        refreshCards(run);
+        if (run.phase == Phase.SELECTING_BOOSTER) rollBoosterOptions(run, random);
+        if (run.phase == Phase.SELECTING_LOADOUT) rollLoadoutOptions(run, random);
+    }
+
+    public static Card pullCard(RandomSource random, Rarity rarity) {
+        var positives = Arrays.stream(CardType.values()).filter(type -> !type.negative() && type != CardType.COINS && type != CardType.LOOT_CHANCE).toList();
+        var negatives = Arrays.stream(CardType.values()).filter(CardType::negative).toList();
+        return new Card(rarity, positives.get(random.nextInt(positives.size())),
+                rarity == Rarity.LEGENDARY ? null : negatives.get(random.nextInt(negatives.size())));
+    }
 
     public enum CardType {
         ENEMY_HEALTH(true, 5, "Enemy Health", "Increases enemy maximum health"),
@@ -27,12 +93,26 @@ public final class DungeonDeck {
         ENEMY_QUANTITY(true, 10, "Enemy Quantity", "Adds more enemies to each wave"),
         ENEMY_SPEED(true, 3, "Enemy Speed", "Increases enemy movement speed"),
         ENEMY_LEECH(true, 1, "Enemy Leech", "Enemies heal from damage dealt"),
-        COINS(false, 5, "Coins", "Increases Mythic Coins earned"),
+        COINS(false, 5, "Coins", "Increases Coins earned"),
         LOOT_QUANTITY(false, 5, "Loot Quantity", "Increases tower loot quantity"),
         LOOT_QUALITY(false, 5, "Loot Quality", "Improves tower loot quality"),
         XP(false, 3, "XP", "Increases tower XP earned"),
-        ELITES(false, 5, "Elite Encounters", "Adds 5 percentage points to the elite spawn chance"),
-        LOOT_CHANCE(false, 5, "Loot Chance", "Adds 5 percentage points to loot marker spawn chance");
+        ELITES(true, 5, "Elite Encounters", "Adds percentage points to elite spawn chance"),
+        LOOT_CHANCE(false, 5, "Loot Chance", "Adds percentage points to loot marker spawn chance"),
+        FIRE_RESISTANCE(false, 5, "Fire resistance", "Reduces fire damage"),
+        RESISTANCE(false, 3, "Resistance", "Reduces incoming damage"),
+        PROJECTILE_RESISTANCE(false, 5, "Projectile resistance", "Reduces projectile damage"),
+        BLAST_RESISTANCE(false, 5, "Blast resistance", "Reduces explosion damage"),
+        PLAYER_HEALTH(false, 5, "Health", "Increases maximum health"),
+        PLAYER_DAMAGE(false, 5, "Damage", "Increases outgoing damage"),
+        SOUL_AFFINITY(false, 5, "Soul affinity", "Increases souls gained"),
+        REGENERATION(false, 1, "Regeneration", "Heals a percentage of maximum health every five seconds"),
+        MASTERY(false, 1, "Ability masteries", "Adds one to existing ability masteries"),
+        SKILLS(false, 1, "Skills", "Adds one to skills"),
+        WEAPON_CHANCE(false, 5, "Weapon chance", "Improves weapon loot chance"),
+        RUNE_CHANCE(false, 5, "Rune chance", "Improves rune loot chance"),
+        MOB_WEAPONRY(true, 5, "Mob weaponry", "Improves enemy weapon chance"),
+        TREASURE_ROOMS(false, 1, "Treasure rooms", "Adds one treasure room to the next generated floor");
 
         private final boolean negative;
         private final int percentPerCopy;
@@ -50,6 +130,36 @@ public final class DungeonDeck {
         public int percentPerCopy() { return percentPerCopy; }
         public String title() { return title; }
         public String description() { return description; }
+        public boolean flat() { return this == MASTERY || this == SKILLS || this == TREASURE_ROOMS; }
+        public String icon() {
+            return switch (this) {
+                case ENEMY_HEALTH -> "stone_skin";
+                case ENEMY_DAMAGE -> "nether_damage";
+                case ENEMY_QUANTITY -> "multishot";
+                case ENEMY_SPEED -> "soul_speed";
+                case ENEMY_LEECH -> "leeching_chance";
+                case COINS -> "fortune";
+                case LOOT_QUANTITY -> "looting";
+                case LOOT_QUALITY -> "luck_of_the_sea";
+                case XP -> "mystical_enlightenment";
+                case ELITES -> "aegis";
+                case LOOT_CHANCE -> "bonus_chance";
+                case FIRE_RESISTANCE -> "fire_resistance";
+                case RESISTANCE -> "resistance";
+                case PROJECTILE_RESISTANCE -> "projectile_resistance";
+                case BLAST_RESISTANCE -> "blast_resistance";
+                case PLAYER_HEALTH -> "health";
+                case PLAYER_DAMAGE -> "attack_damage";
+                case SOUL_AFFINITY -> "soul_siphoner";
+                case REGENERATION -> "renewal";
+                case MASTERY -> "power";
+                case SKILLS -> "capacity";
+                case WEAPON_CHANCE -> "sweeping_range";
+                case RUNE_CHANCE -> "catalysis";
+                case MOB_WEAPONRY -> "breach";
+                case TREASURE_ROOMS -> "fortune";
+            };
+        }
     }
 
     public enum BoosterTier {
@@ -79,22 +189,30 @@ public final class DungeonDeck {
         public int cost() { return cost; }
     }
 
-    public record BoosterOption(Component title, Component description, int difficulty, int[] pulledCardCounts, int cost) {
+    public record BoosterOption(Component title, Component description, int difficulty, int[] pulledCardCounts, int cost, List<Card> cards) {
         public BoosterOption {
             pulledCardCounts = Arrays.copyOf(pulledCardCounts, pulledCardCounts.length);
+            cards = List.copyOf(cards);
         }
 
         @Override
         public int[] pulledCardCounts() { return Arrays.copyOf(pulledCardCounts, pulledCardCounts.length); }
 
-        public int cardCount() { return Arrays.stream(pulledCardCounts).map(count -> Math.max(0, count)).sum(); }
+        public int cardCount() { return cards.size(); }
 
         public static BoosterOption random(RandomSource random, BoosterTier tier, int bonusRewardCards) {
+            return random(random, tier, bonusRewardCards, 1);
+        }
+        public static BoosterOption random(RandomSource random, BoosterTier tier, int bonusRewardCards, int floor) {
             int[] pulledCards = new int[CardType.values().length];
-            addRandomCards(pulledCards, random, 0, NEGATIVE_CARD_COUNT, tier.negativeCards());
             int positiveCards = tier.positiveCards() + Math.max(0, bonusRewardCards);
-            addRandomCards(pulledCards, random, NEGATIVE_CARD_COUNT, pulledCards.length, positiveCards);
-            return new BoosterOption(Component.literal(tier.displayName()), Component.literal((tier.negativeCards() + positiveCards) + " cards\n" + tier.negativeCards() + " enemy buffs\n" + positiveCards + " reward buffs"), tier.difficulty(), pulledCards, tier.cost());
+            var cards = new java.util.ArrayList<Card>();
+            for (int index = 0; index < tier.negativeCards() + positiveCards; index++) {
+                var card = pullCard(random, DeckRules.rollRarity(random, floor));
+                cards.add(card);
+                pulledCards[card.positive().ordinal()]++;
+            }
+            return new BoosterOption(Component.literal(tier.displayName()), Component.literal(cards.size() + " cards for your hand"), tier.difficulty(), pulledCards, tier.cost(), cards);
         }
     }
 
@@ -109,10 +227,14 @@ public final class DungeonDeck {
         private final Set<UUID> loadoutSelections = new HashSet<>();
         private final Map<UUID, String> activeLoadouts = new LinkedHashMap<>();
         private int[] deckCardCounts = new int[CardType.values().length];
+        private final java.util.ArrayList<Card> hand = new java.util.ArrayList<>();
+        private final java.util.ArrayList<Card> cards = new java.util.ArrayList<>();
         private List<BoosterOption> boosterOptions = List.of();
         private List<LoadoutOption> loadoutOptions = List.of();
         private Phase phase = Phase.SELECTING_LOADOUT;
         private int bonusBoosterCards;
+        private boolean preparingFloor;
+        private int pendingFloor;
         private Modifiers modifiers = Modifiers.empty();
 
         public RunState(UUID ownerId, Set<UUID> participants) {
@@ -128,6 +250,10 @@ public final class DungeonDeck {
         public List<LoadoutOption> loadoutOptions() { return loadoutOptions; }
         public List<BoosterOption> boosterOptions() { return boosterOptions; }
         public Phase phase() { return phase; }
+        public boolean preparingFloor() { return preparingFloor; }
+        public int pendingFloor() { return pendingFloor; }
+        public List<Card> hand() { return List.copyOf(hand); }
+        public List<Card> cards() { return List.copyOf(cards); }
         public int[] deckCardCounts() { return Arrays.copyOf(deckCardCounts, deckCardCounts.length); }
         public Modifiers modifiers() { return modifiers; }
         public int bonusBoosterCards() { return bonusBoosterCards; }
@@ -146,13 +272,18 @@ public final class DungeonDeck {
     }
 
     public static void rollBoosterOptions(RunState run, RandomSource random) {
-        List<BoosterOption> rolled = Arrays.stream(BoosterTier.values()).map(tier -> BoosterOption.random(random, tier, run.bonusBoosterCards())).toList();
+        run.preparingFloor = true;
+        List<BoosterOption> rolled = Arrays.stream(BoosterTier.values()).map(tier -> BoosterOption.random(random, tier, run.bonusBoosterCards(), Math.max(1, run.pendingFloor))).toList();
         run.setBonusBoosterCards(0);
         run.setBoosterOptions(rolled);
     }
 
-    public static void enterFloor(RunState run, int floor, RandomSource random) {
-        if (floor > 1 && run.phase() == Phase.ACTIVE) rollBoosterOptions(run, random);
+    public static void prepareFloor(RunState run, int floor, RandomSource random) {
+        if (floor < 1 || floor > 100) throw new IllegalArgumentException("invalid pending floor");
+        if (run.phase() == Phase.ACTIVE) {
+            run.pendingFloor = floor;
+            rollBoosterOptions(run, random);
+        }
     }
 
     public static void startRun(RunState run, RandomSource random) {
@@ -167,23 +298,72 @@ public final class DungeonDeck {
 
     public static boolean applyBooster(RunState run, BoosterOption option) {
         if (!canApplyBooster(run, option)) return false;
-        run.addCards(option.pulledCardCounts());
-        rebuildDeckModifiers(run);
-        run.setPhase(Phase.ACTIVE);
+        run.hand.addAll(option.cards());
+        sortHand(run);
+        run.setPhase(Phase.EDITING_DECK);
         return true;
     }
 
     public static boolean canApplyBooster(RunState run, BoosterOption option) {
-        return run.phase() == Phase.SELECTING_BOOSTER && deckCardCount(run) + option.cardCount() <= deckCapacity(run);
+        return run.phase() == Phase.SELECTING_BOOSTER && run.hand.size() + run.cards.size() + Math.max(3, option.cardCount()) <= 512;
     }
 
-    public static int deckCapacity(RunState run) { return BASE_CAPACITY + Math.max(0, run.averageParticipantLevel() / 2); }
+    public static boolean moveCard(RunState run, boolean fromHand, int index) {
+        var source = fromHand ? run.hand : run.cards;
+        if (index < 0 || index >= source.size() || (fromHand && run.cards.size() >= deckCapacity(run))) return false;
+        (fromHand ? run.cards : run.hand).add(source.remove(index));
+        sortHand(run);
+        refreshCards(run);
+        return true;
+    }
 
-    public static int deckCardCount(RunState run) { return Arrays.stream(run.deckCardCounts).map(count -> Math.max(0, count)).sum(); }
+    public static boolean discardCard(RunState run, int index) {
+        if (index < 0 || index >= run.hand.size()) return false;
+        run.hand.remove(index);
+        return true;
+    }
+
+    public static void addCard(RunState run, Card card) {
+        if (run.hand.size() + run.cards.size() >= 512) throw new IllegalStateException("hand is full");
+        run.hand.add(card);
+        sortHand(run);
+    }
+
+    private static void sortHand(RunState run) { run.hand.sort(java.util.Comparator.comparing(Card::rarity).reversed()); }
+
+    public static boolean placeCard(RunState run, boolean fromHand, int source, int target) {
+        var cards = fromHand ? run.hand : run.cards;
+        if (source < 0 || source >= cards.size() || target < 0 || target > run.cards.size()
+                || fromHand && run.cards.size() >= deckCapacity(run)) return false;
+        var card = cards.remove(source);
+        if (!fromHand && source < target) target--;
+        run.cards.add(target, card);
+        refreshCards(run);
+        return true;
+    }
+
+    public static void retryFloor(RunState run, int floor) { run.preparingFloor = true; run.pendingFloor = floor; run.phase = Phase.EDITING_DECK; }
+
+    public static void editDeck(RunState run) { run.setPhase(Phase.EDITING_DECK); }
+
+    private static void refreshCards(RunState run) {
+        Arrays.fill(run.deckCardCounts, 0);
+        for (Card card : run.cards) {
+            run.deckCardCounts[card.positive().ordinal()] += card.positive().flat() ? 1 : card.strength();
+            if (card.negative() != null) run.deckCardCounts[card.negative().ordinal()] += card.strength();
+        }
+        rebuildDeckModifiers(run);
+    }
+
+    public static int deckCapacity(RunState run) { return capacityForLevel(run.averageParticipantLevel()); }
+
+    public static int capacityForLevel(int level) { return DeckRules.capacity(level); }
+
+    public static int deckCardCount(RunState run) { return run.cards.size(); }
 
     public static void beginLoadoutSelection(RunState run) { run.setPhase(Phase.SELECTING_LOADOUT); }
 
-    public static void resumeActiveRun(RunState run) { run.setPhase(Phase.ACTIVE); }
+    public static void resumeActiveRun(RunState run) { run.preparingFloor = false; run.pendingFloor = 0; run.setPhase(Phase.ACTIVE); }
 
     public static boolean selectLoadout(RunState run, ServerPlayer player, int optionId, List<LoadoutOption> options) {
         return selectLoadout(run, player, optionId, options, RandomSource.create());
@@ -191,8 +371,10 @@ public final class DungeonDeck {
 
     public static boolean selectLoadout(RunState run, ServerPlayer player, int optionId, List<LoadoutOption> options, RandomSource random) {
         UUID playerId = player.getUUID();
-        if (run.phase() != Phase.SELECTING_LOADOUT || !run.participants.contains(playerId) || run.loadoutSelections.contains(playerId) || optionId < 0 || optionId >= run.loadoutOptions.size()) return false;
-        LoadoutOption option = run.loadoutOptions.get(optionId);
+        if (run.phase() != Phase.SELECTING_LOADOUT || !run.participants.contains(playerId) || run.loadoutSelections.contains(playerId) || run.loadoutOptions.isEmpty() || optionId < 0 || optionId > run.loadoutOptions.size()) return false;
+        LoadoutOption option = optionId == run.loadoutOptions.size()
+                ? LoadoutPresetRegistry.buildOption(LoadoutPresetRegistry.random(random), random)
+                : run.loadoutOptions.get(optionId);
         LoadoutPresetRegistry.grant(player, option);
         run.addSelection(playerId);
         run.addLoadout(playerId, option.loadoutId());
@@ -223,7 +405,7 @@ public final class DungeonDeck {
                 case LOOT_QUANTITY -> quantity += amount;
                 case LOOT_QUALITY -> rarity += amount;
                 case XP -> xp += amount;
-                case ELITES, LOOT_CHANCE -> { }
+                default -> { }
             }
         }
         run.setModifiers(new Modifiers(enemyCount, health, damage, speed, leech, coins, quantity, rarity, xp));

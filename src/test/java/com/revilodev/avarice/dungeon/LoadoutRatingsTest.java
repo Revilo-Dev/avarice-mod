@@ -17,7 +17,7 @@ final class LoadoutRatingsTest {
         int elites = 0;
         var random = RandomSource.create(8153);
         for (int i = 0; i < 200; i++) elites += DungeonDeck.BoosterOption.random(random, DungeonDeck.BoosterTier.BASIC, 0)
-                .pulledCardCounts()[DungeonDeck.CardType.ELITES.ordinal()];
+                .cards().stream().filter(card -> card.negative() == DungeonDeck.CardType.ELITES).count();
         assertTrue(elites > 0);
     }
 }

@@ -83,6 +83,10 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
 
             }).bounds(leftPos + imageWidth - 62, topPos + 151, 60, 20).build());
         if (!entranceStarted) startEntrance();
+        if (menu.stage() == DungeonWaveMenu.STAGE_BOOSTER && menu.ownerCanSelect())
+            addRenderableWidget(Button.builder(Component.literal("Manage deck"), button -> {
+                if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, -2);
+            }).bounds(leftPos + 110, topPos + 206, 120, 20).build());
     }
 
     @Override
@@ -283,6 +287,8 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     }
 
     private void startDraw() {
+        sendPendingClick();
+        if (selectionSent) return;
         animationState = AnimationState.BOOSTER_DRAWING;
         drawProgress = 0.0F;
         animations.start("booster_draw", 0, 1, 900, 0, Easing.EASE_OUT_QUART, false, false,
@@ -300,7 +306,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, pendingClick);
         pendingClick = -1;
         animationState = AnimationState.COMPLETE;
-        minecraft.gui.setScreen(null);
+        if (menu.stage() == DungeonWaveMenu.STAGE_LOADOUT) minecraft.gui.setScreen(null);
     }
 
     private boolean hovered(int index) {
@@ -344,7 +350,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     }
 
     private static Identifier cardFrame(int index) { return index < 5 ? STAT_CARD : UPGRADE_CARD; }
-    private static String cardName(int index) { return switch (index) { case 0 -> "HEALTH"; case 1 -> "DAMAGE"; case 2 -> "MOBS"; case 3 -> "SPEED"; case 4 -> "LEECH"; case 5 -> "COINS"; case 6 -> "LOOT"; case 7 -> "QUALITY"; case 8 -> "XP"; case 9 -> "ELITES"; default -> "CARD"; }; }
+    private static String cardName(int index) { var types = com.revilodev.avarice.dungeon.DungeonDeck.CardType.values(); return index >= 0 && index < types.length ? types[index].title() : "CARD"; }
     private static float easeOutQuart(float value) { return 1.0F - (float) Math.pow(1.0F - value, 4.0F); }
     private static Identifier texture(String path) { return Identifier.fromNamespaceAndPath("avarice", "textures/" + path); }
 

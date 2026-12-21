@@ -21,6 +21,10 @@ final class DungeonRunSavedDataTest {
                 .completeFloorTransition(28);
         DungeonRunSavedData original = new DungeonRunSavedData();
         original.put(run);
+        var deck = new DungeonDeck.RunState(playerId, java.util.Set.of(playerId));
+        DungeonDeck.addCard(deck, DungeonDeck.pullCard(net.minecraft.util.RandomSource.create(1), DungeonDeck.Rarity.LEGENDARY));
+        var snapshot = DungeonDeck.snapshot(run.runId(), deck);
+        original.saveDeck(snapshot);
         original.markAbyssInitialized();
         original.markAbyssEnvironmentSanitized();
 
@@ -34,5 +38,8 @@ final class DungeonRunSavedDataTest {
         assertTrue(restored.participants().contains(playerId));
         assertTrue(decoded.abyssInitialized());
         assertTrue(decoded.abyssEnvironmentSanitized());
+        assertEquals(snapshot, decoded.deck(run.runId()).orElseThrow());
+        decoded.put(restored.terminate(DungeonRunStatus.COMPLETED, 29));
+        assertTrue(decoded.deck(run.runId()).isEmpty());
     }
 }

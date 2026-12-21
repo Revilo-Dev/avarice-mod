@@ -99,12 +99,9 @@ public final class DungeonRunManager {
         if (!retainedLoadout.isEmpty() && DungeonDeck.selectRetainedLoadout(state, player.getUUID(), retainedLoadout, player.getRandom())) {
             LoadoutPresetRegistry.byId(retainedLoadout).ifPresent(definition ->
                     LoadoutPresetRegistry.grant(player, LoadoutPresetRegistry.buildOption(definition, player.getRandom())));
-            DungeonOperationResult result = transitions.transition(preparing.runId(), FloorBuilder.MIN_FLOOR);
-            if (!result.success()) {
-                terminateAndReset(result.run() == null ? preparing : result.run(), DungeonRunStatus.FAILED);
-                return result;
-            }
-            return DungeonOperationResult.success("message.avarice.run.started", result.run());
+            saveDeck(state);
+            openSelectionMenus(preparing, state);
+            return DungeonOperationResult.success("message.avarice.run.selection_required", preparing);
         }
         if (!retainedLoadout.isEmpty()) PlayerDataStore.get(server).setRetainedLoadout(player.getUUID(), "");
         openSelectionMenu(player);
@@ -123,13 +120,21 @@ public final class DungeonRunManager {
             openSelectionMenus(run, state);
             return reject(run, "message.avarice.run.selection_required");
         }
-        return transitions.transition(run.runId(), run.currentFloor() + 1);
+        if (state == null) return reject(run, "message.avarice.run.selection_required");
+        DungeonDeck.prepareFloor(state, run.currentFloor() + 1, player.getRandom());
+        saveDeck(state);
+        openSelectionMenus(run, state);
+        return DungeonOperationResult.success("message.avarice.run.selection_required", run);
     }
 
     public void floorEntered(DungeonRun run, List<ServerPlayer> participants) {
+        for (ServerPlayer participant : participants) {
+            fillSouls(participant);
+            DeckEffects.refill(participant);
+        }
         DungeonDeck.RunState state = deckStates.get(run.runId());
         if (state == null || participants.isEmpty()) return;
-        DungeonDeck.enterFloor(state, run.currentFloor(), participants.getFirst().getRandom());
+        saveDeck(state);
         openSelectionMenus(run, state);
     }
 
@@ -298,6 +303,47 @@ public final class DungeonRunManager {
         return run.currentFloor() == FloorBuilder.MAX_FLOOR ? completeRun(player) : advanceFloor(player);
     }
 
+    public boolean combatReady(UUID runId) {
+        var state = deckStates.get(runId);
+        return state != null && state.phase() == DungeonDeck.Phase.ACTIVE;
+    }
+
+    public boolean participant(UUID runId, UUID playerId) {
+        var state = deckStates.get(runId);
+        return state != null && state.participants().contains(playerId);
+    }
+
+    public double cardBonus(UUID runId, DungeonDeck.CardType type) {
+        var state = deckStates.get(runId);
+        if (state == null) return 0;
+        return state.deckCardCounts()[type.ordinal()] * type.percentPerCopy() / 100.0;
+    }
+
+    public boolean consumeCards(ServerPlayer player, com.revilodev.avarice.card.BoosterRarity rarity, int amount) {
+        var run = findActiveRun(player.getUUID()).orElse(null);
+        var state = run == null ? null : deckStates.get(run.runId());
+        if (state == null || !player.getUUID().equals(state.ownerId()) || !player.level().dimension().equals(AvariceDimensions.DUNGEON)
+                || state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT || state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER
+                || state.hand().size() + state.cards().size() + amount > 512) return false;
+        for (int index = 0; index < amount; index++) DungeonDeck.addCard(state, DungeonDeck.pullCard(player.getRandom(), DungeonDeck.Rarity.valueOf(rarity.name())));
+        DungeonDeck.editDeck(state);
+        closeSelectionMenus(state);
+        openSelectionMenus(run, state);
+        return true;
+    }
+
+    public boolean consumeCard(ServerPlayer player, DungeonDeck.Card card) {
+        var run = findActiveRun(player.getUUID()).orElse(null);
+        var state = run == null ? null : deckStates.get(run.runId());
+        if (state == null || !player.getUUID().equals(state.ownerId()) || !player.level().dimension().equals(AvariceDimensions.DUNGEON)
+                || state.phase() != DungeonDeck.Phase.ACTIVE && state.phase() != DungeonDeck.Phase.EDITING_DECK || state.hand().size() + state.cards().size() >= 512) return false;
+        DungeonDeck.addCard(state, card);
+        DungeonDeck.editDeck(state);
+        closeSelectionMenus(state);
+        openSelectionMenus(run, state);
+        return true;
+    }
+
     public double lootChance(UUID runId) {
         var state = deckStates.get(runId);
         return state == null ? 0 : state.deckCardCounts()[DungeonDeck.CardType.LOOT_CHANCE.ordinal()] * .05;
@@ -317,10 +363,11 @@ public final class DungeonRunManager {
     public Optional<DungeonDeck.RunState> createDeckState(ServerPlayer owner) {
         DungeonRun run = findActiveRun(owner.getUUID()).orElse(null);
         if (run == null || !run.participants().contains(owner.getUUID())) return Optional.empty();
+        RunStats.begin(owner, run.runId());
         UUID runOwner = runOwner(run);
-        DungeonDeck.RunState state = deckStates.computeIfAbsent(run.runId(), ignored -> new DungeonDeck.RunState(runOwner, run.participants()));
+        DungeonDeck.RunState state = deckStates.computeIfAbsent(run.runId(), ignored -> restoredDeck(run, owner.getRandom()));
         for (UUID participant : run.participants()) state.addParticipant(participant);
-        state.setParticipantLevel(owner.getUUID(), Math.max(1, owner.experienceLevel));
+        state.setParticipantLevel(owner.getUUID(), Math.max(1, com.revilo.levelup.api.LevelUpApi.getLevel(owner)));
         if (run.status() == DungeonRunStatus.PREPARING
                 && state.loadoutOptions().isEmpty() && state.activeLoadouts().isEmpty()) {
             DungeonDeck.startRun(state, owner.getRandom());
@@ -328,7 +375,19 @@ public final class DungeonRunManager {
             DungeonDeck.resumeActiveRun(state);
         }
         if (state.phase() == DungeonDeck.Phase.ACTIVE) Network.sendDungeonModifiers(owner, state);
+        saveDeck(state);
         return Optional.of(state);
+    }
+
+    private DungeonDeck.RunState restoredDeck(DungeonRun run, RandomSource random) {
+        var state = new DungeonDeck.RunState(runOwner(run), run.participants());
+        var saved = data.deck(run.runId()).orElse(null);
+        if (saved != null) DungeonDeck.restore(state, saved, random);
+        return state;
+    }
+
+    public void saveDeck(DungeonDeck.RunState state) {
+        data.activeRunFor(state.ownerId()).ifPresent(run -> data.saveDeck(DungeonDeck.snapshot(run.runId(), state)));
     }
 
     public boolean selectLoadout(ServerPlayer player, int optionId) {
@@ -338,17 +397,47 @@ public final class DungeonRunManager {
         if (state == null || !DungeonDeck.selectLoadout(state, player, optionId, state.loadoutOptions(), player.getRandom())) return false;
         fillSouls(player);
         PlayerDataStore.get(server).setRetainedLoadout(player.getUUID(), state.activeLoadouts().getOrDefault(player.getUUID(), ""));
-        if (state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER) {
-            closeSelectionMenus(state);
-            DungeonOperationResult result = transitions.transition(run.runId(), FloorBuilder.MIN_FLOOR);
+        saveDeck(state);
+        return true;
+    }
+
+    public boolean confirmDeck(ServerPlayer player, DungeonDeck.RunState state) {
+        var run = findActiveRun(player.getUUID()).orElse(null);
+        if (run == null || deckStates.get(run.runId()) != state || !player.getUUID().equals(state.ownerId())) return false;
+        boolean refill = state.preparingFloor();
+        int target = state.pendingFloor() > 0 ? state.pendingFloor() : 1;
+        boolean generate = refill && (run.currentFloor() == 0 || state.pendingFloor() > run.currentFloor());
+        DungeonDeck.resumeActiveRun(state);
+        saveDeck(state);
+        closeSelectionMenus(state);
+        if (generate) {
+            var result = transitions.transition(run.runId(), target);
             if (!result.success()) {
-                terminateAndReset(result.run() == null ? run : result.run(), DungeonRunStatus.FAILED);
+                DungeonDeck.retryFloor(state, target);
+                saveDeck(state);
+                openDeckMenus(state);
+                player.sendSystemMessage(Component.translatable(result.messageKey()));
                 return false;
+            }
+        }
+        for (UUID id : state.participants()) {
+            var participant = server.getPlayerList().getPlayer(id);
+            if (participant != null) {
+                if (refill && !generate) DeckEffects.refill(participant);
+                syncDungeonModifiers(participant);
             }
         }
         return true;
     }
 
+    public void recoverFloor(DungeonRun run, int target) {
+        var state = deckStates.get(run.runId());
+        if (state == null || run.status().isTerminal() || !floors.supports(target)) return;
+        DungeonDeck.retryFloor(state, target);
+        saveDeck(state);
+        closeSelectionMenus(state);
+        openDeckMenus(state);
+    }
     public boolean selectBooster(ServerPlayer owner, DungeonDeck.RunState state, int optionId) {
         if (state.phase() != DungeonDeck.Phase.SELECTING_BOOSTER || !owner.getUUID().equals(state.ownerId()) || optionId < 0 || optionId >= state.boosterOptions().size()) return false;
         DungeonDeck.BoosterOption option = state.boosterOptions().get(optionId);
@@ -369,22 +458,52 @@ public final class DungeonRunManager {
         if (run == null) return;
         DungeonDeck.RunState state = deckStates.get(run.runId());
         if (state == null || state.phase() == DungeonDeck.Phase.ACTIVE) return;
+        refreshDeckLevels(state);
+        saveDeck(state);
+        if (player.containerMenu instanceof DeckMenu && state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER) return;
+        if (state.phase() == DungeonDeck.Phase.EDITING_DECK) {
+            if (!(player.containerMenu instanceof DeckMenu)) player.openMenu(DeckMenu.provider(state));
+            return;
+        }
         int stage = state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER ? DungeonWaveMenu.STAGE_BOOSTER : DungeonWaveMenu.STAGE_LOADOUT;
         if (player.containerMenu instanceof DungeonWaveMenu menu && menu.stage() == stage && menu.stillValid(player)) return;
         player.closeContainer();
-        player.openMenu(DungeonWaveMenu.provider(state, displayFloor(run)));
+        player.openMenu(DungeonWaveMenu.provider(state, state.preparingFloor() ? run.currentFloor() + 1 : displayFloor(run)));
+    }
+
+    private void refreshDeckLevels(DungeonDeck.RunState state) {
+        for (UUID id : state.participants()) {
+            var player = server.getPlayerList().getPlayer(id);
+            if (player != null) state.setParticipantLevel(id, com.revilo.levelup.api.LevelUpApi.getLevel(player));
+        }
+        while (state.cards().size() > DungeonDeck.deckCapacity(state)) DungeonDeck.moveCard(state, false, state.cards().size() - 1);
+    }
+
+    public void refreshDeckLevel(ServerPlayer player) {
+        var run = findActiveRun(player.getUUID()).orElse(null);
+        var state = run == null ? null : deckStates.get(run.runId());
+        if (state == null) return;
+        refreshDeckLevels(state);
+        for (UUID id : state.participants()) {
+            var member = server.getPlayerList().getPlayer(id);
+            if (member != null) syncDungeonModifiers(member);
+        }
+        if (state.phase() == DungeonDeck.Phase.EDITING_DECK) { closeSelectionMenus(state); openSelectionMenus(run, state); }
     }
 
     public void openSelectionMenus(DungeonRun run, DungeonDeck.RunState state) {
         if (state.phase() == DungeonDeck.Phase.ACTIVE) return;
-        for (UUID participant : run.participants()) {
-            if (state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT && state.loadoutSelections().contains(participant)) continue;
+        for (UUID participant : state.participants()) {
             ServerPlayer player = server.getPlayerList().getPlayer(participant);
-            if (player != null) {
-                int stage = state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER ? DungeonWaveMenu.STAGE_BOOSTER : DungeonWaveMenu.STAGE_LOADOUT;
-                if (player.containerMenu instanceof DungeonWaveMenu menu && menu.stage() == stage && menu.stillValid(player)) continue;
-                player.openMenu(DungeonWaveMenu.provider(state, displayFloor(run)));
-            }
+            if (player != null) openSelectionMenu(player);
+        }
+    }
+
+    public void openDeckMenus(DungeonDeck.RunState state) {
+        refreshDeckLevels(state);
+        for (UUID id : state.participants()) {
+            var player = server.getPlayerList().getPlayer(id);
+            if (player != null) player.openMenu(DeckMenu.provider(state));
         }
     }
 
@@ -488,8 +607,8 @@ public final class DungeonRunManager {
         }
         DungeonDeck.RunState state = deckStates.get(run.runId());
         if (state == null) {
-            state = new DungeonDeck.RunState(runOwner(run), run.participants());
-            DungeonDeck.startRun(state, player.getRandom());
+            state = restoredDeck(run, player.getRandom());
+            if (state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT && state.loadoutOptions().isEmpty()) DungeonDeck.startRun(state, player.getRandom());
             deckStates.put(run.runId(), state);
         }
         if (state.phase() != DungeonDeck.Phase.SELECTING_LOADOUT) {
@@ -497,8 +616,9 @@ public final class DungeonRunManager {
         }
         DungeonRun updated = run.addParticipant(player.getUUID(), tick());
         data.put(updated);
+        RunStats.begin(player, run.runId());
         state.addParticipant(player.getUUID());
-        state.setParticipantLevel(player.getUUID(), Math.max(1, player.experienceLevel));
+        state.setParticipantLevel(player.getUUID(), Math.max(1, com.revilo.levelup.api.LevelUpApi.getLevel(player)));
         if (run.status() == DungeonRunStatus.ACTIVE && !transitions.restorePlayer(player, updated)) {
             return DungeonOperationResult.failure("message.avarice.run.recovery_failed", updated);
         }
@@ -610,6 +730,7 @@ public final class DungeonRunManager {
     }
 
     private com.revilodev.avarice.network.DungeonCompletePayload completion(DungeonRun run, boolean survived, ServerPlayer player) {
+        var stats = RunStats.read(player, run.runId());
         List<ItemStack> loot = inventoryStacks(player);
         long lootValue = loot.stream().mapToLong(com.revilodev.avarice.currency.LootValue::value).sum();
         return new com.revilodev.avarice.network.DungeonCompletePayload(
@@ -617,10 +738,10 @@ public final class DungeonRunManager {
                 Math.max(0, run.currentFloor()),
                 Math.max(0, run.currentFloor()),
                 Math.max(0L, tick() - run.startedTick()),
-                0L,
-                0,
+                stats.get(1),
+                Math.toIntExact(stats.get(0)),
                 loot,
-                lootValue);
+                lootValue, stats.subList(2, 7));
     }
 
     private static List<ItemStack> inventoryStacks(ServerPlayer player) {

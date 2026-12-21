@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "ProjectileAmmoMixin",
+    "ManualPickupMixin",
+    "AbilityRankMixin",
+    "SkillLevelMixin",
     "InventoryMixin",
     "SlotMixin",
     "MenuMixin",

@@ -90,11 +90,12 @@ public final class RoomCombat {
     }
 
     private static void update(MinecraftServer server, Encounter encounter, java.util.Set<UUID> seen) {
+        if (!com.revilodev.avarice.dungeon.DungeonRunManager.get(server).combatReady(encounter.runId())) return;
         if (!encounter.spawned() && isApproaching(server, encounter)) {
             int spawned = 0;
             for (MobSpawn spawn : encounter.spawns()) {
                 spawned += RoomAssembler.spawnMobs(encounter.level(), spawn.room(), spawn.marker(), encounter.floor(),
-                        encounter.mobTag(), encounter.floorMobTag(), com.revilodev.avarice.dungeon.DungeonRunManager.get(server).eliteBonus(encounter.runId()));
+                        encounter.mobTag(), encounter.floorMobTag(), com.revilodev.avarice.dungeon.DungeonRunManager.get(server).eliteBonus(encounter.runId()), encounter.runId());
             }
             encounter.spawned(spawned > 0 || encounter.room().room().definition().type() != RoomType.BOSS_ROOM);
         }
@@ -122,6 +123,11 @@ public final class RoomCombat {
     private static boolean isApproaching(MinecraftServer server, Encounter encounter) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level() != encounter.level()) continue;
+            if (!com.revilodev.avarice.dungeon.DungeonRunManager.get(server).participant(encounter.runId(), player.getUUID())) continue;
+            if (encounter.room().room().definition().type() == RoomType.BOSS_ROOM) {
+                if (encounter.room().contains(player.blockPosition())) return true;
+                continue;
+            }
             BlockPos pos = player.blockPosition();
             BlockPos origin = encounter.room().origin();
             BlockPos end = encounter.room().end();

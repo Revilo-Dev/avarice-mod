@@ -1,0 +1,6 @@
+{
+  "levels_per_band": 5,
+  "slots_per_band": 6,
+  "rarity_weights": [49, 30, 15, 5, 1],
+  "rarity_growth_per_floor": 0.25
+}

@@ -22,5 +22,6 @@ public final class AvariceMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<com.revilodev.avarice.dungeon.DungeonWaveMenu>> DUNGEON_WAVE =
             MENUS.register("dungeon_wave", () -> IMenuTypeExtension.create(com.revilodev.avarice.dungeon.DungeonWaveMenu.clientFactory()));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.revilodev.avarice.dungeon.DeckMenu>> DECK = MENUS.register("deck", () -> IMenuTypeExtension.create(com.revilodev.avarice.dungeon.DeckMenu::new));
     private AvariceMenus() { }
 }

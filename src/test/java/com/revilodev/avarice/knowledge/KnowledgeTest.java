@@ -7,6 +7,19 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 final class KnowledgeTest {
+    @Test void trashUpgradesRequireEachPreviousTier() throws Exception {
+        var definitions = definitions();
+        var progress = new KnowledgeData.Progress(7, Set.of(Knowledge.TRASH));
+        assertNull(KnowledgeData.research(progress, definitions.find("avarice:salvage_7")));
+        for (int tier = 1; tier <= 7; tier++) {
+            var entry = definitions.find("avarice:salvage_" + tier);
+            assertEquals("greed", entry.branch());
+            progress = KnowledgeData.research(progress, entry);
+            assertNotNull(progress);
+        }
+        assertEquals(0, progress.points());
+        assertTrue(progress.unlocked().contains("avarice:salvage_7"));
+    }
     private Knowledge definitions() throws Exception {
         return Knowledge.candidate(Files.readString(Path.of(System.getProperty("avarice.projectDir"), "src/main/resources/data/avarice/knowledge/archive.json")), null);
     }
@@ -87,6 +100,6 @@ final class KnowledgeTest {
         assertEquals("", definitions.find("avarice:margin_note").visible(false).text());
         assertFalse(definitions.find(Knowledge.POUCHES).visible(false).text().isEmpty());
         assertNull(KnowledgeData.redeem(new KnowledgeData.Progress(Integer.MAX_VALUE, Set.of()), Knowledge.POINT, definitions));
-        assertEquals(10, definitions.entries().stream().filter(Knowledge.Entry::researchable).count());
+        assertEquals(17, definitions.entries().stream().filter(Knowledge.Entry::researchable).count());
     }
 }

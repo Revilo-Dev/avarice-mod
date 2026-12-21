@@ -14,6 +14,6 @@ import java.util.Optional;
 public abstract class JeiScreenMixin {
     @Inject(method = "getGuiProperties", at = @At("HEAD"), cancellable = true, require = 0)
     private void selection(Screen screen, CallbackInfoReturnable<Optional<?>> result) {
-        if (screen instanceof DungeonWaveScreen) result.setReturnValue(Optional.empty());
+        if (screen instanceof com.revilodev.avarice.client.ui.SkillsScreen || screen instanceof com.revilodev.avarice.client.ui.KnowledgeScreen || screen instanceof com.revilodev.avarice.client.ui.QuestsScreen || screen instanceof DungeonWaveScreen || screen instanceof com.revilodev.avarice.client.ui.DeckScreen) result.setReturnValue(Optional.empty());
     }
 }

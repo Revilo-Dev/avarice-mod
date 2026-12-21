@@ -87,7 +87,6 @@ public final class DungeonTransition {
                 if (current != null && current.status() == DungeonRunStatus.TRANSITIONING) {
                     var result = recover(current, "message.avarice.run.teleport_failed");
                     for (var player : onlineParticipants(current)) player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tower preparation failed: " + failure));
-                    if (result.run().currentFloor() == 0) data.put(result.run().terminate(DungeonRunStatus.FAILED, tick()));
                 }
                 Avarice.LOGGER.error("Dungeon preparation failed for {}: {}", transitioning.runId(), failure);
             });
@@ -137,6 +136,7 @@ public final class DungeonTransition {
     private DungeonOperationResult recover(DungeonRun run, String messageKey) {
         DungeonRun recovered = run.recoverInterruptedTransition(tick());
         data.put(recovered);
+        DungeonRunManager.get(server).recoverFloor(recovered, run.transitionTargetFloor());
         for (ServerPlayer participant : onlineParticipants(recovered)) {
             com.revilodev.avarice.network.Network.sendDungeonLoading(participant, false, recovered.currentFloor());
         }

@@ -33,6 +33,16 @@ public enum LootRarity implements StringRepresentable {
         return chance();
     }
 
+    public static LootRarity vanilla(net.minecraft.resources.Identifier id) {
+        if (!id.getNamespace().equals("minecraft")) return null;
+        String path = id.getPath();
+        if (path.equals("diamond") || path.startsWith("diamond_") || path.endsWith("_diamond_ore")) return RARE;
+        if (path.equals("gold") || path.startsWith("gold_") || path.startsWith("golden_")
+                || path.startsWith("raw_gold") || path.endsWith("_gold_ore")
+                || path.equals("enchanted_golden_apple") || path.equals("gilded_blackstone")) return UNCOMMON;
+        return COMMON;
+    }
+
     public static LootRarity random(RandomSource random) {
         return weightedRandom(random);
     }

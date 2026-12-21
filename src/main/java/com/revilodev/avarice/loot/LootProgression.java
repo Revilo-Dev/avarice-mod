@@ -59,6 +59,17 @@ public record LootProgression(List<Point> general, List<Metal> metals, List<Stri
         String material = items.get(id);
         return material == null ? 1 : weight(material, floor) / 100;
     }
+    public List<com.revilodev.avarice.runic.GearData.Entry> metalPool(List<com.revilodev.avarice.runic.GearData.Entry> base,
+            Map<String, List<com.revilodev.avarice.runic.GearData.Entry>> pools) {
+        var result = new ArrayList<com.revilodev.avarice.runic.GearData.Entry>();
+        for (var entry : base) if (!entry.type().equals("item") || !items.containsKey(entry.id())) result.add(entry);
+        var metals = new TreeMap<String, com.revilodev.avarice.runic.GearData.Entry>();
+        for (var pool : new TreeMap<>(pools).values()) for (var entry : pool) {
+            if (entry.type().equals("item") && items.containsKey(entry.id())) metals.putIfAbsent(entry.id(), entry);
+        }
+        result.addAll(metals.values());
+        return List.copyOf(result);
+    }
     public String weaponMaterial(int floor, RandomSource random) {
         double total = materials.stream().mapToDouble(m -> weight(m, floor)).sum();
         double roll = random.nextDouble() * total;

@@ -37,7 +37,7 @@ public final class DungeonCompleteScreen extends Screen {
 
     @Override
     public void tick() {
-        if (revealed >= 6) return;
+        if (revealed >= 10) return;
         if (++activeTick >= 6) {
             activeTick = 0;
             revealed++;
@@ -56,17 +56,20 @@ public final class DungeonCompleteScreen extends Screen {
         graphics.pose().scale(1.25F);
         graphics.text(font, title, -font.width(title) / 2, 0, payload.survived() ? 0xFFF3D78A : 0xFFFF7777, true);
         graphics.pose().popMatrix();
-        centered(graphics, "Floor " + payload.floor() + " / Best " + payload.bestFloor(), left + 60, top + 25, 0xFFFFE36B, false);
+        centered(graphics, "Floor " + payload.floor(), left + 60, top + 25, 0xFFFFE36B, false);
 
-        String[] labels = {"Time Spent", "Floor Reached", "Mythic Coins", "Mobs Killed", "Enemies cleared", "Rewards"};
+        String[] labels = {"Time", "Floor", "Coins", "Mobs killed", "Rewards", "Damage dealt", "Damage taken", "Distance", "Jumps", "Levels gained"};
         String[] values = {formatTime(payload.timeSpentTicks()), Integer.toString(payload.floor()), Long.toString(payload.coinsEarned()),
-                Integer.toString(payload.mobsKilled()), Integer.toString(payload.mobsKilled()), payload.survived() ? "Secured" : "None"};
+                Integer.toString(payload.mobsKilled()), payload.survived() ? "Secured" : "None",
+                String.format(java.util.Locale.ROOT, "%.1f", payload.stat(0) / 10.0),
+                String.format(java.util.Locale.ROOT, "%.1f", payload.stat(1) / 10.0),
+                String.format(java.util.Locale.ROOT, "%.1f m", payload.stat(2) / 100.0), Long.toString(payload.stat(3)), Long.toString(payload.stat(4))};
         for (int index = 0; index < labels.length; index++) {
             float progress = index < revealed ? 1.0F : index == revealed ? Mth.clamp(activeTick / 6.0F, 0.0F, 1.0F) : 0.0F;
             if (progress <= 0.0F) continue;
-            int y = top + 40 + index * 9;
+            int y = top + 36 + index * 8;
             text(graphics, labels[index] + ":", left + 8, y, 0xFFB7C5DD);
-            text(graphics, animated(values[index], progress), left + 88, y, 0xFFF6D37A);
+            text(graphics, animated(values[index], progress), left + 80, y, 0xFFF6D37A);
         }
 
         for (int index = 0; index < SLOT_COUNT; index++) {
@@ -116,8 +119,8 @@ public final class DungeonCompleteScreen extends Screen {
                 return true;
             }
         }
-        if (!payload.survived() && revealed < 6) {
-            revealed = 6;
+        if (!payload.survived() && revealed < 10) {
+            revealed = 10;
             activeTick = 0;
             return true;
         }

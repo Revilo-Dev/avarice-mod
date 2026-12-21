@@ -209,6 +209,76 @@
       "icon": "minecraft:hopper"
     },
     {
+      "id": "avarice:salvage_1",
+      "category": "items",
+      "title": "Salvage 1",
+      "text": "Increase trash sell value to 15% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_2",
+      "category": "items",
+      "title": "Salvage 2",
+      "text": "Increase trash sell value to 20% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage_1"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_3",
+      "category": "items",
+      "title": "Salvage 3",
+      "text": "Increase trash sell value to 25% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage_2"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_4",
+      "category": "items",
+      "title": "Salvage 4",
+      "text": "Increase trash sell value to 30% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage_3"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_5",
+      "category": "items",
+      "title": "Salvage 5",
+      "text": "Increase trash sell value to 35% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage_4"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_6",
+      "category": "items",
+      "title": "Salvage 6",
+      "text": "Increase trash sell value to 40% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage_5"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_7",
+      "category": "items",
+      "title": "Salvage 7",
+      "text": "Increase trash sell value to 45% of full value",
+      "cost": 1,
+      "requires": ["avarice:salvage_6"],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
       "id": "avarice:sacrifices",
       "category": "items",
       "title": "Sacrifices",

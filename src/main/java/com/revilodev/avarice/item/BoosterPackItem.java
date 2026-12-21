@@ -42,6 +42,11 @@ public final class BoosterPackItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack pack = player.getItemInHand(hand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            if (level.dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON)) {
+                if (!com.revilodev.avarice.dungeon.DungeonRunManager.get(serverPlayer.level().getServer()).consumeCards(serverPlayer, rarity, 3)) return InteractionResult.FAIL;
+                if (!serverPlayer.getAbilities().instabuild) pack.shrink(1);
+                return InteractionResult.SUCCESS_SERVER;
+            }
             RandomSource random = serverPlayer.getRandom();
             ItemStack card = GatewayCardData.createFromBooster(AvariceItems.GATEWAY_CARD.get(), rarity, Math.max(1, serverPlayer.experienceLevel), random);
             serverPlayer.drop(card, false, net.minecraft.util.Prediction.SERVER_ONLY);

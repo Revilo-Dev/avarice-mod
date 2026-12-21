@@ -27,15 +27,6 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     private static final Identifier MAGNET = sprite("magnet");
     private static final Identifier SWORD = sprite("sword");
     private static final Identifier ARTIFACT = sprite("artifact");
-    private static final Identifier TAB = component("tab");
-    private static final Identifier TAB_SELECTED = component("tab-selected");
-    private static final Identifier QUESTS = componentIcon("quests");
-    private static final Identifier SKILLS = componentIcon("skills");
-    private static final Identifier KNOWLEDGE = Identifier.parse("avarice:textures/item/loot/knowledge_book.png");
-    private static final int TAB_X = 175;
-    private static final int QUESTS_TAB_Y = 11;
-    private static final int SKILLS_TAB_Y = 39;
-    private static final int KNOWLEDGE_TAB_Y = 67;
     private long invalidWeaponAt = Long.MIN_VALUE;
     private int invalidSlot = -1;
     private final StatPanel stats = new StatPanel();
@@ -55,13 +46,7 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
                     button.setMessage(Component.literal(com.revilodev.avarice.client.ArmorVisibility.hidden() ? "Off" : "On"));
                 }));
         armorToggle.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Toggle your armor visibility")));
-        addRenderableWidget(new TabButton(QUESTS_TAB_Y, "Quests", button -> openQuests()));
-        addRenderableWidget(new TabButton(SKILLS_TAB_Y, "Skills", button -> {
-            minecraft.player.closeContainer();
-            net.revilodev.aura.api.AuraBookApi.open();
-        }));
-        addRenderableWidget(new TabButton(KNOWLEDGE_TAB_Y, "Knowledge", button ->
-                net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new com.revilodev.avarice.network.KnowledgeAction("open", ""))));
+        for (var page : SideTab.Page.values()) addRenderableWidget(new SideTab(leftPos, topPos, page, SideTab.Page.INVENTORY, menu));
     }
 
     @Override
@@ -79,14 +64,17 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, 177, imageHeight, 256, 256);
-        drawTab(graphics, QUESTS_TAB_Y, QUESTS, mouseX, mouseY);
-        drawTab(graphics, SKILLS_TAB_Y, SKILLS, mouseX, mouseY);
-        drawTab(graphics, KNOWLEDGE_TAB_Y, KNOWLEDGE, mouseX, mouseY);
         if (menu.getSlot(menu.trashIndex()).isActive()) drawTrash(graphics, "trash-slot", AvariceInventoryMenu.TRASH_X - 1, AvariceInventoryMenu.TRASH_Y - 6, 23, 29);
         if (menu.getSlot(menu.trashIndex()).isActive() && !menu.getSlot(menu.trashIndex()).hasItem()) {
             drawTrash(graphics, "trash-slot-icon", AvariceInventoryMenu.TRASH_X, AvariceInventoryMenu.TRASH_Y, 16, 16);
         }
         InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, leftPos + 26, topPos + 8, leftPos + 75, topPos + 75, 30, 0.0625F, this.mouseX, this.mouseY, minecraft.player);
+        var level = Component.literal("" + com.revilo.levelup.api.LevelUpApi.getLevel(minecraft.player)).withStyle(net.minecraft.ChatFormatting.BOLD);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(leftPos + 50, topPos + 5);
+        graphics.pose().scale(.7F);
+        graphics.text(font, level, -font.width(level) / 2, 0, 0xFF70BEFF, true);
+        graphics.pose().popMatrix();
         drawEmptySlotSprite(graphics, HELMET, 0, 8, 8);
         drawEmptySlotSprite(graphics, CHESTPLATE, 1, 8, 26);
         drawEmptySlotSprite(graphics, LEGGINGS, 2, 8, 44);
@@ -103,20 +91,8 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
 
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        if (isTabHovered(KNOWLEDGE_TAB_Y, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(font, List.of(Component.literal("Knowledge")), Optional.empty(), mouseX, mouseY);
-            return;
-        }
         if (stats.contains(mouseX, mouseY, leftPos, topPos)) { stats.tooltip(graphics, mouseX, mouseY); return; }
         super.extractTooltip(graphics, mouseX, mouseY);
-        if (isTabHovered(QUESTS_TAB_Y, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(font, List.of(Component.literal("Quests")), Optional.empty(), mouseX, mouseY);
-            return;
-        }
-        if (isTabHovered(SKILLS_TAB_Y, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(font, List.of(Component.literal("Skills")), Optional.empty(), mouseX, mouseY);
-            return;
-        }
         Slot slot = getSlotAt(mouseX, mouseY);
         if (slot == null || slot.hasItem() || !menu.getCarried().isEmpty()) return;
         if (slot.index == menu.trashIndex() && !com.revilodev.avarice.knowledge.Research.knows(minecraft.player, com.revilodev.avarice.knowledge.Knowledge.TRASH)) {
@@ -136,6 +112,10 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         Slot slot = getSlotAt(event.x(), event.y());
+        if (event.button() == 1 && slot != null && menu.getCarried().isEmpty() && slot.getItem().getItem() instanceof com.revilodev.avarice.item.MagnetItem) {
+            if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 4096 + slot.index * 2 + (event.hasShiftDown() ? 1 : 0));
+            return true;
+        }
         if (event.button() == 0 && event.hasControlDown() && slot != null && slot.index < menu.trashIndex()
                 && slot.container == minecraft.player.getInventory() && slot.hasItem()) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
@@ -230,49 +210,9 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         if (slot.getItem().isEmpty()) drawSprite(graphics, sprite, 80, slot.y);
     }
 
-    private void drawTab(GuiGraphicsExtractor graphics, int y, Identifier icon, int mouseX, int mouseY) {
-        boolean selected = isTabHovered(y, mouseX, mouseY);
-        Identifier background = selected ? TAB_SELECTED : TAB;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, background, leftPos + TAB_X - (selected ? 1 : 2), topPos + y, 0, 0, 29, 25, 29, 25);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, icon, leftPos + TAB_X + 6, topPos + y + 4, 0, 0, 16, 16, 16, 16);
-    }
-
-    private boolean isTabHovered(int y, double mouseX, double mouseY) {
-        return isHovering(TAB_X - 2, y, 31, 25, mouseX, mouseY);
-    }
-
-    private void openQuests() {
-        if (!net.neoforged.fml.ModList.get().isLoaded("boundless")) {
-            minecraft.gui.hud.setOverlayMessage(Component.literal("Boundless is required to open quests"), false);
-            return;
-        }
-        try {
-            var type = Class.forName("net.revilodev.boundless.client.screen.StandaloneQuestBookScreen");
-            var page = (net.minecraft.client.gui.screens.Screen) type.getConstructor().newInstance();
-            minecraft.player.closeContainer();
-            minecraft.gui.setScreen(page);
-        } catch (ReflectiveOperationException | LinkageError exception) {
-            Avarice.LOGGER.error("Could not open the Boundless quest book", exception);
-            minecraft.gui.hud.setOverlayMessage(Component.literal("Could not open quests; see the game log"), false);
-        }
-    }
-
-    private final class TabButton extends net.minecraft.client.gui.components.Button {
-        private TabButton(int y, String label, OnPress action) {
-            super(leftPos + TAB_X - 2, topPos + y, 31, 25, Component.literal(label), action, DEFAULT_NARRATION);
-        }
-        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { }
-    }
 
     private static Identifier sprite(String name) {
         return Identifier.fromNamespaceAndPath(Avarice.MODID, "textures/gui/sprites/" + name + ".png");
     }
 
-    private static Identifier component(String name) {
-        return Identifier.fromNamespaceAndPath(Avarice.MODID, "textures/gui/components/" + name + ".png");
-    }
-
-    private static Identifier componentIcon(String name) {
-        return Identifier.fromNamespaceAndPath(Avarice.MODID, "textures/gui/components/icons/" + name + ".png");
-    }
 }

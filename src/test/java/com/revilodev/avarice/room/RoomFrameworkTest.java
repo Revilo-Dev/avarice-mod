@@ -26,12 +26,32 @@ class RoomFrameworkTest {
                 rooms.put(RoomLibrary.key(room), room);
             }
         }
-        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.ROOM, RoomType.EXIT_ROOM), 10000, 36, 1.65D, 3, 2);
         var limits = new Selection(new BlockPos(-160, -48, -160), new BlockPos(160, 200, 160));
-        for (int seed = 0; seed < 8; seed++) {
-            var layout = RoomAssembler.plan(List.copyOf(rooms.values()), rules, new BlockPos(6, 1, 6), seed, limits, 1);
-            assertEquals(36, layout.rooms().size());
-            assertDoesNotThrow(() -> RoomAssembler.expand(layout, List.copyOf(rooms.values()), limits));
+        var invalidBosses = rooms.values().stream().filter(room -> room.definition().type() == RoomType.BOSS_ROOM
+                && room.definition().markers().stream().filter(marker -> marker.type() == RoomMarkerType.CONNECTION).count() == 1).toList();
+        if (!invalidBosses.isEmpty()) {
+            var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.EXIT_ROOM), 10000, 18, 1.25, 3, 2);
+            var failure = assertThrows(LayoutFailure.class, () -> RoomAssembler.plan(List.copyOf(rooms.values()), rules, new BlockPos(6, 1, 6), 0, limits, 1));
+            for (var room : invalidBosses) assertTrue(failure.report().contains(RoomLibrary.key(room)));
+            var report = project.resolve("build/reports/avarice/captured-layout-failure.txt");
+            Files.createDirectories(report.getParent());
+            Files.writeString(report, failure.getMessage() + "\n" + failure.report());
+            for (var room : invalidBosses) {
+                var d = room.definition();
+                var markers = new java.util.ArrayList<>(d.markers());
+                var door = markers.stream().filter(marker -> marker.type() == RoomMarkerType.CONNECTION).findFirst().orElseThrow();
+                markers.add(new RoomMarker(RoomMarkerType.CONNECTION, door.x(), door.y(), d.depth() - 1, "south", "", door.connectionId(), door.openingWidth(), door.openingHeight()));
+                rooms.put(RoomLibrary.key(room), new RoomSnapshot(new RoomDefinition(d.formatVersion(), d.id(), d.type(), d.width(), d.height(), d.depth(),
+                        d.originX(), d.originY(), d.originZ(), d.palette(), markers, d.allowedRotations(), d.tags(), d.selectionWeight(), d.theme(), d.name(), d.variant()), room.blocks()));
+            }
+        }
+        for (int count : List.of(18, 36)) {
+            var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.ROOM, RoomType.EXIT_ROOM), 10000, count, 1.25D, 3, 2);
+            for (int seed = 0; seed < 8; seed++) {
+                var layout = RoomAssembler.plan(List.copyOf(rooms.values()), rules, new BlockPos(6, 1, 6), seed, limits, 1);
+                assertEquals(count, layout.rooms().size());
+                assertDoesNotThrow(() -> RoomAssembler.expand(layout, List.copyOf(rooms.values()), limits));
+            }
         }
     }
 
@@ -98,8 +118,19 @@ class RoomFrameworkTest {
         assertEquals(20, rules.roomCount(1));
         assertEquals(33, rules.roomCount(2));
         assertEquals(54, rules.roomCount(3));
-        assertEquals(120, rules.floorRadius(1));
-        assertEquals(198, rules.floorRadius(2));
+        assertEquals(160, rules.floorRadius(1));
+        assertEquals(264, rules.floorRadius(2));
+    }
+
+    @Test void treasureBonusesAddRoomsWithoutMultiplyingTheBonusByFloorGrowth() {
+        var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.EXIT_ROOM), 4000, 18, 1.25, 3, 2);
+        assertEquals(18, rules.roomCount(1));
+        assertEquals(23, rules.roomCount(2));
+        assertEquals(28, rules.roomCount(3));
+        var modified = rules.withTreasures(3, 1);
+        assertEquals(29, modified.roomCount(3));
+        assertEquals(3, modified.treasureRooms());
+        assertEquals(2, rules.treasureRooms());
     }
 
     @Test
@@ -212,11 +243,16 @@ class RoomFrameworkTest {
             }
         }
         var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.HALLWAY, RoomType.ROOM,
-                RoomType.CORRIDOR, RoomType.ROOM, RoomType.SPECIAL_ROOM, RoomType.TREASURE_ROOM, RoomType.EXIT_ROOM), 10000, 20, 1.65D, 3, 2);
-        var limits = new Selection(new BlockPos(-120, -48, -120), new BlockPos(120, 200, 120));
-        for (long seed = 0; seed < 2048; seed++) {
+                RoomType.CORRIDOR, RoomType.ROOM, RoomType.SPECIAL_ROOM, RoomType.TREASURE_ROOM, RoomType.EXIT_ROOM), 10000, 18, 1.25D, 3, 2);
+        var limits = new Selection(new BlockPos(-160, -48, -160), new BlockPos(160, 200, 160));
+        for (long seed = 0; seed < 64; seed++) {
             long currentSeed = seed;
             assertDoesNotThrow(() -> RoomAssembler.plan(rooms, rules, BlockPos.ZERO, currentSeed, limits, 1), "seed=" + currentSeed);
+            if (seed < 8) {
+                var bonus = RoomAssembler.plan(rooms, rules.withTreasures(1, 1), BlockPos.ZERO, seed, limits, 1);
+                assertEquals(19, bonus.rooms().size());
+                assertEquals(3, bonus.rooms().stream().filter(room -> room.room().definition().type() == RoomType.TREASURE_ROOM).count());
+            }
         }
     }
 

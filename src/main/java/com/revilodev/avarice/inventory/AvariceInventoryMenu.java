@@ -56,6 +56,20 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     }
 
     public int trashIndex() { return slots.size() - 1; }
+    @Override public boolean clickMenuButton(Player player, int id) {
+        if (!(player instanceof ServerPlayer serverPlayer) || this.player != player || id < 4096 || !getCarried().isEmpty()) return false;
+        int index = (id - 4096) / 2;
+        if (index < 0 || index >= slots.size()) return false;
+        var slot = slots.get(index);
+        if (!slot.isActive() || !(slot.getItem().getItem() instanceof com.revilodev.avarice.item.MagnetItem)) return false;
+        var stack = slot.getItem().copy();
+        com.revilodev.avarice.item.MagnetItem.configure(stack, (id - 4096) % 2 == 1);
+        serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(com.revilodev.avarice.item.MagnetFilter.read(stack).summary()));
+        slot.set(stack); slot.setChanged(); broadcastChanges();
+        var data = PlayerDataStore.get(serverPlayer.level().getServer());
+        com.revilodev.avarice.network.Network.sendPlayerData(serverPlayer, data.getOrCreate(player.getUUID()));
+        return true;
+    }
 
     @Override
     public void broadcastChanges() {
@@ -117,10 +131,11 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         for (Slot slot : slots) {
             if (SlotRules.locked(slot, player) || slot.container != player.getInventory() || !ItemStack.isSameItemSameComponents(source, slot.getItem())
                     || !canSell(slot.getItem())) continue;
-            payout = safeAdd(payout, payout(slot.getItem()));
+            payout = safeAdd(payout, payout(serverPlayer, slot.getItem()));
             slot.setByPlayer(ItemStack.EMPTY, slot.getItem());
         }
         finishSale(serverPlayer, payout);
+        serverPlayer.level().playSound(null, serverPlayer.blockPosition(), net.minecraft.sounds.SoundEvents.FURNACE_FIRE_CRACKLE, net.minecraft.sounds.SoundSource.PLAYERS, .8F, 1F);
         return original;
     }
 
@@ -133,7 +148,10 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
             return;
         }
         if (!canSell(stack)) serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
-        else finishSale(serverPlayer, payout(stack));
+        else {
+            finishSale(serverPlayer, payout(serverPlayer, stack));
+            serverPlayer.level().playSound(null, serverPlayer.blockPosition(), net.minecraft.sounds.SoundEvents.FURNACE_FIRE_CRACKLE, net.minecraft.sounds.SoundSource.PLAYERS, .8F, 1F);
+        }
     }
 
     public static boolean canTrash(ItemStack stack) { return trashable(stack, 0); }
@@ -164,8 +182,12 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
                 || id.getPath().equals("metal_ingot") || id.getPath().equals("scrap_metal"));
     }
 
-    private static long payout(ItemStack stack) {
-        return LootValue.value(stack) / 10;
+    private static long payout(ServerPlayer player, ItemStack stack) {
+        int upgrades = 0;
+        for (int tier = 7; tier >= 1; tier--) {
+            if (com.revilodev.avarice.knowledge.Research.knows(player, "avarice:salvage_" + tier)) { upgrades = tier; break; }
+        }
+        return TrashValue.payout(LootValue.value(stack), upgrades);
     }
 
     private static long safeAdd(long first, long second) {

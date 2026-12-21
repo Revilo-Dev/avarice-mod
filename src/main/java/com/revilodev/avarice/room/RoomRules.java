@@ -44,6 +44,12 @@ public record RoomRules(String theme, List<RoomType> sequence, int attempts, int
         return Math.toIntExact(Math.round(160.0D * Math.pow(growth, floor - 1)));
     }
 
+    public RoomRules withTreasures(int floor, int bonus) {
+        if (bonus < 0 || bonus > 512) throw new IllegalArgumentException("invalid treasure room bonus");
+        return new RoomRules(theme, sequence, attempts, Math.addExact(roomCount(floor), bonus), 1,
+                minimumExitDistance, Math.addExact(treasureRooms, bonus));
+    }
+
     public String connectionId(int floor) {
         if (floor < 1) throw new IllegalArgumentException("floor must be positive");
         String connectionTheme = theme.equals("archive") ? "forgotten_archives" : theme;

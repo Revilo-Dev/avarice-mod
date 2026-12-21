@@ -26,6 +26,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class FloorBuilder {
     public static final int MIN_FLOOR = 1;
     public static final int MAX_FLOOR = 3;
+    private final Map<Integer, List<Box>> resetDrops = new java.util.HashMap<>();
 
     public boolean supports(int floor) { return floor >= MIN_FLOOR && floor <= MAX_FLOOR; }
 
@@ -43,6 +44,8 @@ public final class FloorBuilder {
     public void reset(ServerLevel level, DungeonArea area) {
         FloorData floorData = data(level);
         String prefix = area.slot() + "/";
+        resetDrops.put(area.slot(), floorData.floors.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
+                .flatMap(entry -> entry.getValue().boxes().stream()).toList());
         for (var entry : floorData.floors.entrySet()) {
             if (!entry.getKey().startsWith(prefix)) continue;
             int floor = Integer.parseInt(entry.getKey().substring(prefix.length()));
@@ -58,11 +61,23 @@ public final class FloorBuilder {
                     }
                 }
             }
+            removeDrops(level, entry.getValue().boxes());
         }
         floorData.floors.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
         floorData.setDirty();
     }
 
+    private static void removeDrops(ServerLevel level, List<Box> boxes) {
+        level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class),
+                item -> boxes.stream().anyMatch(box -> {
+                    var min = box.selection().min();
+                    var max = box.selection().max();
+                    // include drops that fell while the old floor was being cleared
+                    return item.getX() >= min.getX() - 2 && item.getX() <= max.getX() + 3
+                            && item.getZ() >= min.getZ() - 2 && item.getZ() <= max.getZ() + 3;
+                }))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+    }
     public void prepare(ServerLevel level, DungeonArea area, int floor, UUID run, Runnable complete, Consumer<String> failed) {
         long seed = run.getMostSignificantBits() ^ run.getLeastSignificantBits() ^ (floor * 31L);
         prepare(level, area, floor, run, run, seed, complete, failed);
@@ -85,6 +100,7 @@ public final class FloorBuilder {
             var rules = RoomRules.load(server);
             var origin = area.floorOrigin(floor);
             int radius = rules.floorRadius(floor);
+            rules = rules.withTreasures(floor, (int)Math.round(DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.TREASURE_ROOMS) * 100));
             var limits = new Selection(origin.offset(-radius, -48, -radius), origin.offset(radius, 200, radius));
             var layout = RoomAssembler.plan(catalogue, rules, area.floorSpawn(floor), seed, limits, floor);
             var rooms = RoomAssembler.expand(layout, catalogue, limits);
@@ -92,7 +108,7 @@ public final class FloorBuilder {
             var exitId = Identifier.fromNamespaceAndPath("avarice", "next_floor").toString();
             if (exit.room().definition().markers().stream().noneMatch(marker ->
                     marker.type() == com.revilodev.avarice.room.RoomMarkerType.POINT_OF_INTEREST && marker.dataId().equals(exitId))) {
-                throw new IllegalArgumentException("Exit structure requires an avarice:next_floor POI");
+                throw new IllegalArgumentException("Exit structure " + RoomLibrary.key(exit.room()) + " requires an avarice:next_floor POI");
             }
             var writes = rooms.stream().map(piece -> RoomAssembler.blocks(level, piece)).iterator();
             var current = rooms.stream().map(Box::of).toList();
@@ -128,6 +144,7 @@ public final class FloorBuilder {
                             level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
                                     entity -> entity.entityTags().contains(mobTag)).forEach(net.minecraft.world.entity.Entity::discard);
                         }
+                        removeDrops(level, old);
                         removedOldMobs = true;
                     }
                     if (write == null && writes.hasNext()) write = writes.next();
@@ -136,18 +153,36 @@ public final class FloorBuilder {
                     return false;
                 }
             }, () -> {
+                removeDrops(level, old);
+                var reset = resetDrops.remove(area.slot());
+                if (reset != null) removeDrops(level, reset);
                 var spawn = area.floorSpawn(floor);
                 if (!level.getBlockState(spawn).isAir() || !level.getBlockState(spawn.above()).isAir()
                         || level.getBlockState(spawn.below()).isAir()) {
-                    throw new IllegalStateException("Entry origin needs two air blocks above a floor");
+                    throw new IllegalStateException("Entry structure " + RoomLibrary.key(layout.rooms().getFirst().room())
+                            + " origin at " + spawn.toShortString() + " needs two air blocks above a floor");
                 }
                 data.floors.put(key, new State(run, current, true, mapLinks(layout)));
                 data.setDirty();
                 com.revilodev.avarice.room.RoomCombat.register(level.getServer(), run, level, rooms, layout, mobTag, floor);
                 complete.run();
             }, failed);
+        } catch (com.revilodev.avarice.room.LayoutFailure error) {
+            String report = "run=" + run + " area=" + area.slot()
+                    + "\nstructure overrides=" + RoomLibrary.root(server).toAbsolutePath()
+                    + "\nstructure keys use <type>/<id> and match .room.gz or .json files\n" + error.report();
+            com.revilodev.avarice.Avarice.LOGGER.error("Tower generation failed\n{}", report);
+            var path = server.getServerDirectory().resolve("logs/avarice-generation-latest.txt");
+            try {
+                java.nio.file.Files.createDirectories(path.getParent());
+                java.nio.file.Files.writeString(path, report);
+            } catch (IOException writeError) {
+                com.revilodev.avarice.Avarice.LOGGER.error("Could not write generation report {}", path, writeError);
+            }
+            throw new IllegalArgumentException(error.getMessage() + "; details: logs/avarice-generation-latest.txt", error);
         } catch (IOException e) {
-            throw new IllegalStateException("Could not read tower definitions", e);
+            com.revilodev.avarice.Avarice.LOGGER.error("Could not read tower definitions for floor {} seed {}", floor, seed, e);
+            throw new IllegalStateException("Could not read tower definitions: " + e.getMessage(), e);
         }
     }
 

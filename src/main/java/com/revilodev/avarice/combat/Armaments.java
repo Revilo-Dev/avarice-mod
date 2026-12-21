@@ -32,6 +32,7 @@ public final class Armaments extends SimplePreparableReloadListener<Armaments.Ra
     }
     @Override protected void apply(Rates value, ResourceManager resources, ProfilerFiller profiler) { rates = value; }
     public static void equip(Mob mob) { equip(mob, rates); }
+    public static void equip(Mob mob, double bonus) { equip(mob, new Rates(Math.clamp(rates.normal() + bonus, 0, 1), Math.clamp(rates.elite() + bonus, 0, 1))); }
     public static void equip(Mob mob, Rates chance) {
         if (!(mob instanceof net.minecraft.world.entity.monster.zombie.Zombie || mob instanceof net.minecraft.world.entity.monster.skeleton.WitherSkeleton)) return;
         if (!mob.getMainHandItem().isEmpty() && !mob.getMainHandItem().is(Items.STONE_SWORD)) return;

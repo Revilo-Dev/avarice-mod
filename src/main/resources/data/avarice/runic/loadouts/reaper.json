@@ -5,7 +5,7 @@
   "theme": "REAPER",
   "spec": "SPELL_CASTER",
   "primary": "sickle",
-  "secondary": "dagger",
+  "secondary": "glaive",
   "utility": {
     "id": "minecraft:air",
     "count": 1

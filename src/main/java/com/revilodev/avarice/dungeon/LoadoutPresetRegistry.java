@@ -48,6 +48,11 @@ public final class LoadoutPresetRegistry {
         return all().stream().filter(preset -> preset.id().equals(id)).findFirst();
     }
 
+    public static LoadoutDefinition random(RandomSource random) {
+        var presets = all();
+        return presets.get(random.nextInt(presets.size()));
+    }
+
     public static List<LoadoutOption> rollOptions(RandomSource random) {
         ArrayList<LoadoutDefinition> eligible = new ArrayList<>(all());
         ArrayList<LoadoutOption> rolled = new ArrayList<>(3);
@@ -238,11 +243,9 @@ public final class LoadoutPresetRegistry {
                 .ifPresent(
                         definition -> {
                             ItemStack utility = Gear.utility(player.level(), GearData.current().loadouts().get(loadoutId));
+                            if (utility.isEmpty()) return;
                             if (utility.is(Items.SHIELD)) {
                                 player.setItemSlot(EquipmentSlot.OFFHAND, bound(utility));
-                                player.getInventory()
-                                        .setItem(
-                                                AvariceInventoryMenu.UTILITY_SLOT, ItemStack.EMPTY);
                             } else {
                                 player.getInventory()
                                         .setItem(AvariceInventoryMenu.UTILITY_SLOT, bound(utility));
@@ -444,12 +447,23 @@ public final class LoadoutPresetRegistry {
     }
 
     private static void placeSupplies(ServerPlayer player, List<ItemStack> supplies) {
-        if (supplies.isEmpty()) return;
         var inventory = player.getInventory();
-        ItemStack first = bound(supplies.getFirst());
-        if (inventory.getItem(0).isEmpty()) inventory.setItem(0, first);
-        else addBound(player, first);
-        for (int index = 1; index < supplies.size(); index++) addBound(player, supplies.get(index));
+        for (ItemStack supply : supplies) {
+            ItemStack stack = bound(supply);
+            if (com.revilodev.avarice.inventory.AvariceInventorySlots.isUtility(stack)) {
+                var current = inventory.getItem(AvariceInventoryMenu.UTILITY_SLOT);
+                if (current.isEmpty()) { inventory.setItem(AvariceInventoryMenu.UTILITY_SLOT, stack); continue; }
+                if (ItemStack.isSameItemSameComponents(current, stack)) {
+                    int moved = Math.min(stack.getCount(), current.getMaxStackSize() - current.getCount());
+                    current.grow(moved); stack.shrink(moved);
+                }
+                for (int index = 9; index < 36 && !stack.isEmpty(); index++) {
+                    if (inventory.getItem(index).isEmpty()) { inventory.setItem(index, stack); stack = ItemStack.EMPTY; }
+                }
+                if (!stack.isEmpty()) player.drop(stack, false, Prediction.SERVER_ONLY);
+            } else if (inventory.getItem(0).isEmpty()) inventory.setItem(0, stack);
+            else addBound(player, stack);
+        }
     }
 
     private static ItemStack weaponBound(ItemStack stack) {

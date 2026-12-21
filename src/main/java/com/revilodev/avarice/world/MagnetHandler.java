@@ -13,11 +13,14 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = "avarice")
 public final class MagnetHandler {
+    private static final ThreadLocal<ServerPlayer> COLLECTING = new ThreadLocal<>();
+    public static boolean collecting(net.minecraft.world.entity.player.Player player) { return player != null && COLLECTING.get() == player; }
     private MagnetHandler() { }
 
     @SubscribeEvent
     public static void pullItems(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!player.isAlive() || player.isSpectator()) return;
         PlayerDataStore data = PlayerDataStore.get(player.level().getServer());
         if (!data.magnetEnabled(player.getUUID())) return;
 
@@ -27,8 +30,15 @@ public final class MagnetHandler {
 
         double range = magnet.attractionRange(stack);
         AABB area = player.getBoundingBox().inflate(range);
+        var filter = com.revilodev.avarice.item.MagnetFilter.read(stack);
         for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class, area, ItemEntity::isAlive)) {
+            if (item.hasPickUpDelay() || !filter.accepts(item.getItem()) || item.getTarget() != null && !item.getTarget().equals(player.getUUID())) continue;
             pull(player, item, magnet.attractionForce(stack), range);
+            if (item.getBoundingBox().intersects(player.getBoundingBox().inflate(.5))) {
+                COLLECTING.set(player);
+                try { item.playerTouch(player); }
+                finally { COLLECTING.remove(); }
+            }
         }
     }
 

@@ -74,6 +74,10 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer serverPlayer) || serverState == null || !stillValid(player)) return false;
         DungeonRunManager manager = DungeonRunManager.get(serverPlayer.level().getServer());
+        if (stage == STAGE_BOOSTER && id == -2 && serverPlayer.getUUID().equals(serverState.ownerId())) {
+            manager.openDeckMenus(serverState);
+            return true;
+        }
         if (stage == STAGE_LOADOUT) {
             if (id == -1 && com.revilodev.avarice.devtools.Debug.enabled(serverPlayer.createCommandSourceStack())
                     && serverState.loadoutSelections().isEmpty()) {
@@ -91,15 +95,12 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                 return true;
             }
             if (!ownerCanSelect || serverState.loadoutOptions().isEmpty()) return false;
-            int selected = id == serverState.loadoutOptions().size()
-                    ? serverPlayer.getRandom().nextInt(serverState.loadoutOptions().size()) : id;
-            if (selected < 0 || selected >= serverState.loadoutOptions().size()) return false;
+            int selected = id;
+            if (selected < 0 || selected > serverState.loadoutOptions().size()) return false;
             if (!manager.selectLoadout(serverPlayer, selected)) return false;
             serverPlayer.closeContainer();
             DungeonRun run = manager.findActiveRun(serverPlayer.getUUID()).orElse(null);
-            if (run != null && serverState.phase() == DungeonDeck.Phase.SELECTING_BOOSTER
-                    && run.status() == DungeonRunStatus.ACTIVE
-                    && serverPlayer.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON)) {
+            if (run != null && serverState.phase() == DungeonDeck.Phase.SELECTING_BOOSTER) {
                 manager.openSelectionMenus(run, serverState);
             }
             return true;
@@ -108,6 +109,8 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                 && serverPlayer.getUUID().equals(serverState.ownerId())) {
             if (!manager.selectBooster(serverPlayer, serverState, id)) return false;
             manager.closeSelectionMenus(serverState);
+            var run = manager.findActiveRun(serverPlayer.getUUID()).orElse(null);
+            if (run != null) manager.openSelectionMenus(run, serverState);
             return true;
         }
         return false;
@@ -148,7 +151,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                 option.head(), option.chest(), option.legs(), option.feet(), option.primary(), option.secondary(), option.utility(), option.supplies(),
                 option.armorDetails(), option.primaryDetails(), option.secondaryDetails()).withRatings(LoadoutRatings.of(LoadoutPresetRegistry.byId(option.loadoutId()).orElseThrow())));
         }
-        views.add(new WaveOptionView("Random", "selects a random loadout", 0, 0, new int[0],
+        views.add(new WaveOptionView("Random", "selects from all twelve loadouts", 0, 0, new int[0],
                 ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, List.of(), List.of(), List.of(), List.of()));
         return List.copyOf(views);
     }

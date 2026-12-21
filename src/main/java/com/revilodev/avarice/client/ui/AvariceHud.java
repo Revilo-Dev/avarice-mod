@@ -30,19 +30,10 @@ public final class AvariceHud {
     private static final int HOTBAR_START_X = 2;
     private static final int HOTBAR_SLOT_Y = 21;
     private static final int SLOT_CONTENT_INSET = 1;
-    private static final List<Identifier> MODIFIER_ICONS = List.of(
-            texture("cards/modifiers/more-health"),
-            texture("cards/modifiers/more-damage"),
-            texture("cards/modifiers/more-mobs"),
-            texture("cards/modifiers/more-speed"),
-            texture("cards/modifiers/more-leech"));
-    private static final String[] MODIFIER_NAMES = {"Enemy health", "Enemy damage", "Enemy quantity", "Enemy speed", "Enemy leech", "Coins", "Loot quantity", "Loot quality", "Tower xp", "Elite encounters", "Loot chance"};
-    private static final int[] MODIFIER_PERCENT = {5, 5, 10, 3, 0, 5, 5, 5, 3};
-
     private AvariceHud() { }
 
     public static void renderOrVanilla(GuiLayer vanillaLayer, GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
-        if (isCreative()) {
+        if (isCreative() || isSpectator()) {
             vanillaLayer.render(graphics, deltaTracker);
             return;
         }
@@ -50,13 +41,13 @@ public final class AvariceHud {
     }
 
     public static void renderVanillaInCreative(GuiLayer vanillaLayer, GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
-        if (isCreative()) vanillaLayer.render(graphics, deltaTracker);
+        if (isCreative() || isSpectator()) vanillaLayer.render(graphics, deltaTracker);
     }
 
     private static void render(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
-        if (player == null) return;
+        if (player == null || player.isSpectator()) return;
 
         int x = (graphics.guiWidth() - 182) / 2;
         int y = graphics.guiHeight() - 48;
@@ -104,32 +95,35 @@ public final class AvariceHud {
     private static void renderModifiers(GuiGraphicsExtractor graphics, Font font, Player player) {
         if (!DungeonModifiersClient.active() || !player.level().dimension().equals(AvariceDimensions.DUNGEON)
                 || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
-        List<Integer> counts = DungeonModifiersClient.cardCounts();
-        int entries = 0;
-        for (int count : counts) if (count > 0) entries++;
-        int panelX = 4;
-        int panelY = graphics.guiHeight() / 2 - 70;
-        int panelWidth = 184;
-        int panelHeight = 27 + Math.max(1, entries) * 18;
+        var counts = DungeonModifiersClient.cardCounts();
+        var types = com.revilodev.avarice.dungeon.DungeonDeck.CardType.values();
+        int entries = (int) counts.stream().filter(count -> count > 0).count();
+        int rows = Math.max(1, (entries + 1) / 2);
+        int panelWidth = 360;
+        int panelHeight = 28 + rows * 16;
+        int panelX = Math.max(2, (graphics.guiWidth() - panelWidth) / 2);
+        int panelY = Math.max(4, (graphics.guiHeight() - panelHeight) / 2);
         UiTextures.panel(graphics, panelX, panelY, panelWidth, panelHeight);
-        graphics.text(font, "MODIFIERS", panelX + 10, panelY + 8, 0xFFF3D78A, true);
-        graphics.text(font, DungeonModifiersClient.cardCounts().stream().mapToInt(Integer::intValue).sum() + "/" + DungeonModifiersClient.capacity(), panelX + panelWidth - 35, panelY + 8, 0xFFB9B4C8, false);
-        if (entries == 0) {
-            graphics.text(font, "No active modifiers", panelX + 10, panelY + 34, 0xFF8F879A, false);
-            return;
-        }
+        graphics.text(font, "PARTY DECK " + DungeonModifiersClient.deckSize() + "/" + DungeonModifiersClient.capacity(), panelX + 8, panelY + 8, 0xFFF3D78A, true);
+        if (entries == 0) graphics.text(font, "No active cards", panelX + 8, panelY + 28, 0xFFAAAAAA, false);
         int row = 0;
-        for (int index = 0; index < counts.size() && index < MODIFIER_NAMES.length; index++) {
+        for (int index = 0; index < Math.min(counts.size(), types.length); index++) {
             int count = counts.get(index);
             if (count <= 0) continue;
-            int rowY = panelY + 28 + row++ * 18;
-            if (index < MODIFIER_ICONS.size()) graphics.blit(RenderPipelines.GUI_TEXTURED, MODIFIER_ICONS.get(index), panelX + 8, rowY, 0, 0, 16, 16, 16, 32);
-            graphics.text(font, MODIFIER_NAMES[index], panelX + 29, rowY + 1, 0xFFE5DFEC, false);
-            String value = index == 4 ? "+" + count + " leech" : "+" + (count * MODIFIER_PERCENT[index]) + "%";
-            graphics.text(font, value, panelX + panelWidth - font.width(value) - 8, rowY + 1, index < 5 ? 0xFFFF9D9D : 0xFF9DFFB0, false);
+            var type = types[index];
+            int x = panelX + 8 + row / rows * 178;
+            int y = panelY + 26 + row++ % rows * 16;
+            var icon = Identifier.parse("avarice:textures/gui/icons/" + type.icon() + ".png");
+            graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, 12, 12, 16, 16);
+            boolean rank = type.flat();
+            String value = "+" + count * type.percentPerCopy() + (rank ? " " : "% ") + type.title();
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(x + 15, y + 2);
+            graphics.pose().scale(.7f);
+            graphics.text(font, value, 0, 0, type.negative() ? 0xFFFF9D9D : 0xFF9DFFB0, false);
+            graphics.pose().popMatrix();
         }
     }
-
     private static void renderParty(GuiGraphicsExtractor graphics, Font font) {
         if (PartyHudClient.members().isEmpty() || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
         int x = 4;
@@ -219,6 +213,11 @@ public final class AvariceHud {
 
     private static Identifier texture(String name) {
         return Identifier.fromNamespaceAndPath(Avarice.MODID, "textures/gui/" + name + ".png");
+    }
+
+    private static boolean isSpectator() {
+        var player = Minecraft.getInstance().player;
+        return player != null && player.isSpectator();
     }
 
     private static boolean isCreative() {

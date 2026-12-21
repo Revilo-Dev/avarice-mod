@@ -27,8 +27,8 @@ public final class KnowledgeClient {
         if (!payload.summary().isEmpty()) SystemToast.add(minecraft.gui.toastManager(), TOAST,
                 Component.literal("Knowledge Archive"), Component.literal(payload.summary()));
         if (payload.open() && !(minecraft.gui.screen() instanceof KnowledgeScreen)) {
-            minecraft.player.closeContainer();
-            minecraft.gui.setScreen(new KnowledgeScreen());
+            if (minecraft.player.containerMenu instanceof com.revilodev.avarice.inventory.AvariceInventoryMenu menu)
+                minecraft.gui.setScreen(new KnowledgeScreen(menu, minecraft.player.getInventory()));
         } else if (minecraft.gui.screen() instanceof KnowledgeScreen screen) screen.refresh();
     }
 }

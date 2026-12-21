@@ -50,17 +50,34 @@ public final class RoomAssembler {
     public static FloorLayout plan(List<RoomSnapshot> rooms, RoomRules rules, BlockPos origin, long seed,
                                    Selection bounds, int floor) {
         if (floor < 1) throw new IllegalArgumentException("floor must be positive");
+        try {
+            return branchingPlan(rooms, rules, origin, seed, bounds, floor);
+        } catch (LayoutFailure failure) {
+            throw new LayoutFailure(failure.getMessage(), "floor=" + floor + " seed=" + seed + " theme=" + rules.theme()
+                    + " origin=" + origin.toShortString() + " bounds=" + bounds.min().toShortString() + " to " + bounds.max().toShortString()
+                    + " attempts per search=" + rules.attempts() + " minimum exit distance=" + rules.minimumExitDistance()
+                    + "\n" + failure.report());
+        }
+    }
+
+    private static FloorLayout branchingPlan(List<RoomSnapshot> rooms, RoomRules rules, BlockPos origin, long seed,
+                                               Selection bounds, int floor) {
         var random = new Random(seed);
         var pools = branchingPools(rooms, rules, floor, true);
-        var searchFailure = new StringBuilder();
+        var searchFailure = new StringBuilder("connector search 1\n");
         var result = frontierLayout(pools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
         // restart trapped searches with deterministic alternative branch ordering
         for (int restart = 0; result == null && restart < 3; restart++) {
-            searchFailure.setLength(0);
+            searchFailure.append("\nconnector search ").append(restart + 2).append('\n');
             result = frontierLayout(pools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
         }
         if (result == null) {
-            var fallbackPools = branchingPools(rooms, rules, floor, true);
+            searchFailure.append("\ncommon room fallback\n");
+            var fallbackPools = branchingPools(rooms, rules, floor, false);
+            result = frontierLayout(fallbackPools, origin, bounds, rules.minimumExitDistance(), rules.attempts(), random, searchFailure);
+        }
+        if (result == null) {
+            var fallbackPools = branchingPools(rooms, rules, floor, false);
             var fallbackRooms = new ArrayList<RoomPlacement>();
             var fallbackLinks = new ArrayList<RoomLink>();
             int[] attempts = {rules.attempts()};
@@ -68,11 +85,10 @@ public final class RoomAssembler {
                     fallbackLinks, attempts, 1, false)) {
                 result = new BranchingLayout(fallbackRooms, fallbackLinks);
             }
+            if (result == null) searchFailure.append("\nlegacy fallback also failed; remaining attempts=").append(attempts[0]);
         }
-        if (result == null) throw new IllegalArgumentException("Branching layout could not place " + rules.roomCount(floor)
-                + " rooms: " + searchFailure
-                + ", bounds=" + bounds.width() + "x" + bounds.height() + "x" + bounds.depth()
-                + ", attempts=" + rules.attempts());
+        if (result == null) throw new LayoutFailure("No connected layout for floor " + floor + " (" + rules.roomCount(floor)
+                + " rooms); see generation report", searchFailure.toString());
         var layout = result.rooms();
         var links = result.links();
         addCrossLinks(layout, links);
@@ -86,9 +102,10 @@ public final class RoomAssembler {
         var links = new ArrayList<RoomLink>();
         int[] attempts = {attemptLimit};
         var state = new FrontierState();
+        if (!failure.isEmpty()) failure.append("\n\n");
         for (int index = 0; index < pools.size(); index++) {
             if (pools.get(index).isEmpty()) {
-                failure.append("room pool ").append(index).append(" is empty");
+                failure.append("room pool ").append(index).append(" is empty; check room types and theme filters");
                 return null;
             }
         }
@@ -107,7 +124,10 @@ public final class RoomAssembler {
                 links.clear();
             }
         }
-        failure.append(state.failure == null ? "no entry variant could start inside the requested bounds" : state.failure);
+        failure.append("best placed=").append(state.maxPlaced).append('/').append(pools.size())
+                .append(" budget exhausted=").append(state.exhausted).append('\n');
+        if (state.failure != null) failure.append(state.failure);
+        else for (var entry : pools.getFirst()) failure.append("entry cannot fit: ").append(describe(entry)).append('\n');
         return null;
     }
 
@@ -115,21 +135,23 @@ public final class RoomAssembler {
                                           List<RoomLink> links, Selection bounds, int minimumExitDistance,
                                           int[] attempts, Random random, FrontierState state) {
         if (index == pools.size()) return true;
-        if (attempts[0] <= 0) return false;
         state.maxPlaced = Math.max(state.maxPlaced, layout.size());
+        if (attempts[0] <= 0) { state.exhausted = true; return false; }
         boolean exit = index == pools.size() - 1;
         var options = frontierOptions(pools.get(index), layout, links, bounds, exit, minimumExitDistance,
-                pools.size() >= 30, random);
+                true, random);
         if (options.isEmpty()) {
-            state.failure = "pool " + index + " (" + pools.get(index).getFirst().definition().type()
-                    + ") has no compatible, in-bounds, non-overlapping connector placement after "
-                    + layout.size() + " rooms; remaining branches=" + attempts[0];
+            if (index > state.blockedIndex) {
+                state.blockedIndex = index;
+                state.failure = "blocked pool " + index + " (" + pools.get(index).getFirst().definition().type()
+                        + ") after " + layout.size() + " rooms; remaining branches=" + attempts[0]
+                        + "\n" + placementReport(pools.get(index), layout, links, bounds, exit, minimumExitDistance);
+            }
             return false;
         }
         for (var option : options) {
             if (attempts[0]-- <= 0) {
-                state.failure = "branch budget exhausted after " + state.maxPlaced
-                        + " rooms while placing pool " + index + " (" + pools.get(index).getFirst().definition().type() + ")";
+                state.exhausted = true;
                 return false;
             }
             layout.add(option.placement());
@@ -144,7 +166,73 @@ public final class RoomAssembler {
 
     private static final class FrontierState {
         private int maxPlaced;
+        private int blockedIndex = -1;
+        private boolean exhausted;
         private String failure;
+    }
+
+    private static String describe(RoomSnapshot room) {
+        var d = room.definition();
+        return RoomLibrary.key(room) + " size=" + d.width() + "x" + d.height() + "x" + d.depth()
+                + " rotations=" + d.allowedRotations() + " connections=" + d.markers().stream()
+                .filter(m -> m.type() == RoomMarkerType.CONNECTION).map(RoomAssembler::describe).toList();
+    }
+
+    private static String describe(RoomMarker door) {
+        return "(" + door.x() + "," + door.y() + "," + door.z() + ") " + door.facing()
+                + " id=" + door.connectionId() + " normalized=" + connectionId(door)
+                + " opening=" + door.openingWidth() + "x" + door.openingHeight();
+    }
+
+    private static String placementReport(List<RoomSnapshot> pool, List<RoomPlacement> layout, List<RoomLink> links,
+                                           Selection bounds, boolean exit, int minimumExitDistance) {
+        var report = new StringBuilder();
+        boolean hasBoss = layout.stream().anyMatch(r -> r.room().definition().type() == RoomType.BOSS_ROOM);
+        var parents = layout.stream().filter(parent -> !exit || !hasBoss || parent.room().definition().type() == RoomType.BOSS_ROOM)
+                .filter(parent -> !exit || graphDistance(layout.getFirst(), parent, links) >= minimumExitDistance - 1).toList();
+        if (parents.isEmpty()) {
+            report.append("no eligible parent satisfies the boss route and minimum exit distance\n");
+            for (var parent : layout) report.append("  excluded ").append(RoomLibrary.key(parent.room()))
+                    .append(" type=").append(parent.room().definition().type()).append(" graph distance=")
+                    .append(graphDistance(layout.getFirst(), parent, links)).append('\n');
+        }
+        for (var parent : parents) {
+            report.append("parent ").append(RoomLibrary.key(parent.room())).append(" at ").append(parent.origin().toShortString())
+                    .append(" rotation=").append(parent.rotation()).append(" graph distance=")
+                    .append(graphDistance(layout.getFirst(), parent, links)).append('\n');
+            for (var door : connections(parent)) report.append("  ").append(used(parent, door, links) ? "occupied " : "available ")
+                    .append(describe(door)).append(" world=").append(parent.at(door).toShortString())
+                    .append(" facing=").append(facing(parent, door)).append('\n');
+        }
+        for (var room : pool) {
+            var counts = new TreeMap<String, Integer>();
+            report.append("candidate ").append(describe(room)).append('\n');
+            if (room.definition().markers().stream().noneMatch(marker -> marker.type() == RoomMarkerType.CONNECTION))
+                counts.put("no CONNECTION markers", 1);
+            for (var parent : parents) for (var out : connections(parent)) {
+                if (used(parent, out, links)) { counts.merge("occupied parent doorway", 1, Integer::sum); continue; }
+                for (var rotation : room.definition().allowedRotations()) {
+                    var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
+                    for (var in : connections(zero)) {
+                        String reason;
+                        if (facing(parent, out).getOpposite() != facing(zero, in)) reason = "facing mismatch";
+                        else if (!connectionId(out).equals(connectionId(in))) reason = "connection id mismatch";
+                        else if (out.openingWidth() != in.openingWidth() || out.openingHeight() != in.openingHeight()) reason = "opening size mismatch";
+                        else {
+                            var next = new RoomPlacement(room, parent.at(out).relative(facing(parent, out)).subtract(zero.at(in)), rotation);
+                            if (!bounds.contains(next.origin()) || !bounds.contains(next.end())) reason = "outside bounds at " + next.origin().toShortString();
+                            else {
+                                var collisions = layout.stream().filter(existing -> overlaps(existing, next)).map(existing -> RoomLibrary.key(existing.room())).distinct().toList();
+                                reason = collisions.isEmpty() ? "valid placement" : "overlap with " + collisions;
+                            }
+                        }
+                        counts.merge(reason, 1, Integer::sum);
+                    }
+                }
+            }
+            report.append("  rejection checks=").append(counts).append('\n');
+        }
+        return report.toString();
     }
 
     private static List<PlacementOption> frontierOptions(List<RoomSnapshot> pool, List<RoomPlacement> layout,
@@ -288,7 +376,9 @@ public final class RoomAssembler {
         var hallways = rooms.stream().filter(room -> room.definition().type() == RoomType.HALLWAY
                 && themeMatches(room, rules.theme())).toList();
         if (entry.isEmpty() || exit.isEmpty() || treasure.isEmpty()) {
-            throw new IllegalArgumentException("Branching generation requires entry, exit, and treasure rooms");
+            throw new LayoutFailure("Missing structures for theme " + rules.theme(), "required pools: entry=" + entry.size()
+                    + " exit=" + exit.size() + " treasure=" + treasure.size() + "\ncatalogue:\n"
+                    + rooms.stream().map(RoomAssembler::describe).collect(java.util.stream.Collectors.joining("\n")));
         }
         var ordinary = rooms.stream().filter(room -> themeMatches(room, rules.theme())
                 && room.definition().type() != RoomType.ENTRY_ROOM && room.definition().type() != RoomType.EXIT_ROOM
@@ -317,7 +407,22 @@ public final class RoomAssembler {
             }
         }
         var bosses = rooms.stream().filter(r -> r.definition().type() == RoomType.BOSS_ROOM && themeMatches(r, rules.theme())).toList();
-        pools.add((bosses.isEmpty() ? common : bosses).stream().map(RoomAssembler::bossRoom).toList());
+        var bossChoices = bosses.isEmpty() ? common : bosses;
+        var usableBosses = bossChoices.stream().filter(room -> room.definition().markers().stream()
+                .filter(marker -> marker.type() == RoomMarkerType.CONNECTION)
+                .map(marker -> new BlockPos(marker.x(), marker.y(), marker.z())).distinct().count() >= 2).toList();
+        if (usableBosses.isEmpty()) {
+            String candidates = bossChoices.stream().map(RoomAssembler::describe).collect(java.util.stream.Collectors.joining("\n"));
+            throw new LayoutFailure("Boss structures need separate entrance and exit connections: "
+                    + bossChoices.stream().map(RoomLibrary::key).toList(),
+                    "boss route cannot connect entry -> boss -> exit because every boss candidate has fewer than two distinct connection markers\n"
+                            + "add a second connection marker on another exterior doorway with a matching connection id and opening size then recapture the structure\n"
+                            + candidates);
+        }
+        if (usableBosses.size() < bossChoices.size()) com.revilodev.avarice.Avarice.LOGGER.warn(
+                "Skipping boss structures without separate entrance and exit connections: {}",
+                bossChoices.stream().filter(room -> !usableBosses.contains(room)).map(RoomLibrary::key).toList());
+        pools.add(usableBosses.stream().map(RoomAssembler::bossRoom).toList());
         pools.add(exit);
         return pools;
     }
@@ -379,6 +484,7 @@ public final class RoomAssembler {
                         continue;
                     }
                     for (var out : connections(parent)) {
+                        if (used(parent, out, links)) continue;
                         var direction = facing(parent, out);
                         for (var in : connections(zero)) {
                             if (!compatible(out, direction, in, facing(zero, in))) continue;
@@ -701,9 +807,15 @@ public final class RoomAssembler {
     }
     public static int spawnMobs(ServerLevel level, RoomPlacement placement, RoomMarker marker, int floor,
                                 String mobTag, String floorMobTag, double eliteBonus) {
+        return spawnMobs(level, placement, marker, floor, mobTag, floorMobTag, eliteBonus, null);
+    }
+    public static int spawnMobs(ServerLevel level, RoomPlacement placement, RoomMarker marker, int floor,
+                                String mobTag, String floorMobTag, double eliteBonus, java.util.UUID runId) {
+        var manager = com.revilodev.avarice.dungeon.DungeonRunManager.get(level.getServer());
+        var modifiers = runId == null ? com.revilodev.avarice.dungeon.DungeonDeck.Modifiers.empty() : manager.lootModifiers(runId);
         var mobTypes = MobPool.resolve(marker.dataId());
         var random = level.getRandom();
-        int count = marker.dataId().equals("pool:boss") ? 1 : com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, 1.0D);
+        int count = marker.dataId().equals("pool:boss") ? 1 : com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, modifiers.enemyCountMultiplier());
         int spawned = 0;
         var candidates = new ArrayList<BlockPos>();
         var center = placement.at(marker);
@@ -723,12 +835,24 @@ public final class RoomAssembler {
             entity.addTag(mobTag);
             if (entity instanceof net.minecraft.world.entity.Mob mob) {
                 mob.setPersistenceRequired();
+                if (runId != null) mob.getPersistentData().putString("avarice_deck_run", runId.toString());
+                var health = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (health != null && floor == 1) {
+                    health.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:floor_health"), .5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    mob.setHealth(mob.getMaxHealth());
+                }
+                if (health != null && modifiers.healthMultiplier() > 1) {
+                    health.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:deck_health"), modifiers.healthMultiplier() - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    mob.setHealth(mob.getMaxHealth());
+                }
+                var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                if (speed != null && modifiers.speedMultiplier() > 1) speed.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:deck_speed"), modifiers.speedMultiplier() - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
                 if (attack != null) attack.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:dungeon_damage"), .1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 if (marker.dataId().equals("pool:boss")) com.revilodev.avarice.combat.Bosses.apply(mob);
                 else if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
             }
-            if (entity instanceof net.minecraft.world.entity.Mob mob) com.revilodev.avarice.combat.Armaments.equip(mob);
+            if (entity instanceof net.minecraft.world.entity.Mob mob) com.revilodev.avarice.combat.Armaments.equip(mob, runId == null ? 0 : manager.cardBonus(runId, com.revilodev.avarice.dungeon.DungeonDeck.CardType.MOB_WEAPONRY));
             if (!level.noCollision(entity)) continue;
             if (level.addFreshEntity(entity)) spawned++;
         }

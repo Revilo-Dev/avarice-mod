@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "14";
+    public static final String PROTOCOL_VERSION = "17";
 
     private static final Gson GSON = new Gson();
 
@@ -142,11 +142,11 @@ public final class Network {
         int[] counts = state.deckCardCounts();
         java.util.ArrayList<Integer> values = new java.util.ArrayList<>(counts.length);
         for (int count : counts) values.add(Math.max(0, count));
-        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(state.phase() == DungeonDeck.Phase.ACTIVE, DungeonDeck.deckCapacity(state), values));
+        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(state.phase() == DungeonDeck.Phase.ACTIVE, DungeonDeck.deckCapacity(state), DungeonDeck.deckCardCount(state), values));
     }
 
     public static void clearDungeonModifiers(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(false, 0, java.util.List.of()));
+        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(false, 0, 0, java.util.List.of()));
     }
 
     public static void sendEnemyCounter(ServerPlayer player, boolean visible, int remaining) {

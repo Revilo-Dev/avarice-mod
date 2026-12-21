@@ -20,7 +20,8 @@ public final class DungeonRunSavedData extends SavedData {
             DungeonRun.CODEC.listOf().optionalFieldOf("runs", List.of()).forGetter(DungeonRunSavedData::allRuns),
             Codec.BOOL.optionalFieldOf("abyss_initialized", false).forGetter(DungeonRunSavedData::abyssInitialized),
             Codec.BOOL.optionalFieldOf("abyss_environment_sanitized", false).forGetter(DungeonRunSavedData::abyssEnvironmentSanitized),
-            Codec.BOOL.optionalFieldOf("abyss_platform_removed", false).forGetter(DungeonRunSavedData::abyssPlatformRemoved)
+            Codec.BOOL.optionalFieldOf("abyss_platform_removed", false).forGetter(DungeonRunSavedData::abyssPlatformRemoved),
+            DungeonDeck.Snapshot.CODEC.listOf().optionalFieldOf("decks", List.of()).forGetter(data -> List.copyOf(data.decks.values()))
     ).apply(instance, DungeonRunSavedData::new));
     public static final SavedDataType<DungeonRunSavedData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Avarice.MODID, "dungeon_runs"),
@@ -29,13 +30,15 @@ public final class DungeonRunSavedData extends SavedData {
     );
 
     private final Map<UUID, DungeonRun> runs = new LinkedHashMap<>();
+    private final Map<UUID, DungeonDeck.Snapshot> decks = new LinkedHashMap<>();
     private boolean abyssInitialized;
     private boolean abyssEnvironmentSanitized;
     private boolean abyssPlatformRemoved;
 
     public DungeonRunSavedData() { }
 
-    private DungeonRunSavedData(List<DungeonRun> runs, boolean abyssInitialized, boolean abyssEnvironmentSanitized, boolean abyssPlatformRemoved) {
+    private DungeonRunSavedData(List<DungeonRun> runs, boolean abyssInitialized, boolean abyssEnvironmentSanitized, boolean abyssPlatformRemoved, List<DungeonDeck.Snapshot> decks) {
+        for (var deck : decks) this.decks.put(deck.runId(), deck);
         for (DungeonRun run : runs) {
             if (this.runs.put(run.runId(), run) != null) throw new IllegalArgumentException("duplicate run id " + run.runId());
         }
@@ -66,8 +69,12 @@ public final class DungeonRunSavedData extends SavedData {
 
     public void put(DungeonRun run) {
         runs.put(run.runId(), run);
+        if (run.status().isTerminal()) decks.remove(run.runId());
         setDirty();
     }
+
+    public Optional<DungeonDeck.Snapshot> deck(UUID runId) { return Optional.ofNullable(decks.get(runId)); }
+    public void saveDeck(DungeonDeck.Snapshot deck) { decks.put(deck.runId(), deck); setDirty(); }
 
     public boolean abyssInitialized() {
         return abyssInitialized;

@@ -15,6 +15,9 @@ public final class Archive {
     private Archive() { }
 
     public static void sync(ServerPlayer player, boolean open, String summary) {
+        if (open && !(player.containerMenu instanceof com.revilodev.avarice.inventory.AvariceInventoryMenu))
+            player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, ignored) ->
+                    new com.revilodev.avarice.inventory.AvariceInventoryMenu(id, inventory), Component.literal("Knowledge")));
         var progress = KnowledgeData.get(player).progress(player);
         var json = new JsonObject();
         json.add("progress", KnowledgeData.Progress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow());

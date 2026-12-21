@@ -44,10 +44,13 @@ public final class AvariceInventorySlots {
     }
 
     public static boolean isUtility(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
-                || stack.is(com.revilodev.avarice.registry.AvariceItems.HUNTERS_COMPASS.get())
-                || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)
-                || stack.getItem() instanceof PotionItem || stack.getItem() instanceof ThrowablePotionItem);
+        return !stack.isEmpty() && (isConsumableUtility(stack.getItem())
+                || stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
+                || stack.is(com.revilodev.avarice.registry.AvariceItems.HUNTERS_COMPASS.get()));
+    }
+    public static boolean isConsumableUtility(Item item) {
+        return item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE
+                || item instanceof PotionItem || item instanceof ThrowablePotionItem;
     }
 
     public static void updateWeaponModifiers(Player player, int selectedSlot) {

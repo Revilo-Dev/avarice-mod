@@ -31,7 +31,28 @@ public final class GatewayCardData {
         CardType type = rollTypeForBooster(rarity, random);
         ItemStack stack = new ItemStack(cardItem);
         write(stack, type, rollBoosterValue(type, rarity, random), Math.max(1, playerLevel));
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            var root = tag.getCompoundOrEmpty(ROOT_KEY);
+            root.putString("deck_rarity", rarity.name());
+            tag.put(ROOT_KEY, root);
+        });
         return stack;
+    }
+
+    public static com.revilodev.avarice.dungeon.DungeonDeck.Card dungeonCard(ItemStack stack) {
+        var rarity = com.revilodev.avarice.dungeon.DungeonDeck.Rarity.COMMON;
+        try { rarity = com.revilodev.avarice.dungeon.DungeonDeck.Rarity.valueOf(root(stack).getStringOr("deck_rarity", "COMMON")); }
+        catch (IllegalArgumentException ignored) { }
+        var positive = switch (readType(stack)) {
+            case DAMAGE, DAMAGE_MULTIPLIER -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.PLAYER_DAMAGE;
+            case EFFECT, EFFECT_MULTIPLIER -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.RESISTANCE;
+            case ABILITY, ABILITY_MULTIPLIER -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.MASTERY;
+            case RARITY, RARITY_MULTIPLIER -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.LOOT_QUALITY;
+            case CHALLENGE, CHALLENGE_MULTIPLIER -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.LOOT_QUANTITY;
+            default -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.PLAYER_HEALTH;
+        };
+        return new com.revilodev.avarice.dungeon.DungeonDeck.Card(rarity, positive,
+                rarity == com.revilodev.avarice.dungeon.DungeonDeck.Rarity.LEGENDARY ? null : com.revilodev.avarice.dungeon.DungeonDeck.CardType.ENEMY_DAMAGE);
     }
 
     public static void write(ItemStack stack, CardType type, double value, int playerLevel) {

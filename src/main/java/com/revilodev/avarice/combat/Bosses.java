@@ -17,7 +17,7 @@ public final class Bosses {
     public static void apply(Mob mob) {
         if (mob.entityTags().contains("avarice_boss")) return;
         mob.addTag("avarice_boss");
-        boost(mob, Attributes.SCALE, .5); boost(mob, Attributes.MAX_HEALTH, 2); boost(mob, Attributes.ATTACK_DAMAGE, 2);
+        boost(mob, Attributes.SCALE, .5); boost(mob, Attributes.MAX_HEALTH, 4); boost(mob, Attributes.ATTACK_DAMAGE, 2);
         mob.setHealth(mob.getMaxHealth());
         mob.setCustomName(Component.literal("Boss ").append(mob.getType().getDescription()));
         mob.setCustomNameVisible(true);
