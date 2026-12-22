@@ -30,6 +30,7 @@ public final class GearChecks {
                 DeferredRegister.<Consumer<GameTestHelper>>create(
                         Registries.TEST_FUNCTION, "avarice");
         functions.register("runic_checks", () -> GearChecks::check);
+        functions.register("selection_checks", () -> com.revilodev.avarice.dungeon.SelectionChecks::check);
         functions.register("stash_checks", () -> com.revilodev.avarice.stash.StashChecks::check);
         functions.register("deletion_checks", () -> com.revilodev.avarice.room.DeletionChecks::check);
         functions.register("portal_checks", () -> helper -> {
@@ -61,6 +62,8 @@ public final class GearChecks {
                         ResourceKey.create(
                                 Registries.TEST_FUNCTION, Identifier.parse("avarice:runic_checks")),
                         data));
+        event.registerTest(Identifier.parse("avarice:selection_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:selection_checks")), data));
         event.registerTest(Identifier.parse("avarice:deck_checks"), new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:deck_checks")), data));
         event.registerTest(Identifier.parse("avarice:boss_checks"), new FunctionGameTestInstance(

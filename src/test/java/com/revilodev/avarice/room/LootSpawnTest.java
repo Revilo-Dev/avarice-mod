@@ -11,15 +11,18 @@ final class LootSpawnTest {
 
     @Test void anyKeepsCratesWithRareCompanionBooks() {
         var random = RandomSource.create(6742);
-        int books = 0;
+        int books = 0, coins = 0, crates = 0;
         for (int i = 0; i < 10000; i++) {
             var pick = LootSpawn.roll(marker("any", 100), random);
             if (pick.category().equals(LootSpawn.BOOKS)) {
                 books++;
                 assertTrue(pick.companion());
-            } else assertEquals(new LootSpawn("any", false), pick);
+            } else if (pick.category().equals("coins")) coins++;
+            else { assertEquals(new LootSpawn("any", false), pick); crates++; }
         }
         assertTrue(books > 100 && books < 300, "knowledge books should be rare in any");
+        assertTrue(coins > 1500 && coins < 2500, "any loot must include coin piles");
+        assertTrue(crates > 7000, "crates must remain the main any loot result");
     }
 
     @Test void explicitCategoriesHonorTheExistingWeightControl() {
@@ -30,8 +33,18 @@ final class LootSpawnTest {
         }
         for (int i = 0; i < 100; i++) {
             var pick = LootSpawn.roll(marker(LootSpawn.BOOKS, 0), random);
-            assertTrue(pick.category().equals("any") || pick.companion());
+            assertTrue(pick.category().equals("any") || pick.category().equals("coins") || pick.companion());
         }
+    }
+    @Test void explicitCoinMarkersAlwaysSpawnCoins() {
+        for (int weight : new int[]{0, 25, 100}) for (int i = 0; i < 100; i++)
+            assertEquals("coins", LootSpawn.roll(marker("coins", weight), RandomSource.create(i)).category());
+    }
+    @Test void oldCoinMarkersBecomeGuaranteedCoinSpawns() {
+        var marker = new RoomMarker(RoomMarkerType.POINT_OF_INTEREST, 0, 1, 0, "north", "avarice:coin_pile", "", 1, 1);
+        assertEquals(RoomMarkerType.LOOT_SPAWN, marker.type());
+        assertEquals("coins", marker.lootType());
+        assertEquals(100, marker.spawnPercent());
     }
 
     @Test void oldBookPoisMigrateAndBookCategorySurvivesSave() throws Exception {

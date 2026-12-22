@@ -31,6 +31,14 @@ public record RoomMarker(
         if (type == null) throw new IllegalArgumentException("marker type is required");
         if (type != RoomMarkerType.CONNECTION) locked = false;
         if (dataId == null) dataId = "";
+        if ((type == RoomMarkerType.POINT_OF_INTEREST || type == RoomMarkerType.LOOT_SPAWN) && dataId.equals("avarice:coin_pile")) {
+            if (type == RoomMarkerType.POINT_OF_INTEREST) spawnPercent = 100;
+            type = RoomMarkerType.LOOT_SPAWN;
+            dataId = "";
+            lootType = "coins";
+            lootWeight = 100;
+            if (radius == 0) radius = 3;
+        }
         if (type == RoomMarkerType.POINT_OF_INTEREST && dataId.equals("avarice:knowledge_book_block")) {
             type = RoomMarkerType.LOOT_SPAWN;
             dataId = "";

@@ -45,6 +45,9 @@ public final class BuildStats {
     }
 
     public static Build read(Player player, RangedBalance.Values balance) {
+        var weapon = player.getMainHandItem();
+        if (!com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(weapon) && !Ranged.weapon(weapon))
+            weapon = player.getInventory().getItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PRIMARY_SLOT);
         List<Piece> pieces = new ArrayList<>();
         for (var slot :
                 List.of(
@@ -54,7 +57,7 @@ public final class BuildStats {
                         EquipmentSlot.FEET,
                         EquipmentSlot.MAINHAND,
                         EquipmentSlot.OFFHAND)) {
-            var stack = player.getItemBySlot(slot);
+            var stack = slot == EquipmentSlot.MAINHAND ? weapon : player.getItemBySlot(slot);
             if (!stack.isEmpty())
                 pieces.add(
                         new Piece(
@@ -68,7 +71,7 @@ public final class BuildStats {
                 attribute(player, pieces, "attack_speed", "Attack speed", Attributes.ATTACK_SPEED);
         Row armor = attribute(player, pieces, "armor", "Armor", Attributes.ARMOR);
         Row resistance = rune(pieces, RuneStatType.RESISTANCE);
-        boolean ranged = Ranged.weapon(player.getMainHandItem());
+        boolean ranged = Ranged.weapon(weapon);
         Row power = rune(pieces, RuneStatType.POWER);
         List<Component> powerSources = new ArrayList<>(power.sources());
         powerSources.add(
@@ -77,7 +80,6 @@ public final class BuildStats {
         powerSources.add(
                 Component.literal(
                         "Full-charge estimate before criticals target defence and arrow effects"));
-        var weapon = player.getMainHandItem();
         double velocity = weapon.getItem() instanceof CrossbowItem ? 3.15 : 3;
         double enchant =
                 weapon
@@ -187,8 +189,7 @@ public final class BuildStats {
                                     attribute));
             }
         rows.sort(
-                Comparator.comparingDouble((Row row) -> Math.abs(row.value()))
-                        .reversed()
+                Comparator.comparingInt((Row row) -> priority(row.id()))
                         .thenComparing(Row::label));
         var custom =
                 player.getItemBySlot(EquipmentSlot.CHEST)
@@ -201,8 +202,8 @@ public final class BuildStats {
         return new Build(
                 type,
                 List.of(
-                        damage,
-                        projectilePower,
+                        ranged ? projectilePower : damage,
+                        health,
                         shownSpeed,
                         new Row(
                                 "armor",
@@ -212,6 +213,20 @@ public final class BuildStats {
                                 false,
                                 armor.sources())),
                 rows);
+    }
+
+    public static int priority(String id) {
+        return switch (id) {
+            case "health" -> 0;
+            case "attack_damage" -> 1;
+            case "ability_power", "power" -> 2;
+            case "defence", "armor" -> 3;
+            case "resistance", "armor_toughness" -> 4;
+            case "attack_speed", "draw_speed" -> 5;
+            case "soul_capacity", "soul_collection" -> 6;
+            case "skills_spent", "abilities_spent" -> 20;
+            default -> 10;
+        };
     }
 
     private static String icon(String id) {

@@ -15,6 +15,8 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
     private static long lastUpdate;
     private static long opening;
     private static boolean modifications;
+    private static boolean revealReady;
+    private final boolean handoff;
     private static int handOffset, deckOffset, effectsOffset;
     private int dragging = -1;
     private boolean fromHand;
@@ -34,7 +36,10 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         super(menu, inventory, title, 340, 230);
         inventoryLabelY = titleLabelY = 10000;
         long now = System.nanoTime();
-        if (now - lastUpdate > 2_000_000_000L) {
+        handoff = revealReady;
+        revealReady = false;
+        if (handoff) opening = now - 750_000_000L;
+        else if (now - lastUpdate > 2_000_000_000L) {
             opening = now; handOffset = deckOffset = effectsOffset = 0; modifications = false; previous.clear();
         }
         frame = now;
@@ -148,6 +153,8 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
     public static void finishDraw(java.util.List<DungeonDeck.Card> hand, int width, int height) {
         long now = System.nanoTime();
         lastUpdate = now; opening = now - 2_000_000_000L;
+        revealReady = true;
+        modifications = false;
         handOffset = deckOffset = effectsOffset = 0;
         previous.clear();
         var layout = CardLayout.of(width, height);
@@ -201,9 +208,9 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
             int index = local + offset;
             float tx = x(local, hand ? cards.size() - offset : menu.capacity() - offset), ty = y;
             String key = key(hand, index);
-            var pos = positions.computeIfAbsent(key, k -> previous.containsKey(k) ? previous.get(k).clone() : new float[]{tx, hand && elapsed < .8f ? -cardHeight : ty});
+            var pos = positions.computeIfAbsent(key, k -> previous.containsKey(k) ? previous.get(k).clone() : new float[]{tx, hand && !handoff && elapsed < .8f ? -cardHeight : ty});
             float progress = Math.clamp((elapsed - local * .06f) / .42f, 0, 1);
-            if (hand && elapsed < .85f) pos[1] = -cardHeight + (y + cardHeight) * (1 - (float)Math.pow(1 - progress, 4));
+            if (hand && !handoff && elapsed < .85f) pos[1] = -cardHeight + (y + cardHeight) * (1 - (float)Math.pow(1 - progress, 4));
             else { float speed = 1 - (float)Math.exp(-18 * dt); pos[0] += (tx - pos[0]) * speed; pos[1] += (ty - pos[1]) * speed; }
             if (dragging == index && fromHand == hand) continue;
             boolean hover = hit(hand, pointerX, pointerY) == index && dragging < 0;

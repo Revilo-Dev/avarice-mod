@@ -23,7 +23,7 @@ public final class SlotRules {
     }
 
     public static boolean equipment(int index) {
-        return index >= 3 && index <= 5;
+        return index >= 3 && index <= 5 || index == AvariceInventoryMenu.PAXEL_SLOT;
     }
 
     public static boolean locked(Slot slot, Player player) {
@@ -41,6 +41,7 @@ public final class SlotRules {
     public static boolean armor(int index) { return index >= 36 && index <= 39; }
 
     public static boolean accepts(int index, ItemStack item) {
+        if (index == AvariceInventoryMenu.PAXEL_SLOT) return item.isEmpty() || item.getItem() instanceof com.revilodev.avarice.item.PaxelItem;
         return !equipment(index)
                 || item.isEmpty()
                 || (index == 5

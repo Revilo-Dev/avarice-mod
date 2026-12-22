@@ -81,6 +81,14 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         drawEmptySlotSprite(graphics, BOOTS, 3, 8, 62);
         drawSlotIcon(graphics, OFFHAND, 41);
         drawSlotIcon(graphics, MAGNET, 40);
+        graphics.fill(leftPos + 79, topPos + 25, leftPos + 97, topPos + 43, 0xFF292D33);
+        graphics.fill(leftPos + 80, topPos + 26, leftPos + 96, topPos + 42, 0xFF171A20);
+        if (!menu.getSlot(31 + AvariceInventoryMenu.PAXEL_SLOT).hasItem()) {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(leftPos + 80, topPos + 26);
+            graphics.fakeItem(new net.minecraft.world.item.ItemStack(com.revilodev.avarice.registry.AvariceItems.MANA_STEEL_PAXEL.get()), 0, 0);
+            graphics.pose().popMatrix();
+        }
         drawEmptySlotSprite(graphics, SWORD, 31 + AvariceInventoryMenu.SECONDARY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.SECONDARY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, SWORD, 31 + AvariceInventoryMenu.PRIMARY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.PRIMARY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, ARTIFACT, 31 + AvariceInventoryMenu.UTILITY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.UTILITY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
@@ -100,6 +108,7 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
             return;
         }
         String message = switch (slot.index) {
+            case 31 + AvariceInventoryMenu.PAXEL_SLOT -> "item.avarice.mana_steel_paxel";
             case 31 + AvariceInventoryMenu.SECONDARY_SLOT -> "gui.avarice.inventory.secondary_weapon";
             case 31 + AvariceInventoryMenu.PRIMARY_SLOT -> "gui.avarice.inventory.primary_weapon";
             case 31 + AvariceInventoryMenu.UTILITY_SLOT -> "gui.avarice.inventory.trinket";

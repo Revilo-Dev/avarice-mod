@@ -32,6 +32,7 @@ abstract class InventoryPage extends AbstractContainerScreen<AvariceInventoryMen
         hoveredSlot = null;
         for (Slot slot : menu.slots) {
             if (slot.container != minecraft.player.getInventory() || slot.getContainerSlot() < 0 || slot.getContainerSlot() > 8 || !slot.isActive()) continue;
+            if (slot.getContainerSlot() == AvariceInventoryMenu.PAXEL_SLOT) continue;
             extractSlot(g, slot, mx, my);
             if (isHovering(slot.x, slot.y, 16, 16, mx, my)) hoveredSlot = slot;
         }

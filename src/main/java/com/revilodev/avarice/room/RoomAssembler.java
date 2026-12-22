@@ -928,6 +928,7 @@ public final class RoomAssembler {
                         boolean treasure = marker.lootType().equals("treasure") || layout.rooms().stream().anyMatch(room -> room.room().definition().type() == RoomType.TREASURE_ROOM && room.contains(pos));
                         int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, quantity * (treasure ? 1.5 : 1));
                         var companions = new ArrayList<BlockPos>();
+                        var coinAnchors = new ArrayList<BlockPos>();
                         for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
                             var loot = LootSpawn.roll(marker, level.getRandom());
                             if (loot.category().equals("coins")) {
@@ -945,6 +946,7 @@ public final class RoomAssembler {
                             }
                             level.setBlock(spawnPos, state, Block.UPDATE_ALL);
                             cratePlaced.accept(spawnPos, treasure);
+                            coinAnchors.add(spawnPos);
                             if (loot.companion()) companions.add(spawnPos);
                         }
                         // place companions after crates so later crate positions cannot overwrite books
@@ -952,6 +954,11 @@ public final class RoomAssembler {
                             for (var bookPos : patchPositions(level, anchor, 1, 3, level.getRandom())) {
                                 if (level.getBlockState(bookPos).isAir())
                                     level.setBlock(bookPos, AvariceBlocks.KNOWLEDGE_BOOK_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+                            }
+                        }
+                        for (var anchor : coinAnchors) {
+                            for (var coinPos : patchPositions(level, anchor, 2, 3, level.getRandom())) {
+                                if (level.isEmptyBlock(coinPos)) level.setBlock(coinPos, AvariceBlocks.COIN_PILE.get().defaultBlockState(), Block.UPDATE_ALL);
                             }
                         }
                         return true;

@@ -296,6 +296,10 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
     }
     public void purchased(com.revilodev.avarice.network.BoosterDrawPayload payload) {
+        if (minecraft.player != null) {
+            int revision = com.revilodev.avarice.network.ClientDevelopmentState.current().map(com.revilodev.avarice.network.ClientDevelopmentState.Snapshot::revision).orElse(0);
+            com.revilodev.avarice.network.ClientDevelopmentState.apply(minecraft.player.getUUID(), revision, payload.wallet());
+        }
         if (!payload.success()) { fail(payload.option()); return; }
         if (payload.option() < 0 || payload.option() >= menu.options().size()) return;
         animations.clear();

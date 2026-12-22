@@ -27,7 +27,9 @@ public final class BossChecks {
         level.addFreshEntity(boss);
         level.addFreshEntity(target);
         try {
+            double baseDamage = boss.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
             Bosses.apply(boss, 1);
+            require(Math.abs(boss.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - baseDamage * 1.25) < .001, "floor one boss damage exceeds the reduced multiplier");
             require(boss.getMaxHealth() >= 249.99F, "boss maximum health is below 250");
             require(boss.getHealth() == boss.getMaxHealth(), "new boss did not start at full health");
             boss.setHealth(boss.getMaxHealth() - 10);

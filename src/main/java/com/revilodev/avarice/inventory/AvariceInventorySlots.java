@@ -108,7 +108,7 @@ public final class AvariceInventorySlots {
     private static int cooldownIndex(Role role) { return switch (role) { case PRIMARY -> 0; case SECONDARY -> 1; case TRINKET -> 2; case GENERAL -> throw new IllegalArgumentException("General slots have no cooldown"); }; }
 
     public static boolean isWeapon(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(WEAPONS) || stack.is(ARSENAL_WEAPONS));
+        return !stack.isEmpty() && !(stack.getItem() instanceof com.revilodev.avarice.item.PaxelItem) && (stack.is(WEAPONS) || stack.is(ARSENAL_WEAPONS));
     }
 
     public static boolean isWeaponSlot(int inventorySlot) {

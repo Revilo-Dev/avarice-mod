@@ -1,6 +1,7 @@
 package com.revilodev.avarice.dungeon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
@@ -27,6 +28,7 @@ final class DungeonRunSavedDataTest {
         original.saveDeck(snapshot);
         original.markAbyssInitialized();
         original.markAbyssEnvironmentSanitized();
+        original.markAbyssDoorwayBuilt();
 
         JsonElement encoded = DungeonRunSavedData.CODEC.encodeStart(JsonOps.INSTANCE, original).getOrThrow();
         DungeonRunSavedData decoded = DungeonRunSavedData.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
@@ -38,8 +40,16 @@ final class DungeonRunSavedDataTest {
         assertTrue(restored.participants().contains(playerId));
         assertTrue(decoded.abyssInitialized());
         assertTrue(decoded.abyssEnvironmentSanitized());
+        assertTrue(decoded.abyssDoorwayBuilt());
         assertEquals(snapshot, decoded.deck(run.runId()).orElseThrow());
         decoded.put(restored.terminate(DungeonRunStatus.COMPLETED, 29));
         assertTrue(decoded.deck(run.runId()).isEmpty());
+    }
+    @org.junit.jupiter.api.Test void oldWorldsReceiveTheNewDoorwayOnce() {
+        var old = com.google.gson.JsonParser.parseString("{\"runs\":[],\"abyss_initialized\":true}");
+        var data = DungeonRunSavedData.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow();
+        assertFalse(data.abyssDoorwayBuilt());
+        data.markAbyssDoorwayBuilt();
+        assertTrue(data.abyssDoorwayBuilt());
     }
 }

@@ -41,6 +41,10 @@ public final class AbyssManager {
             removeLegacyEndFeatures(level);
             data.markAbyssEnvironmentSanitized();
         }
+        if (!data.abyssDoorwayBuilt()) {
+            if (!doorway(level)) return false;
+            data.markAbyssDoorwayBuilt();
+        }
         repairArrival(level);
         BlockPos archive = AvariceDimensions.ABYSS_SPAWN.offset(-3, 0, -2);
         if (level.isEmptyBlock(archive)) {
@@ -50,8 +54,26 @@ public final class AbyssManager {
         if (level.isEmptyBlock(stash)) {
             level.setBlock(stash, AvariceBlocks.STASH.get().defaultBlockState(), Block.UPDATE_ALL);
         }
-        level.setBlock(AvariceDimensions.ABYSS_GATEWAY, AvariceBlocks.DUNGEON_GATEWAY.get().defaultBlockState(), Block.UPDATE_ALL);
         return true;
+    }
+
+    private boolean doorway(ServerLevel level) {
+        try {
+            var room = com.revilodev.avarice.room.RoomLibrary.get(server, com.revilodev.avarice.room.RoomType.SPECIAL_ROOM, "abyss-doorway-01");
+            var def = room.definition();
+            var palette = def.palette().stream().map(state -> state.startsWith("rechiseled:gold_block_smooth")
+                    && !net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.Identifier.parse("rechiseled:gold_block_smooth")) ? "minecraft:gold_block" : state).toList();
+            var definition = new com.revilodev.avarice.room.RoomDefinition(def.formatVersion(), def.id(), def.type(), def.width(), def.height(), def.depth(),
+                    def.originX(), def.originY(), def.originZ(), palette, def.markers(), def.allowedRotations(), def.tags(), def.selectionWeight(), def.theme(), def.name(), def.variant());
+            var placement = new com.revilodev.avarice.room.RoomPlacement(new com.revilodev.avarice.room.RoomSnapshot(definition, room.blocks()),
+                    AvariceDimensions.ABYSS_GATEWAY.offset(-def.depth() / 2 + 1, -1, -2), com.revilodev.avarice.room.RoomRotation.CLOCKWISE_90);
+            var blocks = com.revilodev.avarice.room.RoomAssembler.blocks(level, placement);
+            while (!blocks.advance()) { }
+            return true;
+        } catch (java.io.IOException | IllegalArgumentException exception) {
+            com.revilodev.avarice.Avarice.LOGGER.error("Could not build dungeon entry special/abyss-doorway-01 at {}", AvariceDimensions.ABYSS_GATEWAY, exception);
+            return false;
+        }
     }
 
     public boolean teleport(ServerPlayer player) {

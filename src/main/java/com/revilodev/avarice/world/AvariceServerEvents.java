@@ -272,6 +272,7 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
+        if (!event.getEntity().isCreative() && AvariceInventorySlots.isWeapon(event.getEntity().getMainHandItem())) { event.setCanceled(true); return; }
         if (event.getLevel() instanceof ServerLevel level && (com.revilodev.avarice.room.RoomCombat.locked(level, event.getPos()) || com.revilodev.avarice.dungeon.FloorKeys.locked(level, event.getPos())) && !event.getEntity().isCreative()) { event.setCanceled(true); return; }
         var block = event.getLevel().getBlockState(event.getPos()).getBlock();
         if (event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON) && !event.getEntity().isCreative()
@@ -290,6 +291,11 @@ public final class AvariceServerEvents {
         }
         if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
                 && axeCorner(event.getEntity(), event.getItemStack(), event.getPos(), true)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void weaponBreaking(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
+        if (!event.getPlayer().isCreative() && AvariceInventorySlots.isWeapon(event.getPlayer().getMainHandItem())) event.setCanceled(true);
     }
 
     @SubscribeEvent

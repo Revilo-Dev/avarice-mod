@@ -469,6 +469,7 @@ public final class DungeonRunManager {
         if (!Coins.trySpend(owner, option.cost())) return false;
         boolean applied = DungeonDeck.applyBooster(state, option);
         if (applied) {
+            saveDeck(state);
             for (UUID participant : state.participants()) {
                 ServerPlayer player = server.getPlayerList().getPlayer(participant);
                 if (player != null) Network.sendDungeonModifiers(player, state);

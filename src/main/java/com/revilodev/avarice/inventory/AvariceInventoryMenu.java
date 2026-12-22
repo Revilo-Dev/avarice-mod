@@ -27,6 +27,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     public static final int PRIMARY_SLOT = 3;
     public static final int SECONDARY_SLOT = 4;
     public static final int UTILITY_SLOT = 5;
+    public static final int PAXEL_SLOT = 8;
     private final net.minecraft.world.SimpleContainer trash = new net.minecraft.world.SimpleContainer(1);
     private final Player player;
 
@@ -99,6 +100,13 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
 
     private void addHotbarSlots(Inventory inventory) {
         for (int index = 0; index < 9; index++) {
+            if (index == PAXEL_SLOT) {
+                addSlot(new Slot(inventory, index, 80, 26) {
+                    @Override public boolean mayPlace(ItemStack stack) { return stack.getItem() instanceof com.revilodev.avarice.item.PaxelItem; }
+                    @Override public int getMaxStackSize() { return 1; }
+                });
+                continue;
+            }
             AvariceInventorySlots.Role role = switch (index) { case SECONDARY_SLOT -> AvariceInventorySlots.Role.SECONDARY; case PRIMARY_SLOT -> AvariceInventorySlots.Role.PRIMARY; case UTILITY_SLOT -> AvariceInventorySlots.Role.TRINKET; default -> AvariceInventorySlots.Role.GENERAL; };
             addSlot(new RestrictedSlot(inventory, index, hotbarSlotX(index), HOTBAR_SLOT_Y, player, role));
         }

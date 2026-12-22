@@ -22,12 +22,24 @@ public final class Bosses {
         if (mob.entityTags().contains("avarice_boss")) return;
         mob.addTag("avarice_boss");
         mob.getPersistentData().putInt("avarice_boss_floor", floor);
-        boost(mob, Attributes.SCALE, .5); boost(mob, Attributes.MAX_HEALTH, 4); boost(mob, Attributes.ATTACK_DAMAGE, 2);
+        boost(mob, Attributes.SCALE, .5); boost(mob, Attributes.MAX_HEALTH, 4);
+        damageBonus(mob, floor);
         minimumHealth(mob);
         regeneration(mob);
         mob.setHealth(mob.getMaxHealth());
         mob.setCustomName(Component.literal("Boss ").append(mob.getType().getDescription()));
         mob.setCustomNameVisible(true);
+    }
+    private static double damageMultiplier(int floor) { return floor <= 1 ? 1.25 : 3; }
+    private static void damageBonus(Mob mob, int floor) {
+        var attribute = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attribute == null) return;
+        var id = Identifier.parse("avarice:boss");
+        double amount = damageMultiplier(floor) - 1;
+        var existing = attribute.getModifier(id);
+        if (existing != null && existing.amount() == amount) return;
+        attribute.removeModifier(id);
+        attribute.addPermanentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
     private static void minimumHealth(Mob mob) {
         var health = mob.getAttribute(Attributes.MAX_HEALTH);
@@ -66,13 +78,14 @@ public final class Bosses {
     }
     @SubscribeEvent public static void projectileDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile
-                && event.getSource().getEntity() instanceof Mob mob && mob.entityTags().contains("avarice_boss")) event.setAmount(event.getAmount() * 3);
+                && event.getSource().getEntity() instanceof Mob mob && mob.entityTags().contains("avarice_boss")) event.setAmount((float) (event.getAmount() * damageMultiplier(mob.getPersistentData().getIntOr("avarice_boss_floor", 1))));
     }
     @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         var seen = new HashSet<UUID>();
         for (var level : event.getServer().getAllLevels()) for (var entity : level.getAllEntities()) {
             if (!(entity instanceof Mob mob) || !mob.isAlive() || !mob.entityTags().contains("avarice_boss")) continue;
             minimumHealth(mob);
+            damageBonus(mob, mob.getPersistentData().getIntOr("avarice_boss_floor", 1));
             if (mob.tickCount % 50 == 0) regeneration(mob);
             abilities(mob, level);
             seen.add(mob.getUUID());

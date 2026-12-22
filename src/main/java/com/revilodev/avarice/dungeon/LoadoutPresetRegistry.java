@@ -200,6 +200,11 @@ public final class LoadoutPresetRegistry {
         player.setItemSlot(EquipmentSlot.OFFHAND, bound(shield));
         player.getInventory().setSelectedSlot(AvariceInventoryMenu.PRIMARY_SLOT);
         placeSupplies(player, loadout.supplies());
+        var tool = player.getInventory().getItem(AvariceInventoryMenu.PAXEL_SLOT);
+        if (!(tool.getItem() instanceof com.revilodev.avarice.item.PaxelItem)) {
+            player.getInventory().setItem(AvariceInventoryMenu.PAXEL_SLOT, bound(new ItemStack(AvariceItems.MANA_STEEL_PAXEL.get())));
+            if (!tool.isEmpty()) addBound(player, tool);
+        }
         for (var ammo : preset.definition().ammunition()) {
             if (ammo.ammoId().equals("managed_ammunition") || ammo.ammoId().equals("firework_rockets")) {
                 com.revilodev.avarice.combat.Quiver.collect(player, new ItemStack(Items.ARROW, ammo.count(player.experienceLevel)));

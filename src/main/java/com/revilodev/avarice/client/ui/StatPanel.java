@@ -29,7 +29,12 @@ public final class StatPanel {
         lastFrame = now;
         if (build == null || now >= nextRead) {
             build = BuildStats.read(mc.player, QuiverState.balance());
-            auraRows = net.revilodev.aura.client.PlayerStatsRenderer.statRows(mc.player).stream().filter(row -> !row.category()).toList();
+            var seen = new HashSet<String>();
+            auraRows = net.revilodev.aura.client.PlayerStatsRenderer.statRows(mc.player).stream()
+                    .filter(row -> !row.category())
+                    .sorted(Comparator.comparingInt(row -> BuildStats.priority(row.key())))
+                    .filter(row -> seen.add(row.label().replaceAll("[^a-zA-Z]", "").toLowerCase(Locale.ROOT)))
+                    .toList();
             nextRead = now + 100_000_000L;
         }
         float blend = (float) (1 - Math.exp(-dt * 18));
