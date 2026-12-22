@@ -10,4 +10,7 @@ public final class DungeonCompleteClient {
     public static void open(DungeonCompletePayload payload) {
         ClientScreenAccess.open(new DungeonCompleteScreen(payload));
     }
+    public static void stashed(com.revilodev.avarice.network.CompletionStash payload) {
+        if (ClientScreenAccess.current() instanceof DungeonCompleteScreen screen) screen.stashed(payload.count());
+    }
 }

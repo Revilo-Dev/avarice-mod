@@ -13,8 +13,13 @@ public record RoomMarker(
         int radius,
         int lootWeight,
         String lootType,
-        Integer spawnPercent
+        Integer spawnPercent,
+        boolean locked
 ) {
+    public RoomMarker(RoomMarkerType type, int x, int y, int z, String facing, String dataId, String connectionId,
+                      int openingWidth, int openingHeight, int radius, int lootWeight, String lootType, Integer spawnPercent) {
+        this(type, x, y, z, facing, dataId, connectionId, openingWidth, openingHeight, radius, lootWeight, lootType, spawnPercent, false);
+    }
     public RoomMarker(RoomMarkerType type, int x, int y, int z, String facing, String dataId, String connectionId,
                       int openingWidth, int openingHeight, int radius, int lootWeight, String lootType) {
         this(type, x, y, z, facing, dataId, connectionId, openingWidth, openingHeight, radius, lootWeight, lootType, 25);
@@ -24,6 +29,7 @@ public record RoomMarker(
         if (spawnPercent < 0 || spawnPercent > 100) throw new IllegalArgumentException("spawn percent must be between 0 and 100");
         if (type == RoomMarkerType.CHEST_SPAWN) type = RoomMarkerType.LOOT_SPAWN;
         if (type == null) throw new IllegalArgumentException("marker type is required");
+        if (type != RoomMarkerType.CONNECTION) locked = false;
         if (dataId == null) dataId = "";
         if (type == RoomMarkerType.POINT_OF_INTEREST && dataId.equals("avarice:knowledge_book_block")) {
             type = RoomMarkerType.LOOT_SPAWN;

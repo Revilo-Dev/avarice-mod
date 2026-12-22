@@ -215,6 +215,7 @@ public final class LoadoutPresetRegistry {
         }
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
+        Bailout.loadout(player);
     }
 
     public static void advanceTier(ServerPlayer player, String loadoutId, int floor) {

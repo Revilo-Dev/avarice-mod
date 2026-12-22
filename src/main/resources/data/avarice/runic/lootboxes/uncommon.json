@@ -98,6 +98,13 @@
         "dual_crossbow",
         "scatter_crossbow"
       ]
+    },
+    {
+      "type": "item",
+      "id": "avarice:heart",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 1
     }
   ]
 }

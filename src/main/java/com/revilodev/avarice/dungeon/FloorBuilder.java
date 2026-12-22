@@ -44,6 +44,8 @@ public final class FloorBuilder {
     public void reset(ServerLevel level, DungeonArea area) {
         FloorData floorData = data(level);
         String prefix = area.slot() + "/";
+        floorData.floors.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
+                .map(entry -> entry.getValue().run()).distinct().forEach(run -> FloorKeys.clear(level, run));
         resetDrops.put(area.slot(), floorData.floors.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
                 .flatMap(entry -> entry.getValue().boxes().stream()).toList());
         for (var entry : floorData.floors.entrySet()) {
@@ -100,21 +102,28 @@ public final class FloorBuilder {
             var rules = RoomRules.load(server);
             var origin = area.floorOrigin(floor);
             int radius = rules.floorRadius(floor);
-            rules = rules.withTreasures(floor, (int)Math.round(DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.TREASURE_ROOMS) * 100));
+            rules = rules.withTreasures(floor, (int)Math.round((DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.TREASURE_ROOMS)
+                    - DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.TREASURE_ROOM_LOSS)) * 100));
             var limits = new Selection(origin.offset(-radius, -48, -radius), origin.offset(radius, 200, radius));
             var layout = RoomAssembler.plan(catalogue, rules, area.floorSpawn(floor), seed, limits, floor);
             var rooms = RoomAssembler.expand(layout, catalogue, limits);
+            var keyPlan = FloorKeys.plan(layout, rooms);
+            var crateSites = new java.util.ArrayList<FloorKeys.Site>();
             var exit = layout.rooms().getLast();
             var exitId = Identifier.fromNamespaceAndPath("avarice", "next_floor").toString();
             if (exit.room().definition().markers().stream().noneMatch(marker ->
-                    marker.type() == com.revilodev.avarice.room.RoomMarkerType.POINT_OF_INTEREST && marker.dataId().equals(exitId))) {
-                throw new IllegalArgumentException("Exit structure " + RoomLibrary.key(exit.room()) + " requires an avarice:next_floor POI");
+                    marker.type() == com.revilodev.avarice.room.RoomMarkerType.POINT_OF_INTEREST && marker.dataId().equals(exitId))
+                    && !exit.room().hasBlock("avarice:next_floor") && !exit.room().hasBlock("avarice:dungeon_exit")) {
+                throw new IllegalArgumentException("Exit structure " + RoomLibrary.key(exit.room()) + " requires a pre-built avarice:next_floor or avarice:dungeon_exit portal or an avarice:next_floor POI");
             }
             var writes = rooms.stream().map(piece -> RoomAssembler.blocks(level, piece)).iterator();
             var current = rooms.stream().map(Box::of).toList();
             var old = previous == null ? List.<Box>of() : previous.boxes();
             String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
-            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor, DungeonRunManager.get(level.getServer()).lootChance(run), 1 + DungeonRunManager.get(level.getServer()).lootModifiers(run).quantityBonusModifier());
+            var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor, DungeonRunManager.get(level.getServer()).lootChance(run),
+                    Math.max(0, 1 + DungeonRunManager.get(level.getServer()).lootModifiers(run).quantityBonusModifier()),
+                    (pos, treasure) -> crateSites.add(new FloorKeys.Site(pos.immutable(), treasure || layout.rooms().stream()
+                            .anyMatch(room -> room.room().definition().type() == com.revilodev.avarice.room.RoomType.TREASURE_ROOM && room.contains(pos)))));
             var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
             data.floors.put(key, new State(run, owned, false, List.of()));
             data.setDirty();
@@ -162,6 +171,7 @@ public final class FloorBuilder {
                     throw new IllegalStateException("Entry structure " + RoomLibrary.key(layout.rooms().getFirst().room())
                             + " origin at " + spawn.toShortString() + " needs two air blocks above a floor");
                 }
+                FloorKeys.install(level, run, floor, keyPlan, crateSites, seed);
                 data.floors.put(key, new State(run, current, true, mapLinks(layout)));
                 data.setDirty();
                 com.revilodev.avarice.room.RoomCombat.register(level.getServer(), run, level, rooms, layout, mobTag, floor);

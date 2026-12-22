@@ -48,6 +48,7 @@ public final class RoomStore {
                 }
             }
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            Files.deleteIfExists(target.resolveSibling(definition.id() + ".deleted"));
         } finally {
             Files.deleteIfExists(temporary);
         }
@@ -64,6 +65,28 @@ public final class RoomStore {
     Path path(RoomType type, String id) {
         if (!id.matches("[a-z0-9][a-z0-9_-]{0,95}")) throw new IllegalArgumentException("Invalid structure ID " + id);
         return root.resolve(type.id()).resolve(id + ".room.gz");
+    }
+
+    public java.util.Set<String> deleted() throws IOException {
+        if (!Files.isDirectory(root)) return java.util.Set.of();
+        try (var files = Files.walk(root)) {
+            return files.filter(Files::isRegularFile).filter(file -> file.getFileName().toString().endsWith(".deleted"))
+                    .map(file -> root.relativize(file).toString().replace('\\', '/'))
+                    .map(key -> key.substring(0, key.length() - ".deleted".length())).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        }
+    }
+
+    public void delete(RoomType type, String id) throws IOException {
+        var target = path(type, id).toAbsolutePath().normalize();
+        var boundary = root.toAbsolutePath().normalize();
+        if (!target.startsWith(boundary)) throw new IOException("Structure path escapes the library");
+        Files.createDirectories(boundary);
+        Files.createDirectories(target.getParent());
+        if (!target.getParent().toRealPath().startsWith(boundary.toRealPath())) throw new IOException("Structure directory escapes the library");
+        Files.deleteIfExists(target);
+        Files.deleteIfExists(target.resolveSibling(id + ".json"));
+        Files.writeString(target.resolveSibling(id + ".deleted"), "", java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE, java.nio.file.LinkOption.NOFOLLOW_LINKS);
     }
 
     static RoomSnapshot read(Path file) throws IOException {

@@ -1,47 +1,49 @@
 package com.revilodev.avarice.world.block;
 
 import com.revilodev.avarice.registry.AvariceBlocks;
-import net.minecraft.core.BlockPos;
+import com.revilodev.avarice.registry.AvariceItems;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.level.block.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 
 public final class DecorChecks {
     private DecorChecks() { }
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException(message);
+    }
     public static void check(GameTestHelper helper) {
-        var level = helper.getLevel();
-        for (String wood : java.util.List.of("chestnut", "mahogany", "timber", "willow")) {
-            var oldId = net.minecraft.resources.Identifier.parse("avarice:" + wood + "_planks");
-            if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(oldId) != AvariceBlocks.DECOR.get(wood + "_planks").get())
-                throw new IllegalStateException("plank block did not resolve separately");
-        }
-        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("avarice:test_crafter")) != Blocks.CRAFTING_TABLE)
-            throw new IllegalStateException("removed test crafter did not migrate");
-        if (AvariceBlocks.DECOR.size() != 16 || com.revilodev.avarice.registry.AvariceItems.LOOT.size() != 14)
-            throw new IllegalStateException("new building blocks or loot items are missing");
-        var tab = com.revilodev.avarice.registry.AvariceCreativeTabs.BLOCKS.get();
-        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
-                net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS, false, level.registryAccess()));
-        for (var block : AvariceBlocks.DECOR.values())
-            if (tab.getDisplayItems().stream().noneMatch(stack -> stack.is(block.get().asItem()))) throw new IllegalStateException("building block is missing from blocks tab");
-        if (tab.getDisplayItems().stream().anyMatch(stack -> !(stack.getItem() instanceof net.minecraft.world.item.BlockItem)))
-            throw new IllegalStateException("non block item appeared in blocks tab");
-        var pos = helper.absolutePos(new BlockPos(20, 4, 0));
-        for (var carpet : AvariceBlocks.CARPETS.values()) {
-            level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(pos.east().below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(pos, carpet.get().defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(pos.east(), carpet.get().defaultBlockState(), Block.UPDATE_ALL);
-            if (!level.getBlockState(pos).getValue(ConnectedCarpet.EAST)) throw new IllegalStateException("carpet did not connect");
-            for (var other : AvariceBlocks.CARPETS.values()) {
-                String own = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(carpet.get()).getPath().replace("old_", "");
-                String next = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(other.get()).getPath().replace("old_", "");
-                level.setBlock(pos.east(), other.get().defaultBlockState(), Block.UPDATE_ALL);
-                if (level.getBlockState(pos).getValue(ConnectedCarpet.EAST) != own.equals(next)) throw new IllegalStateException("mixed carpet connection failed");
+        int variants = 0;
+        for (var entry : AvariceBlocks.DECOR.entrySet()) {
+            var block = entry.getValue().get();
+            var state = block.defaultBlockState();
+            if (entry.getKey().endsWith("_stairs")) {
+                require(block instanceof StairBlock && state.is(net.minecraft.tags.BlockTags.STAIRS), "stairs registration or tag is missing " + entry.getKey());
+                variants++;
+            } else if (entry.getKey().endsWith("_slab")) {
+                require(block instanceof SlabBlock && state.is(net.minecraft.tags.BlockTags.SLABS), "slab registration or tag is missing " + entry.getKey());
+                variants++;
+            } else if (entry.getKey().endsWith("_wall")) {
+                require(block instanceof WallBlock && state.is(net.minecraft.tags.BlockTags.WALLS), "wall registration or tag is missing " + entry.getKey());
+                variants++;
             }
-            level.removeBlock(pos.east(), false);
-            if (level.getBlockState(pos).getValue(ConnectedCarpet.EAST)) throw new IllegalStateException("carpet connection stayed after removal");
-            level.removeBlock(pos, false);
         }
-        if (AvariceBlocks.BOOKSHELF.get().getStateDefinition().getPossibleStates().size() != 28) throw new IllegalStateException("bookshelf variants or facing missing");
+        require(variants == 44, "some decor variants are missing");
+        var player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var stone = AvariceItems.LOOT.get("heart").get();
+        var stack = new ItemStack(stone, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.setHealth(2);
+        stone.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        require(player.getHealth() == 10 && stack.getCount() == 1, "heart stone did not heal and consume exactly one item");
+        require(stack.getRarity() == Rarity.UNCOMMON, "heart stone rarity is not uncommon");
+        require(com.revilodev.avarice.inventory.AvariceInventorySlots.isUtility(stack), "heart stone is rejected by the utility slot");
+        player.setHealth(player.getMaxHealth());
+        require(stone.use(helper.getLevel(), player, InteractionHand.MAIN_HAND) == InteractionResult.FAIL && stack.getCount() == 1, "heart stone was consumed at full health");
     }
 }

@@ -1,0 +1,58 @@
+package com.revilodev.avarice.dungeon;
+
+import com.revilodev.avarice.registry.AvariceBlocks;
+import com.revilodev.avarice.combat.Quiver;
+import java.util.*;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.*;
+import net.minecraft.resources.Identifier;
+import net.revilodev.aura.skills.*;
+
+public final class PortalChecks {
+    private PortalChecks() { }
+    private static void require(boolean condition, String message) { if (!condition) throw new IllegalStateException(message); }
+    public static void check(GameTestHelper helper) {
+        for (var portal : List.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.NEXT_FLOOR, AvariceBlocks.EARLY_EXIT)) {
+            var state = portal.get().defaultBlockState();
+            require(state.getCollisionShape(helper.getLevel(), helper.absolutePos(net.minecraft.core.BlockPos.ZERO)).isEmpty(), "portal blocks movement");
+            require(state.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS)
+                    != state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS), "portal did not rotate with its structure");
+        }
+        var player = (net.minecraft.server.level.ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(helper.getLevel().getServer(), connection, player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { }
+        };
+        var run = UUID.randomUUID();
+        player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+        var skills = player.getData(SkillsAttachments.PLAYER_SKILLS);
+        skills.adminAddLevel(SkillId.STRENGTH, 1);
+        long xp = com.revilo.levelup.api.LevelUpApi.getXp(player);
+        Quiver.get(player).setArrows(player.getUUID(), List.of(new Quiver.Arrow(new ItemStack(Items.ARROW), 5)));
+        Bailout.begin(player, run);
+        Bailout.captureLoadout(player);
+        require(Bailout.ready(player, run), "starting loadout was not saved");
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
+        player.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 20));
+        player.containerMenu.setCarried(new ItemStack(Items.DIAMOND, 7));
+        player.getInventory().setSelectedSlot(2);
+        skills.adminAddLevel(SkillId.STRENGTH, 2);
+        com.revilo.levelup.api.LevelUpApi.setExperience(player, xp + 400, Identifier.parse("avarice:test"));
+        Quiver.get(player).setArrows(player.getUUID(), List.of(new Quiver.Arrow(new ItemStack(Items.ARROW), 100)));
+        Portals.answer(player, new com.revilodev.avarice.network.BailPayload(999, true));
+        require(player.getInventory().getItem(1).getCount() == 20, "unsolicited bail reply removed items");
+        Bailout.restore(player, run);
+        require(player.getInventory().getItem(0).is(Items.IRON_SWORD), "bailing did not restore the starting weapon");
+        require(player.getInventory().getItem(1).isEmpty(), "bailing kept dungeon loot");
+        require(player.containerMenu.getCarried().isEmpty(), "bailing kept cursor loot");
+        require(player.getInventory().getSelectedSlot() == 0, "bailing did not restore the selected loadout slot");
+        require(com.revilo.levelup.api.LevelUpApi.getXp(player) == xp, "bailing retained run xp");
+        require(skills.level(SkillId.STRENGTH) == 1, "bailing retained run skill gains");
+        require(Quiver.get(player).arrows(player.getUUID()).getFirst().count() == 5, "bailing kept collected ammunition");
+        require(!Bailout.ready(player, run), "bailout snapshot could be claimed twice");
+        channel.finishAndReleaseAll();
+    }
+}

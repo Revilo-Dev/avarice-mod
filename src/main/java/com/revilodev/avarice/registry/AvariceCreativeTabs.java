@@ -56,7 +56,7 @@ public final class AvariceCreativeTabs {
     }
 
     private static boolean functional(String path) {
-        return java.util.Set.of("dungeon_gateway", "dungeon_exit", "next_floor", "coin_pile", "knowledge_book_block", "loot_crate", "stash", "archive", "daylight_generator", "sacrifice_altar").contains(path);
+        return java.util.Set.of("dungeon_gateway", "dungeon_exit", "early_dungeon_exit", "next_floor", "coin_pile", "knowledge_book_block", "loot_crate", "stash", "archive", "daylight_generator", "sacrifice_altar").contains(path);
     }
     private static boolean isGear(String path) {
         return path.endsWith("_helmet") || path.endsWith("_chestplate") || path.endsWith("_leggings") || path.endsWith("_boots") || path.endsWith("_battleaxe") || path.endsWith("_sword") || path.endsWith("_paxel") || path.endsWith("_magnet");

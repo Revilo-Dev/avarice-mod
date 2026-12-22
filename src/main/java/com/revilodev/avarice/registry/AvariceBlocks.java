@@ -15,7 +15,15 @@ public final class AvariceBlocks {
         var blocks = new java.util.LinkedHashMap<String, DeferredBlock<Block>>();
         for (String id : java.util.List.of("chestnut_panel", "chestnut_planks", "mahogany_panel", "mahogany_planks", "timber_panel", "timber_planks", "willow_panel", "willow_planks", "polished_grimstone", "grimstone_tiles_cracked", "grimstone_tiles", "grimstone_tile_cracked", "grimstone_tile", "grimstone_bricks_cracked", "grimstone_bricks", "grimstone")) {
             boolean wood = id.endsWith("_panel") || id.endsWith("_planks");
-            blocks.put(id, BLOCKS.registerBlock(id, Block::new, properties -> properties.strength(wood ? 2F : 1.5F).sound(wood ? SoundType.WOOD : SoundType.STONE)));
+            var base = BLOCKS.registerBlock(id, Block::new, properties -> properties.strength(wood ? 2F : 1.5F).sound(wood ? SoundType.WOOD : SoundType.STONE));
+            blocks.put(id, base);
+            blocks.put(id + "_stairs", BLOCKS.registerBlock(id + "_stairs", properties -> new net.minecraft.world.level.block.StairBlock(base.get().defaultBlockState(), properties), properties -> properties.strength(wood ? 2F : 1.5F).sound(wood ? SoundType.WOOD : SoundType.STONE)));
+            blocks.put(id + "_slab", BLOCKS.registerBlock(id + "_slab", net.minecraft.world.level.block.SlabBlock::new, properties -> properties.strength(wood ? 2F : 1.5F).sound(wood ? SoundType.WOOD : SoundType.STONE)));
+            if (!wood) blocks.put(id + "_wall", BLOCKS.registerBlock(id + "_wall", net.minecraft.world.level.block.WallBlock::new, properties -> properties.strength(1.5F).sound(SoundType.STONE)));
+        }
+        for (String color : java.util.List.of("red", "brown", "old_red", "old_brown")) {
+            String id = color + "_carpet_stairs";
+            blocks.put(id, BLOCKS.registerBlock(id, properties -> new net.minecraft.world.level.block.StairBlock(blocks.get("grimstone_bricks").get().defaultBlockState(), properties), properties -> properties.strength(1.5F).sound(SoundType.WOOL)));
         }
         BLOCKS.addAlias(net.minecraft.resources.Identifier.parse("avarice:test_crafter"), net.minecraft.resources.Identifier.parse("minecraft:crafting_table"));
         return java.util.Collections.unmodifiableMap(blocks);
@@ -51,6 +59,10 @@ public final class AvariceBlocks {
     public static final DeferredBlock<com.revilodev.avarice.world.block.StashBlock> STASH = BLOCKS.registerBlock(
             "stash", com.revilodev.avarice.world.block.StashBlock::new,
             properties -> properties.strength(-1.0F, 3_600_000.0F).noLootTable());
+
+    public static final DeferredBlock<com.revilodev.avarice.world.block.PortalBlock> EARLY_EXIT = BLOCKS.registerBlock("early_dungeon_exit",
+            properties -> new com.revilodev.avarice.world.block.PortalBlock(com.revilodev.avarice.world.block.PortalBlock.Kind.BAIL, properties),
+            properties -> properties.strength(-1F, 3_600_000F).lightLevel(state -> 12).noLootTable());
 
     public static final DeferredBlock<com.revilodev.avarice.world.block.ArchiveBlock> ARCHIVE = BLOCKS.registerBlock(
             "archive", com.revilodev.avarice.world.block.ArchiveBlock::new,

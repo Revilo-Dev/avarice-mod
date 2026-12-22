@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "avarice:block/grimstone_tile_slab"
+    },
+    "type=double": {
+      "model": "avarice:block/grimstone_tile"
+    },
+    "type=top": {
+      "model": "avarice:block/grimstone_tile_slab_top"
+    }
+  }
+}

@@ -47,6 +47,12 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     private final AnimationEngine animations = new AnimationEngine();
     private float[] entranceProgress;
     private float focusProgress;
+    private float enlargeProgress;
+    private List<com.revilodev.avarice.dungeon.DungeonDeck.Card> revealedHand = List.of();
+    private List<com.revilodev.avarice.dungeon.DungeonDeck.Card> pulledCards = List.of();
+    private int[] pulledSlots = new int[0];
+    private long shakeStarted;
+    private int failedOption = -1;
     private float tearProgress;
     private float drawProgress;
     private int selectedCard = -1;
@@ -74,7 +80,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
             int optionIndex = index;
             int cardX = startX + optionIndex * (CARD_WIDTH + CARD_GAP);
             CardButton button = new CardButton(cardX, topPos + 42, CARD_WIDTH, CARD_HEIGHT, ignored -> selectOption(optionIndex));
-            button.active = menu.stage() == DungeonWaveMenu.STAGE_LOADOUT || menu.ownerCanSelect();
+            button.active = menu.ownerCanSelect();
             addRenderableWidget(button);
         }
         if (menu.stage() == DungeonWaveMenu.STAGE_LOADOUT && com.revilodev.avarice.client.DebugMenu.enabled())
@@ -83,10 +89,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
 
             }).bounds(leftPos + imageWidth - 62, topPos + 151, 60, 20).build());
         if (!entranceStarted) startEntrance();
-        if (menu.stage() == DungeonWaveMenu.STAGE_BOOSTER && menu.ownerCanSelect())
-            addRenderableWidget(Button.builder(Component.literal("Manage deck"), button -> {
-                if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, -2);
-            }).bounds(leftPos + 110, topPos + 206, 120, 20).build());
+
     }
 
     @Override
@@ -99,11 +102,17 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        extractBlurredBackground(graphics);
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         boolean loadout = menu.stage() == DungeonWaveMenu.STAGE_LOADOUT;
         centered(graphics, loadout ? "Select a Loadout" : "Select booster pack", width / 2, topPos + 10, 0xFFFFE36B);
         centered(graphics, loadout ? "Your starting gear set for this run" : "Floor " + menu.floor(), width / 2, topPos + 24, 0xFFB8B8B8);
         for (int index = 0; index < menu.options().size(); index++) renderOption(graphics, index);
+        if (!loadout) {
+            String wallet = "Coins: " + wallet();
+            int shake = Math.round(shake());
+            graphics.text(font, wallet, width - 10 - font.width(wallet) + shake, 10, shakeStarted != 0 && System.nanoTime() - shakeStarted < 550_000_000L ? 0xFFFF7777 : 0xFFFFD56B, true);
+        }
     }
 
     @Override
@@ -161,85 +170,96 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
                 return;
             }
             centered(graphics, option.title(), CARD_WIDTH / 2, 7, 0xFFF3D78A);
-            graphics.item(option.primary(), 19, 25);
-            graphics.item(option.secondary(), 41, 25);
-            smallLabel(graphics, "Utility", 8, 44);
-            smallLabel(graphics, "Offhand", 40, 44);
-            ItemStack utility = option.utility().is(Items.SHIELD) ? ItemStack.EMPTY : option.utility();
-            ItemStack offhand = option.utility().is(Items.SHIELD) ? option.utility() : ItemStack.EMPTY;
-            graphics.item(utility, 14, 50);
-            graphics.item(offhand, 46, 50);
-            if (!utility.isEmpty()) graphics.itemDecorations(font, utility, 14, 50);
-            if (hovered(index) && this.mouseY < y + 65) {
+            var gear = gear(option);
+            for (int slot = 0; slot < gear.length; slot++) {
+                graphics.item(gear[slot], 3 + slot * 18, 25);
+                if (!gear[slot].isEmpty()) graphics.itemDecorations(font, gear[slot], 3 + slot * 18, 25);
+            }
+            if (hovered(index) && this.mouseY < y + 50) {
                 String[] labels = {"Speed", "Damage", "Control", "Defence", "Atk Spd"};
                 int[] points = option.ratings();
                 for (int row = 0; row < labels.length; row++) {
                     graphics.pose().pushMatrix();
-                    graphics.pose().translate(5, 66 + row * 7);
-                    graphics.pose().scale(.6F);
+                    graphics.pose().translate(5, 52 + row * 7);
+                    graphics.pose().scale(.52F);
                     graphics.text(font, labels[row], 0, 0, 0xFFF4F4F4, false);
                     graphics.pose().popMatrix();
                     graphics.pose().pushMatrix();
-                    graphics.pose().translate(36, 66 + row * 7);
-                    graphics.pose().scale(.8F);
+                    graphics.pose().translate(36, 52 + row * 7);
+                    graphics.pose().scale(.68F);
                     graphics.text(font, "\u2605".repeat(Math.clamp(points[row], 0, 5)) + "\u2606".repeat(5 - Math.clamp(points[row], 0, 5)), 0, 0, 0xFFFFE36B, true);
                     graphics.pose().popMatrix();
                 }
                 return;
             }
             ItemStack[] armor = {option.head(), option.chest(), option.legs(), option.feet()};
-            for (int armorIndex = 0; armorIndex < armor.length; armorIndex++) graphics.item(armor[armorIndex], 6 + armorIndex * 16, 70);
+            for (int armorIndex = 0; armorIndex < armor.length; armorIndex++) graphics.item(armor[armorIndex], 6 + armorIndex * 16, 64);
         });
     }
 
     private void renderBooster(GuiGraphicsExtractor graphics, DungeonWaveMenu.WaveOptionView option, int index, int x, int y, float scale) {
         Identifier foreground = BOOSTER_FOREGROUNDS.get(Mth.clamp(option.difficulty() - 1, 0, BOOSTER_FOREGROUNDS.size() - 1));
         if (animationState == AnimationState.BOOSTER_DRAWING || animationState == AnimationState.BOOSTER_REVEALED) {
-            if (index == selectedCard) drawPulledCards(graphics, option);
+            if (index == selectedCard) drawPulledCards(graphics, foreground);
             return;
         }
-        if (animationState == AnimationState.BOOSTER_FOCUSING || animationState == AnimationState.BOOSTER_TEARING) {
-            if (index == selectedCard) {
-                x = Mth.floor(Mth.lerp(focusProgress, x, width / 2.0F - CARD_WIDTH / 2.0F));
-                y = Mth.floor(Mth.lerp(focusProgress, y, topPos + 62));
-            } else scale *= 1.0F - focusProgress;
-        }
-        if (index == selectedCard && animationState == AnimationState.BOOSTER_TEARING) {
-            drawTear(graphics, foreground, x, y, scale, Mth.floor(tearProgress * 9.0F));
-        } else {
+        boolean animating = animationState == AnimationState.BOOSTER_ENLARGING || animationState == AnimationState.BOOSTER_MOVING || animationState == AnimationState.BOOSTER_TEARING;
+        if (animating) {
+            if (index != selectedCard) {
+                scale *= 1 - enlargeProgress;
+                if (scale <= 0) return;
+            } else {
+                scale = 1 + .35F * enlargeProgress;
+                float originX = cardX(index) - CARD_WIDTH * (scale - 1) / 2;
+                float originY = topPos + 42 - CARD_HEIGHT * (scale - 1) / 2;
+                x = Math.round(Mth.lerp(focusProgress, originX, width / 2F - CARD_WIDTH * scale / 2));
+                y = Math.round(Mth.lerp(focusProgress, originY, height / 2F - CARD_HEIGHT * scale / 2));
+            }
+        } else if (index == failedOption) x += Math.round(shake());
+        if (index == selectedCard && animationState == AnimationState.BOOSTER_TEARING) drawTear(graphics, foreground, x, y, scale, Math.min(9, (int)(tearProgress * 10)));
+        else {
             drawScaledTexture(graphics, hovered(index) ? BOOSTER_BACKGROUND_HOVER : BOOSTER_BACKGROUND, x, y, scale, CARD_WIDTH, CARD_HEIGHT);
             drawScaledTexture(graphics, foreground, x, y, scale, CARD_WIDTH, CARD_HEIGHT);
         }
+        if (animating) return;
         int labelY = y + CARD_HEIGHT + 4;
         centered(graphics, option.title(), x + CARD_WIDTH / 2, labelY, 0xFFF3D78A);
         centered(graphics, option.description().split("\\n", 2)[0], x + CARD_WIDTH / 2, labelY + 9, 0xFFD0D0D0);
-        centered(graphics, option.cost() == 0 ? "FREE" : option.cost() + " coins", x + CARD_WIDTH / 2, labelY + 18, option.cost() == 0 ? 0xFF78E08F : 0xFFE6B85C);
+        centered(graphics, option.cost() == 0 ? "FREE" : option.cost() + " coins", x + CARD_WIDTH / 2, labelY + 18,
+                option.cost() > wallet() ? 0xFFFF7777 : option.cost() == 0 ? 0xFF78E08F : 0xFFE6B85C);
     }
 
-    private void drawPulledCards(GuiGraphicsExtractor graphics, DungeonWaveMenu.WaveOptionView option) {
-        List<Integer> cards = new ArrayList<>();
-        int[] counts = option.cardCounts();
-        for (int type = 0; type < counts.length; type++) for (int copy = 0; copy < Math.max(0, counts[type]); copy++) cards.add(type);
-        if (cards.isEmpty()) return;
-        int drawWidth = Math.min(58, Math.max(34, (imageWidth - 24 - Math.max(0, cards.size() - 1) * DRAW_CARD_GAP) / cards.size()));
-        int drawHeight = Math.round(drawWidth * CARD_HEIGHT / (float) CARD_WIDTH);
-        int totalWidth = cards.size() * drawWidth + Math.max(0, cards.size() - 1) * DRAW_CARD_GAP;
-        int startX = leftPos + (imageWidth - totalWidth) / 2;
-        int startY = topPos - drawHeight - 12;
-        int targetY = topPos + 76;
-        float elapsed = drawProgress * (DRAW_DURATION_MS + Math.max(0, cards.size() - 1) * DRAW_STAGGER_MS + 180.0F);
-        for (int order = 0; order < cards.size(); order++) {
-            int cardType = cards.get(order);
-            float progress = easeOutQuart(Mth.clamp((elapsed - order * DRAW_STAGGER_MS) / DRAW_DURATION_MS, 0.0F, 1.0F));
-            int targetX = startX + order * (drawWidth + DRAW_CARD_GAP);
-            int x = Mth.floor(Mth.lerp(progress, leftPos + imageWidth / 2.0F - drawWidth / 2.0F, targetX));
-            int y = Mth.floor(Mth.lerp(progress, startY, targetY));
-            float scale = drawWidth / (float) CARD_WIDTH;
-            pose(graphics, x, y, scale, () -> {
-                drawTexture(graphics, cardFrame(cardType), 0, 0, CARD_WIDTH, CARD_HEIGHT);
-                if (cardType < MODIFIER_ICONS.size()) graphics.blit(RenderPipelines.GUI_TEXTURED, MODIFIER_ICONS.get(cardType), 30, 14, 0, 0, 16, 16, 16, 32);
-                centered(graphics, cardName(cardType), CARD_WIDTH / 2, 61, 0xFFFFFFFF);
-            });
+    private float drawDuration() { return 360 + Math.max(0, pulledCards.size() - 1) * Math.min(120, 900F / Math.max(1, pulledCards.size())); }
+    private float cardProgress(int index) {
+        float stagger = Math.min(120, 900F / Math.max(1, pulledCards.size()));
+        return Math.clamp((drawProgress * drawDuration() - index * stagger) / 360F, 0, 1);
+    }
+    private void drawPulledCards(GuiGraphicsExtractor graphics, Identifier foreground) {
+        var layout = CardLayout.of(width, height);
+        float packScale = 1.35F * (1 - Math.clamp((drawProgress - .72F) / .28F, 0, 1));
+        boolean[] incoming = new boolean[revealedHand.size()];
+        for (int slot : pulledSlots) if (slot >= 0) incoming[slot] = true;
+        for (int slot = 0; slot < Math.min(layout.visible(), revealedHand.size()); slot++) if (!incoming[slot])
+            CardView.draw(graphics, font, revealedHand.get(slot), layout.x(slot, revealedHand.size(), width), layout.handY(), layout.cardWidth(), 1);
+        drawFlights(graphics, layout, false);
+        if (packScale > .01F) drawTear(graphics, foreground, Math.round(width / 2F - CARD_WIDTH * packScale / 2), Math.round(height / 2F - CARD_HEIGHT * packScale / 2), packScale, 9);
+        drawFlights(graphics, layout, true);
+    }
+    private void drawFlights(GuiGraphicsExtractor graphics, CardLayout layout, boolean landed) {
+        for (int order = 0; order < pulledCards.size(); order++) {
+            float progress = cardProgress(order);
+            if (progress <= 0 || (progress >= 1) != landed) continue;
+            int slot = pulledSlots[order];
+            if (slot < 0) continue;
+            float originX = width / 2F - layout.cardWidth() / 2;
+            float packTop = height / 2F - CARD_HEIGHT * 1.35F / 2;
+            float peak = Math.max(12, packTop - layout.cardHeight() - 10);
+            float pull = easeOutQuart(Math.clamp(progress / .45F, 0, 1));
+            float travel = easeOutQuart(Math.clamp((progress - .45F) / .55F, 0, 1));
+            float x = Mth.lerp(travel, originX, layout.x(Math.min(slot, layout.visible() - 1), revealedHand.size(), width));
+            float y = progress < .45F ? Mth.lerp(pull, packTop + 22, peak) : Mth.lerp(travel, peak, layout.handY());
+            graphics.fill((int)x + 3, (int)y + 4, (int)(x + layout.cardWidth()) + 3, (int)(y + layout.cardHeight()) + 4, 0x50000000);
+            CardView.draw(graphics, font, pulledCards.get(order), x, y, layout.cardWidth(), .85F + .15F * pull);
         }
     }
 
@@ -267,39 +287,62 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     }
 
     private void selectOption(int index) {
-        if (animationState != AnimationState.IDLE || selectionSent || index < 0 || index >= menu.options().size()) return;
-        if (menu.stage() == DungeonWaveMenu.STAGE_BOOSTER && !menu.ownerCanSelect()) return;
-        selectedCard = index;
-        pendingClick = index;
-        if (menu.stage() == DungeonWaveMenu.STAGE_LOADOUT) {
-            sendPendingClick();
-            return;
-        }
-        animationState = AnimationState.BOOSTER_FOCUSING;
-        animations.start("booster_focus", 0, 1, 260, 0, Easing.EASE_IN_OUT_QUAD, false, false,
-                value -> focusProgress = (float) value, this::startTear);
+        if (animationState != AnimationState.IDLE || selectionSent || !menu.ownerCanSelect() || index < 0 || index >= menu.options().size()) return;
+        if (menu.stage() == DungeonWaveMenu.STAGE_BOOSTER && menu.options().get(index).cost() > wallet()) { fail(index); return; }
+        selectedCard = pendingClick = index;
+        if (menu.stage() == DungeonWaveMenu.STAGE_LOADOUT) { sendPendingClick(); return; }
+        selectionSent = true;
+        animationState = AnimationState.WAITING;
+        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
     }
-
+    public void purchased(com.revilodev.avarice.network.BoosterDrawPayload payload) {
+        if (!payload.success()) { fail(payload.option()); return; }
+        if (payload.option() < 0 || payload.option() >= menu.options().size()) return;
+        animations.clear();
+        if (entranceProgress != null) java.util.Arrays.fill(entranceProgress, 1);
+        selectedCard = payload.option(); selectionSent = true;
+        revealedHand = payload.hand(); pulledCards = payload.cards();
+        pulledSlots = new int[pulledCards.size()];
+        java.util.Arrays.fill(pulledSlots, -1);
+        boolean[] used = new boolean[revealedHand.size()];
+        for (int index = 0; index < pulledCards.size(); index++) for (int slot = 0; slot < revealedHand.size(); slot++)
+            if (!used[slot] && revealedHand.get(slot).equals(pulledCards.get(index))) { pulledSlots[index] = slot; used[slot] = true; break; }
+        animationState = AnimationState.BOOSTER_ENLARGING;
+        animations.start("booster_enlarge", 0, 1, 220, 0, Easing.EASE_OUT_QUART, false, false,
+                value -> enlargeProgress = (float)value, () -> {
+                    animationState = AnimationState.BOOSTER_MOVING;
+                    animations.start("booster_move", 0, 1, 280, 0, Easing.EASE_IN_OUT_QUAD, false, false, value -> focusProgress = (float)value, this::startTear);
+                });
+    }
     private void startTear() {
         animationState = AnimationState.BOOSTER_TEARING;
-        animations.start("booster_tear", 0, 1, 300, 0, Easing.EASE_IN_OUT_QUAD, false, false,
-                value -> tearProgress = (float) value, this::startDraw);
+        animations.start("booster_tear", 0, 1, 350, 0, Easing.LINEAR, false, false, value -> tearProgress = (float)value, this::startDraw);
     }
-
     private void startDraw() {
-        sendPendingClick();
-        if (selectionSent) return;
         animationState = AnimationState.BOOSTER_DRAWING;
-        drawProgress = 0.0F;
-        animations.start("booster_draw", 0, 1, 900, 0, Easing.EASE_OUT_QUART, false, false,
-                value -> drawProgress = (float) value, this::holdDrawnCards);
+        animations.start("booster_draw", 0, 1, (long)drawDuration(), 0, Easing.LINEAR, false, false, value -> drawProgress = (float)value, () -> {
+            animationState = AnimationState.BOOSTER_REVEALED;
+            animations.start("booster_hold", 0, 1, 160, 0, Easing.LINEAR, false, false, ignored -> { }, () -> {
+                DeckScreen.finishDraw(revealedHand, width, height);
+                animationState = AnimationState.COMPLETE;
+                if (menu.ownerCanSelect() && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, -3);
+            });
+        });
     }
-
-    private void holdDrawnCards() {
-        animationState = AnimationState.BOOSTER_REVEALED;
-        animations.start("booster_close", 0, 1, 1, 900, Easing.LINEAR, false, false, ignored -> { }, this::sendPendingClick);
+    private long wallet() {
+        return com.revilodev.avarice.network.ClientDevelopmentState.current()
+                .filter(snapshot -> minecraft.player != null && snapshot.playerId().equals(minecraft.player.getUUID()))
+                .map(com.revilodev.avarice.network.ClientDevelopmentState.Snapshot::coins).orElse(menu.wallet());
     }
-
+    private float shake() {
+        float elapsed = (System.nanoTime() - shakeStarted) / 550_000_000F;
+        return shakeStarted == 0 || elapsed >= 1 ? 0 : (float)Math.sin(elapsed * Math.PI * 12) * 4 * (1 - elapsed);
+    }
+    private void fail(int index) {
+        animationState = AnimationState.IDLE; selectionSent = false; pendingClick = -1;
+        failedOption = index; shakeStarted = System.nanoTime();
+        minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.VILLAGER_NO, 1, .7F));
+    }
     private void sendPendingClick() {
         if (selectionSent || pendingClick < 0) return;
         selectionSent = true;
@@ -307,6 +350,9 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
         pendingClick = -1;
         animationState = AnimationState.COMPLETE;
         if (menu.stage() == DungeonWaveMenu.STAGE_LOADOUT) minecraft.gui.setScreen(null);
+    }
+    @Override public boolean shouldCloseOnEsc() {
+        return animationState == AnimationState.IDLE || animationState == AnimationState.APPEARING;
     }
 
     private boolean hovered(int index) {
@@ -317,15 +363,22 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     }
 
     private ItemStack hoveredGear(DungeonWaveMenu.WaveOptionView option, int index, int x, int y) {
-        ItemStack[] stacks = {option.primary(), option.secondary(), option.utility(), option.head(), option.chest(), option.legs(), option.feet()};
-        int[][] positions = {{19, 25}, {41, 25}, {14, 50}, {6, 70}, {22, 70}, {38, 70}, {54, 70}};
-        if (option.utility().is(Items.SHIELD)) positions[2] = new int[]{46, 50};
+        var gear = gear(option);
+        ItemStack[] stacks = {gear[0], gear[1], gear[2], gear[3], option.head(), option.chest(), option.legs(), option.feet()};
+        int[][] positions = {{3, 25}, {21, 25}, {39, 25}, {57, 25}, {6, 64}, {22, 64}, {38, 64}, {54, 64}};
         for (int item = 0; item < stacks.length; item++) {
             int itemX = x + positions[item][0];
             int itemY = y + positions[item][1];
             if (!stacks[item].isEmpty() && mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) return stacks[item];
         }
         return ItemStack.EMPTY;
+    }
+
+    private static ItemStack[] gear(DungeonWaveMenu.WaveOptionView option) {
+        boolean secondaryShield = option.secondary().is(Items.SHIELD);
+        boolean utilityShield = option.utility().is(Items.SHIELD);
+        return new ItemStack[]{option.primary(), secondaryShield ? ItemStack.EMPTY : option.secondary(), utilityShield ? ItemStack.EMPTY : option.utility(),
+                secondaryShield ? option.secondary() : utilityShield ? option.utility() : ItemStack.EMPTY};
     }
 
     private int cardX(int index) {
@@ -342,11 +395,12 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
     }
 
     private void centered(GuiGraphicsExtractor graphics, String value, int x, int y, int color) {
-        graphics.text(font, value, x - font.width(value) / 2, y, color, true);
+        graphics.pose().pushMatrix(); graphics.pose().translate(x, y); graphics.pose().scale(.8F);
+        graphics.text(font, value, -font.width(value) / 2, 0, color, true); graphics.pose().popMatrix();
     }
-
     private void centered(GuiGraphicsExtractor graphics, Component value, int x, int y, int color) {
-        graphics.text(font, value, x - font.width(value) / 2, y, color, true);
+        graphics.pose().pushMatrix(); graphics.pose().translate(x, y); graphics.pose().scale(.8F);
+        graphics.text(font, value, -font.width(value) / 2, 0, color, true); graphics.pose().popMatrix();
     }
 
     private static Identifier cardFrame(int index) { return index < 5 ? STAT_CARD : UPGRADE_CARD; }
@@ -359,5 +413,5 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
         @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { }
     }
 
-    private enum AnimationState { APPEARING, IDLE, BOOSTER_FOCUSING, BOOSTER_TEARING, BOOSTER_DRAWING, BOOSTER_REVEALED, COMPLETE }
+    private enum AnimationState { APPEARING, IDLE, WAITING, BOOSTER_ENLARGING, BOOSTER_MOVING, BOOSTER_TEARING, BOOSTER_DRAWING, BOOSTER_REVEALED, COMPLETE }
 }

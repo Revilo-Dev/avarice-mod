@@ -24,6 +24,7 @@ public final class GatewayCardData {
     public static ItemStack create(Item cardItem, CardType type, int playerLevel, RandomSource random) {
         ItemStack stack = new ItemStack(cardItem);
         write(stack, type, rollValue(type, playerLevel, random), Math.max(1, playerLevel));
+        target(stack, random);
         return stack;
     }
 
@@ -36,7 +37,17 @@ public final class GatewayCardData {
             root.putString("deck_rarity", rarity.name());
             tag.put(ROOT_KEY, root);
         });
+        target(stack, random);
         return stack;
+    }
+
+    private static void target(ItemStack stack, RandomSource random) {
+        String target = com.revilodev.avarice.dungeon.DungeonDeck.target(random, dungeonCard(stack).positive());
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            var root = tag.getCompoundOrEmpty(ROOT_KEY);
+            root.putString("deck_target", target);
+            tag.put(ROOT_KEY, root);
+        });
     }
 
     public static com.revilodev.avarice.dungeon.DungeonDeck.Card dungeonCard(ItemStack stack) {
@@ -52,7 +63,8 @@ public final class GatewayCardData {
             default -> com.revilodev.avarice.dungeon.DungeonDeck.CardType.PLAYER_HEALTH;
         };
         return new com.revilodev.avarice.dungeon.DungeonDeck.Card(rarity, positive,
-                rarity == com.revilodev.avarice.dungeon.DungeonDeck.Rarity.LEGENDARY ? null : com.revilodev.avarice.dungeon.DungeonDeck.CardType.ENEMY_DAMAGE);
+                rarity == com.revilodev.avarice.dungeon.DungeonDeck.Rarity.LEGENDARY ? null : com.revilodev.avarice.dungeon.DungeonDeck.CardType.ENEMY_DAMAGE,
+                root(stack).getStringOr("deck_target", ""));
     }
 
     public static void write(ItemStack stack, CardType type, double value, int playerLevel) {

@@ -101,6 +101,10 @@ public final class Quiver extends SavedData {
     public List<Arrow> arrows(UUID player) {
         return banks.getOrDefault(player, List.of());
     }
+    public void setArrows(UUID player, List<Arrow> arrows) {
+        banks.put(player, List.copyOf(arrows));
+        setDirty();
+    }
 
     public static boolean isArrow(ItemStack stack) {
         return !stack.isEmpty()

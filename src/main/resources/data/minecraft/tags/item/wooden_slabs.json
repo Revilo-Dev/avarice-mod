@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:chestnut_panel_slab",
+    "avarice:chestnut_planks_slab",
+    "avarice:mahogany_panel_slab",
+    "avarice:mahogany_planks_slab",
+    "avarice:timber_panel_slab",
+    "avarice:timber_planks_slab",
+    "avarice:willow_panel_slab",
+    "avarice:willow_planks_slab"
+  ]
+}

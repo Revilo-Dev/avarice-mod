@@ -11,8 +11,10 @@ public final class RunStats {
     private RunStats() { }
     private static long stat(ServerPlayer player, Identifier id) { return player.getStats().getValue(Stats.CUSTOM.get(id)); }
     public static void begin(ServerPlayer player, UUID run) {
+        Bailout.begin(player, run);
         var old = player.getPersistentData().getCompoundOrEmpty(KEY);
         if (old.getStringOr("run", "").equals(run.toString())) return;
+        com.revilodev.avarice.stash.RunStash.discard(player);
         var data = new CompoundTag(); data.putString("run", run.toString());
         data.putLong("kills", stat(player, Stats.MOB_KILLS));
         data.putLong("dealt", stat(player, Stats.DAMAGE_DEALT));

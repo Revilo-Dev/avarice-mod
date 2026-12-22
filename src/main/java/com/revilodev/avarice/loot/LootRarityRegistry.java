@@ -24,6 +24,7 @@ public final class LootRarityRegistry {
     );
 
     private static final List<String> UNCOMMON = List.of(
+            "avarice:heart",
             "minecraft:emerald",
             "avarice:arcane_essence",
             "avarice:silk_spool",

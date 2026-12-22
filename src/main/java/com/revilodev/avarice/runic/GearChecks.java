@@ -30,6 +30,24 @@ public final class GearChecks {
                 DeferredRegister.<Consumer<GameTestHelper>>create(
                         Registries.TEST_FUNCTION, "avarice");
         functions.register("runic_checks", () -> GearChecks::check);
+        functions.register("stash_checks", () -> com.revilodev.avarice.stash.StashChecks::check);
+        functions.register("deletion_checks", () -> com.revilodev.avarice.room.DeletionChecks::check);
+        functions.register("portal_checks", () -> helper -> {
+            com.revilodev.avarice.dungeon.PortalChecks.check(helper);
+            helper.succeed();
+        });
+        functions.register("decor_checks", () -> helper -> {
+            com.revilodev.avarice.world.block.DecorChecks.check(helper);
+            helper.succeed();
+        });
+        functions.register("boss_checks", () -> helper -> {
+            com.revilodev.avarice.combat.BossChecks.check(helper);
+            helper.succeed();
+        });
+        functions.register("deck_checks", () -> helper -> {
+            com.revilodev.avarice.dungeon.DeckChecks.check(helper);
+            helper.succeed();
+        });
         functions.register(bus);
         bus.addListener(GearChecks::tests);
     }
@@ -43,6 +61,18 @@ public final class GearChecks {
                         ResourceKey.create(
                                 Registries.TEST_FUNCTION, Identifier.parse("avarice:runic_checks")),
                         data));
+        event.registerTest(Identifier.parse("avarice:deck_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:deck_checks")), data));
+        event.registerTest(Identifier.parse("avarice:boss_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:boss_checks")), data));
+        event.registerTest(Identifier.parse("avarice:decor_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:decor_checks")), data));
+        event.registerTest(Identifier.parse("avarice:portal_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:portal_checks")), data));
+        event.registerTest(Identifier.parse("avarice:deletion_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:deletion_checks")), data));
+        event.registerTest(Identifier.parse("avarice:stash_checks"), new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:stash_checks")), data));
     }
 
     private static void require(boolean condition, String message) {

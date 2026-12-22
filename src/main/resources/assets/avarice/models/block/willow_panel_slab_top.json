@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "avarice:block/wooden_panels/willow-panel-top",
+    "top": "avarice:block/wooden_panels/willow-panel-top",
+    "side": "avarice:block/wooden_panels/willow-panel"
+  }
+}

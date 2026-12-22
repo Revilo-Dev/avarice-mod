@@ -73,6 +73,39 @@ public final class RoomAuthoring {
 
     public static void forget(ServerPlayer player) { TARGETS.remove(player.getUUID()); }
 
+    public static void delete(ServerPlayer player, RoomEditData editor) throws IOException {
+        if (!enabled(player) || !editor.isController() || editor.getLevel() != player.level()
+                || !player.blockPosition().closerThan(editor.getBlockPos(), 8)) throw new IllegalArgumentException("Structure controller is not accessible.");
+        var server = player.level().getServer();
+        if (RoomTasks.busy(server)) throw new IllegalStateException("Wait for the current structure jobs to finish before deleting.");
+        var level = (ServerLevel) player.level();
+        var bounds = editor.selection();
+        if (bounds == null) throw new IllegalArgumentException("Set both structure corners before deleting.");
+        checkBounds(level, bounds);
+        long volume = bounds.volume();
+        if (volume > Long.getLong("avarice.captureVolume", 32_000_000L)) throw new IllegalArgumentException("Structure exceeds the server deletion volume.");
+        var settings = editor.controller();
+        String id = RoomDefinition.id(settings.theme(), settings.name(), settings.variant());
+        var controller = editor.getBlockPos().immutable();
+        RoomLibrary.delete(server, settings.type(), id);
+        editMode(player, editor, false);
+        StructureWorld.deleted(level, controller);
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        message(player, "Deleting " + settings.type().id() + "/" + id + " (" + volume + " positions)");
+        RoomTasks.enqueue(server, player.getUUID(), new RoomTasks.Step() {
+            private long cursor;
+            @Override public boolean advance() {
+                var pos = bounds.at(cursor++);
+                if (!level.hasChunkAt(pos)) level.getChunkAt(pos);
+                level.setBlock(pos, air, net.minecraft.world.level.block.Block.UPDATE_ALL | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                return cursor == volume;
+            }
+        }, () -> {
+            level.setBlock(controller, air, net.minecraft.world.level.block.Block.UPDATE_ALL | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+            message(player, "Deleted " + settings.type().id() + "/" + id + ", its placed blocks and controller.");
+        }, failure -> message(player, "Deletion interrupted: " + failure + ". Blocks already cleared remain deleted."));
+    }
+
     public static void clearCorners(ServerPlayer player) {
         var editor = target(player, player.blockPosition());
         if (editor == null) {

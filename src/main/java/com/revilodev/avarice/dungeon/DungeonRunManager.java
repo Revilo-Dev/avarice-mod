@@ -191,6 +191,25 @@ public final class DungeonRunManager {
         return result;
     }
 
+    public DungeonOperationResult bail(ServerPlayer player) {
+        DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
+        if (run == null || !player.level().dimension().equals(AvariceDimensions.DUNGEON) || run.status() != DungeonRunStatus.ACTIVE)
+            return DungeonOperationResult.failure("message.avarice.run.none", run);
+        if (!Bailout.ready(player, run.runId())) return DungeonOperationResult.failure("message.avarice.run.bail_snapshot_missing", run);
+        if (!leaveDungeon(player)) return DungeonOperationResult.failure("message.avarice.run.teleport_failed", run);
+        if (run.participants().size() == 1) terminateAndReset(run, DungeonRunStatus.ABANDONED);
+        else {
+            DungeonRun updated = run.removeParticipant(player.getUUID(), tick());
+            data.put(updated);
+            var state = deckStates.get(run.runId());
+            if (state != null) { state.removeParticipant(player.getUUID()); saveDeck(state); }
+        }
+        Bailout.restore(player, run.runId());
+        syncDungeonModifiers(player);
+        player.closeContainer();
+        return DungeonOperationResult.success("message.avarice.run.bailed", run);
+    }
+
     public DungeonOperationResult failRun(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
@@ -317,6 +336,11 @@ public final class DungeonRunManager {
         var state = deckStates.get(runId);
         if (state == null) return 0;
         return state.deckCardCounts()[type.ordinal()] * type.percentPerCopy() / 100.0;
+    }
+
+    public java.util.List<DungeonDeck.Card> cards(UUID runId) {
+        var state = deckStates.get(runId);
+        return state == null ? java.util.List.of() : state.cards();
     }
 
     public boolean consumeCards(ServerPlayer player, com.revilodev.avarice.card.BoosterRarity rarity, int amount) {
@@ -635,11 +659,13 @@ public final class DungeonRunManager {
     }
 
     private UUID runOwner(DungeonRun run) {
+        var state = deckStates.get(run.runId());
+        if (state != null && run.participants().contains(state.ownerId())) return state.ownerId();
         for (UUID participant : run.participants()) {
             UUID leader = PartyManager.leaderOf(server, participant);
-            if (leader != null) return leader;
+            if (leader != null && run.participants().contains(leader)) return leader;
         }
-        return run.participants().iterator().next();
+        return run.participants().stream().min(java.util.Comparator.naturalOrder()).orElseThrow();
     }
 
     private void clearRunsForPlayer(UUID playerId, UUID keepRunId) {

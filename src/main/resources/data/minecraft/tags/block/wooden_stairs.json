@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:chestnut_panel_stairs",
+    "avarice:chestnut_planks_stairs",
+    "avarice:mahogany_panel_stairs",
+    "avarice:mahogany_planks_stairs",
+    "avarice:timber_panel_stairs",
+    "avarice:timber_planks_stairs",
+    "avarice:willow_panel_stairs",
+    "avarice:willow_planks_stairs"
+  ]
+}

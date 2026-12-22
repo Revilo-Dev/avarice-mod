@@ -55,6 +55,7 @@ public final class LootCrateBlock extends Block {
     protected float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) { return 0; }
 
     public static void hit(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        if (!com.revilodev.avarice.dungeon.FloorKeys.mayOpen(level, pos, player)) return;
         var state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof LootCrateBlock)) return;
         boolean paxel = player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem
@@ -95,9 +96,11 @@ public final class LootCrateBlock extends Block {
             var modifiers = run == null ? com.revilodev.avarice.dungeon.DungeonDeck.Modifiers.empty() : manager.lootModifiers(run.runId());
             if (!weapon && run != null) weapon = random.nextDouble() < manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.WEAPON_CHANCE);
             var curve = com.revilodev.avarice.runic.GearData.current().progression();
-            double quality = Math.clamp(curve.quality(floor) + modifiers.rarityBonusModifier(), 0, 1);
-            if (random.nextDouble() < quality) rarity = LootboxRarity.values()[Math.min(LootboxRarity.values().length - 1, rarity.ordinal() + 1)];
-            int count = Math.clamp((int)Math.round(Math.max(1, rarity.itemCount(random) / 2) * curve.quantity(floor) * (1 + modifiers.quantityBonusModifier())), 1, 128);
+            boolean treasure = com.revilodev.avarice.dungeon.FloorKeys.treasure(serverLevel, pos);
+            com.revilodev.avarice.dungeon.FloorKeys.collect(serverLevel, pos, player);
+            double quality = Math.clamp(curve.quality(floor) + modifiers.rarityBonusModifier() + (treasure ? .1 : 0), -1, 1);
+            if (random.nextDouble() < Math.abs(quality)) rarity = LootboxRarity.values()[Math.clamp(rarity.ordinal() + (quality > 0 ? 1 : -1), 0, LootboxRarity.values().length - 1)];
+            int count = Math.clamp((int)Math.round(Math.max(1, rarity.itemCount(random) / 2) * curve.quantity(floor) * Math.max(0, 1 + modifiers.quantityBonusModifier()) * (treasure ? 1.5 : 1)), 1, 128);
             for (int index = 0; index < count; index++) {
                 ItemStack item = com.revilodev.avarice.runic.Gear.loot(serverLevel, rarity.name().toLowerCase(java.util.Locale.ROOT), random, floor, (runeDrop(random, index) || index == 0 && run != null && random.nextDouble() < manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.RUNE_CHANCE)), weapon && index == 0);
                 if (!com.revilodev.avarice.knowledge.Research.allows(player, item)) item = new ItemStack(AvariceItems.RUSTY_COIN.get());

@@ -188,7 +188,8 @@ public final class RoomAssembler {
                                            Selection bounds, boolean exit, int minimumExitDistance) {
         var report = new StringBuilder();
         boolean hasBoss = layout.stream().anyMatch(r -> r.room().definition().type() == RoomType.BOSS_ROOM);
-        var parents = layout.stream().filter(parent -> !exit || !hasBoss || parent.room().definition().type() == RoomType.BOSS_ROOM)
+        var parents = layout.stream().filter(parent -> parent.room().definition().type() != RoomType.TREASURE_ROOM)
+                .filter(parent -> !exit || !hasBoss || parent.room().definition().type() == RoomType.BOSS_ROOM)
                 .filter(parent -> !exit || graphDistance(layout.getFirst(), parent, links) >= minimumExitDistance - 1).toList();
         if (parents.isEmpty()) {
             report.append("no eligible parent satisfies the boss route and minimum exit distance\n");
@@ -244,6 +245,7 @@ public final class RoomAssembler {
             usedVariants.merge(RoomLibrary.key(placed.room()), 1, Integer::sum);
         }
         for (var parent : layout) {
+            if (parent.room().definition().type() == RoomType.TREASURE_ROOM) continue;
             if (exit && layout.stream().anyMatch(r -> r.room().definition().type() == RoomType.BOSS_ROOM) && parent.room().definition().type() != RoomType.BOSS_ROOM) continue;
             int distance = graphDistance(layout.getFirst(), parent, links);
             if (exit && distance < minimumExitDistance - 1) continue;
@@ -424,6 +426,12 @@ public final class RoomAssembler {
                 bossChoices.stream().filter(room -> !usableBosses.contains(room)).map(RoomLibrary::key).toList());
         pools.add(usableBosses.stream().map(RoomAssembler::bossRoom).toList());
         pools.add(exit);
+        for (int index = 1; index < pools.size() - 2; index++) {
+            var sources = pools.get(index).stream().filter(room -> room.definition().type() != RoomType.TREASURE_ROOM
+                    && room.definition().markers().stream().anyMatch(marker -> marker.type() == RoomMarkerType.LOOT_SPAWN && !marker.lootType().equals("treasure")
+                    || marker.type() == RoomMarkerType.POINT_OF_INTEREST && marker.dataId().startsWith("avarice:loot_crate"))).toList();
+            if (!sources.isEmpty()) { pools.set(index, sources); break; }
+        }
         return pools;
     }
 
@@ -455,6 +463,7 @@ public final class RoomAssembler {
                 new Weighted(room, -Math.log(1 - random.nextDouble()) / room.definition().selectionWeight())).toList());
         candidates.sort(java.util.Comparator.comparingDouble(Weighted::key));
         var parents = index == 0 ? java.util.Collections.<RoomPlacement>singletonList(null) : new ArrayList<>(layout);
+        if (index > 0) parents.removeIf(parent -> parent.room().definition().type() == RoomType.TREASURE_ROOM);
         if (index == pools.size() - 1) {
             if (layout.stream().anyMatch(r -> r.room().definition().type() == RoomType.BOSS_ROOM)) parents.removeIf(r -> r.room().definition().type() != RoomType.BOSS_ROOM);
             parents.removeIf(parent -> graphDistance(layout.getFirst(), parent, links) < minimumExitDistance - 1);
@@ -550,8 +559,10 @@ public final class RoomAssembler {
     private static void addCrossLinks(List<RoomPlacement> layout, List<RoomLink> links) {
         for (int firstIndex = 0; firstIndex < layout.size(); firstIndex++) {
             var first = layout.get(firstIndex);
+            if (first.room().definition().type() == RoomType.TREASURE_ROOM || first.room().definition().type() == RoomType.BOSS_ROOM || first.room().definition().type() == RoomType.EXIT_ROOM) continue;
             for (int secondIndex = firstIndex + 1; secondIndex < layout.size(); secondIndex++) {
                 var second = layout.get(secondIndex);
+                if (second.room().definition().type() == RoomType.TREASURE_ROOM || second.room().definition().type() == RoomType.BOSS_ROOM || second.room().definition().type() == RoomType.EXIT_ROOM) continue;
                 if (overlaps(first, second)) continue;
                 for (var out : connections(first)) {
                     var direction = facing(first, out);
@@ -674,7 +685,7 @@ public final class RoomAssembler {
             case "POINT_OF_INTEREST" -> { if (!MiniStructures.selected(marker)) parse(level, marker.dataId()); else if (MiniStructures.candidates(List.copyOf(rooms.values()), marker.dataId()).isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId()); }
             case "MOB_SPAWN" -> entityType(marker);
             case "LOOT_SPAWN", "CHEST_SPAWN" -> {
-                if (level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
+                if (!marker.dataId().isBlank() && level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
                         .get(loot(marker)).isEmpty()) throw new IllegalArgumentException("Unknown loot table " + marker.dataId());
             }
             case "SUBSTRUCTURE_SPAWN" -> {
@@ -849,7 +860,7 @@ public final class RoomAssembler {
                 if (speed != null && modifiers.speedMultiplier() > 1) speed.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:deck_speed"), modifiers.speedMultiplier() - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
                 if (attack != null) attack.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:dungeon_damage"), .1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                if (marker.dataId().equals("pool:boss")) com.revilodev.avarice.combat.Bosses.apply(mob);
+                if (marker.dataId().equals("pool:boss")) com.revilodev.avarice.combat.Bosses.apply(mob, floor);
                 else if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
             }
             if (entity instanceof net.minecraft.world.entity.Mob mob) com.revilodev.avarice.combat.Armaments.equip(mob, runId == null ? 0 : manager.cardBonus(runId, com.revilodev.avarice.dungeon.DungeonDeck.CardType.MOB_WEAPONRY));
@@ -880,6 +891,11 @@ public final class RoomAssembler {
     }
     public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
                                                 String mobTag, int floor, double chanceBonus, double quantity) {
+        return runtimeMarkers(level, rooms, layout, seed, mobTag, floor, chanceBonus, quantity, (pos, treasure) -> { });
+    }
+    public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
+                                                String mobTag, int floor, double chanceBonus, double quantity,
+                                                java.util.function.BiConsumer<BlockPos, Boolean> cratePlaced) {
         var openings = new HashSet<BlockPos>();
         for (var link : layout.links()) openings.addAll(link.path());
         var work = new ArrayList<RoomTasks.Step>();
@@ -890,7 +906,7 @@ public final class RoomAssembler {
                 switch (marker.type().name()) {
                     case "CONNECTION" -> {
                         boolean open = openings.contains(pos);
-                        if (!open && marker.dataId().isBlank() && Doorways.get(level.getServer()).block(marker.connectionId(), null) == null && Doorways.get(level.getServer()).block(Integer.toString(floor), null) == null) continue;
+                        if (!open && placement.room().definition().type() != RoomType.TREASURE_ROOM && placement.room().definition().type() != RoomType.BOSS_ROOM && marker.dataId().isBlank() && Doorways.get(level.getServer()).block(marker.connectionId(), null) == null && Doorways.get(level.getServer()).block(Integer.toString(floor), null) == null) continue;
                         var state = open ? Blocks.AIR.defaultBlockState() : Doorways.get(level.getServer()).block(Integer.toString(floor), Doorways.get(level.getServer()).block(marker.connectionId(), marker.dataId().isBlank() ? Blocks.STONE_BRICKS.defaultBlockState() : parse(level, marker.dataId()))).rotate(Rotation.valueOf(placement.rotation().name()));
                         var direction = facing(placement, marker);
                         int half = marker.openingWidth() / 2;
@@ -898,14 +914,19 @@ public final class RoomAssembler {
                     }
                     case "POINT_OF_INTEREST" -> { if (MiniStructures.selected(marker)) continue; work.add(() -> {
                         var state = parse(level, marker.dataId()).rotate(Rotation.valueOf(placement.rotation().name()));
+                        boolean treasure = layout.rooms().stream().anyMatch(room -> room.room().definition().type() == RoomType.TREASURE_ROOM && room.contains(pos));
                         int count = state.is(AvariceBlocks.COIN_PILE.get()) || state.is(AvariceBlocks.LOOT_CRATE.get())
-                                ? com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, 1.0D) : 1;
-                        for (var patchPos : patchPositions(level, pos, count, 3, level.getRandom())) level.setBlock(patchPos, state, Block.UPDATE_ALL);
+                                ? com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, treasure ? 1.5 : 1) : 1;
+                        for (var patchPos : patchPositions(level, pos, count, 3, level.getRandom())) {
+                            level.setBlock(patchPos, state, Block.UPDATE_ALL);
+                            if (state.is(AvariceBlocks.LOOT_CRATE.get())) cratePlaced.accept(patchPos, treasure);
+                        }
                         return true;
                     }); }
                     case "LOOT_SPAWN", "CHEST_SPAWN" -> work.add(() -> {
                         if (level.getRandom().nextDouble() >= Math.clamp(marker.spawnPercent() / 100.0 + chanceBonus, 0, 1)) return true;
-                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, quantity);
+                        boolean treasure = marker.lootType().equals("treasure") || layout.rooms().stream().anyMatch(room -> room.room().definition().type() == RoomType.TREASURE_ROOM && room.contains(pos));
+                        int count = com.revilodev.avarice.dungeon.PatchQuantity.roll(level.getRandom(), floor, quantity * (treasure ? 1.5 : 1));
                         var companions = new ArrayList<BlockPos>();
                         for (var spawnPos : patchPositions(level, pos, count, marker.radius(), level.getRandom())) {
                             var loot = LootSpawn.roll(marker, level.getRandom());
@@ -918,11 +939,12 @@ public final class RoomAssembler {
                                 continue;
                             }
                             var state = AvariceBlocks.LOOT_CRATE.get().defaultBlockState();
-                            if (!loot.category().equals("any") && !loot.companion()) {
+                            if (!loot.category().equals("any") && !loot.category().equals("treasure") && !loot.companion()) {
                                 state = state.setValue(com.revilodev.avarice.world.block.LootCrateBlock.RARITY,
                                         com.revilodev.avarice.world.block.LootboxRarity.valueOf(loot.category().toUpperCase(java.util.Locale.ROOT)));
                             }
                             level.setBlock(spawnPos, state, Block.UPDATE_ALL);
+                            cratePlaced.accept(spawnPos, treasure);
                             if (loot.companion()) companions.add(spawnPos);
                         }
                         // place companions after crates so later crate positions cannot overwrite books

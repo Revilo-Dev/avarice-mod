@@ -23,22 +23,56 @@ public final class DungeonDeck {
 
     public enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 
-    public record Card(Rarity rarity, CardType positive, CardType negative) {
+    public record Card(Rarity rarity, CardType positive, CardType negative, String target) {
+        public Card(Rarity rarity, CardType positive, CardType negative) { this(rarity, positive, negative, ""); }
         public static final com.mojang.serialization.Codec<Card> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 com.mojang.serialization.Codec.STRING.xmap(Rarity::valueOf, Rarity::name).fieldOf("rarity").forGetter(Card::rarity),
                 com.mojang.serialization.Codec.STRING.xmap(CardType::valueOf, CardType::name).fieldOf("positive").forGetter(Card::positive),
-                com.mojang.serialization.Codec.STRING.xmap(CardType::valueOf, CardType::name).optionalFieldOf("negative").forGetter(card -> java.util.Optional.ofNullable(card.negative()))
-        ).apply(i, (rarity, positive, negative) -> new Card(rarity, positive, negative.orElse(null))));
+                com.mojang.serialization.Codec.STRING.xmap(CardType::valueOf, CardType::name).optionalFieldOf("negative").forGetter(card -> java.util.Optional.ofNullable(card.negative())),
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("target", "").forGetter(Card::target)
+        ).apply(i, (rarity, positive, negative, target) -> new Card(rarity, positive, negative.orElse(null), target)));
         public Card {
             if (rarity == null || positive == null || positive.negative()
                     || (rarity == Rarity.LEGENDARY ? negative != null : negative == null || !negative.negative()))
                 throw new IllegalArgumentException("invalid card effects");
+            if (negative == CardType.LOOT_QUANTITY_LOSS && positive != CardType.LOOT_QUALITY
+                    || (negative == CardType.LOOT_QUALITY_LOSS || negative == CardType.TREASURE_ROOM_LOSS) && positive != CardType.LOOT_QUANTITY)
+                throw new IllegalArgumentException("loot drawbacks require an alternative loot benefit");
+            if (positive == CardType.SKILLS) target = net.revilodev.aura.skills.SkillId.valueOf(target == null || target.isBlank() ? "STRENGTH" : target).name();
+            else if (positive == CardType.MASTERY) target = net.revilodev.aura.abilities.AbilityId.valueOf(target == null || target.isBlank() ? "FIRE" : target).name();
+            else target = "";
         }
         public int strength() { return rarity.ordinal() + 1; }
         public String effectText(CardType type) {
-            boolean rank = type.flat();
-            return "+" + (rank ? 1 : strength() * type.percentPerCopy()) + (rank ? " " : "% ") + type.title();
+            return DungeonDeck.effectText(type, type == positive ? target : "", amount(type));
         }
+        public int amount(CardType type) { return (type.flat() ? 1 : strength()) * (type == positive && negative != null && negative.economyLoss() ? 2 : 1); }
+    }
+
+    public static String effectText(CardType type, String target, int copies) {
+        String title = type == CardType.SKILLS ? net.revilodev.aura.skills.SkillId.valueOf(target).title()
+                : type == CardType.MASTERY ? net.revilodev.aura.abilities.AbilityId.valueOf(target).title() : type.title();
+        return (type.economyLoss() ? "-" : "+") + copies * type.percentPerCopy() + (type.flat() ? " " : "% ") + title;
+    }
+    public record Effect(CardType type, String target, int copies) { public String text() { return effectText(type, target, copies); } }
+    public static List<Effect> effects(List<Card> cards) {
+        var totals = new LinkedHashMap<String, Effect>();
+        for (var card : cards) for (var type : new CardType[]{card.positive(), card.negative()}) {
+            if (type == null) continue;
+            String target = type == card.positive() ? card.target() : "";
+            String key = type.name() + ":" + target;
+            var previous = totals.get(key);
+            totals.put(key, new Effect(type, target, card.amount(type) + (previous == null ? 0 : previous.copies())));
+        }
+        return List.copyOf(totals.values());
+    }
+    public static String target(RandomSource random, CardType positive) {
+        if (positive == CardType.SKILLS) { var values = net.revilodev.aura.skills.SkillId.values(); return values[random.nextInt(values.length)].name(); }
+        if (positive == CardType.MASTERY) {
+            var values = Arrays.stream(net.revilodev.aura.abilities.AbilityId.values()).filter(id -> id.type() == net.revilodev.aura.abilities.AbilityNodeType.CORE).toList();
+            return values.get(random.nextInt(values.size())).name();
+        }
+        return "";
     }
 
     public record Snapshot(UUID runId, List<Card> hand, List<Card> cards, Map<String, String> loadouts, Phase phase, boolean preparingFloor, int pendingFloor) {
@@ -83,8 +117,11 @@ public final class DungeonDeck {
     public static Card pullCard(RandomSource random, Rarity rarity) {
         var positives = Arrays.stream(CardType.values()).filter(type -> !type.negative() && type != CardType.COINS && type != CardType.LOOT_CHANCE).toList();
         var negatives = Arrays.stream(CardType.values()).filter(CardType::negative).toList();
-        return new Card(rarity, positives.get(random.nextInt(positives.size())),
-                rarity == Rarity.LEGENDARY ? null : negatives.get(random.nextInt(negatives.size())));
+        var negative = rarity == Rarity.LEGENDARY ? null : negatives.get(random.nextInt(negatives.size()));
+        var positive = positives.get(random.nextInt(positives.size()));
+        if (negative == CardType.LOOT_QUANTITY_LOSS) positive = CardType.LOOT_QUALITY;
+        if (negative == CardType.LOOT_QUALITY_LOSS || negative == CardType.TREASURE_ROOM_LOSS) positive = CardType.LOOT_QUANTITY;
+        return new Card(rarity, positive, negative, target(random, positive));
     }
 
     public enum CardType {
@@ -95,7 +132,7 @@ public final class DungeonDeck {
         ENEMY_LEECH(true, 1, "Enemy Leech", "Enemies heal from damage dealt"),
         COINS(false, 5, "Coins", "Increases Coins earned"),
         LOOT_QUANTITY(false, 5, "Loot Quantity", "Increases tower loot quantity"),
-        LOOT_QUALITY(false, 5, "Loot Quality", "Improves tower loot quality"),
+        LOOT_QUALITY(false, 5, "Loot Rarity", "Improves tower loot rarity"),
         XP(false, 3, "XP", "Increases tower XP earned"),
         ELITES(true, 5, "Elite Encounters", "Adds percentage points to elite spawn chance"),
         LOOT_CHANCE(false, 5, "Loot Chance", "Adds percentage points to loot marker spawn chance"),
@@ -107,12 +144,15 @@ public final class DungeonDeck {
         PLAYER_DAMAGE(false, 5, "Damage", "Increases outgoing damage"),
         SOUL_AFFINITY(false, 5, "Soul affinity", "Increases souls gained"),
         REGENERATION(false, 1, "Regeneration", "Heals a percentage of maximum health every five seconds"),
-        MASTERY(false, 1, "Ability masteries", "Adds one to existing ability masteries"),
-        SKILLS(false, 1, "Skills", "Adds one to skills"),
+        MASTERY(false, 1, "Ability mastery", "Adds one to a specific existing ability mastery"),
+        SKILLS(false, 1, "Skill", "Adds one to a specific skill"),
         WEAPON_CHANCE(false, 5, "Weapon chance", "Improves weapon loot chance"),
         RUNE_CHANCE(false, 5, "Rune chance", "Improves rune loot chance"),
         MOB_WEAPONRY(true, 5, "Mob weaponry", "Improves enemy weapon chance"),
-        TREASURE_ROOMS(false, 1, "Treasure rooms", "Adds one treasure room to the next generated floor");
+        TREASURE_ROOMS(false, 1, "Treasure rooms", "Adds one treasure room to the next generated floor"),
+        LOOT_QUANTITY_LOSS(true, 5, "Loot Quantity", "Reduces tower loot quantity"),
+        LOOT_QUALITY_LOSS(true, 5, "Loot Rarity", "Reduces tower loot rarity"),
+        TREASURE_ROOM_LOSS(true, 1, "Treasure room", "Removes one treasure room from the next floor");
 
         private final boolean negative;
         private final int percentPerCopy;
@@ -130,7 +170,8 @@ public final class DungeonDeck {
         public int percentPerCopy() { return percentPerCopy; }
         public String title() { return title; }
         public String description() { return description; }
-        public boolean flat() { return this == MASTERY || this == SKILLS || this == TREASURE_ROOMS; }
+        public boolean economyLoss() { return this == LOOT_QUANTITY_LOSS || this == LOOT_QUALITY_LOSS || this == TREASURE_ROOM_LOSS; }
+        public boolean flat() { return this == MASTERY || this == SKILLS || this == TREASURE_ROOMS || this == TREASURE_ROOM_LOSS; }
         public String icon() {
             return switch (this) {
                 case ENEMY_HEALTH -> "stone_skin";
@@ -139,8 +180,8 @@ public final class DungeonDeck {
                 case ENEMY_SPEED -> "soul_speed";
                 case ENEMY_LEECH -> "leeching_chance";
                 case COINS -> "fortune";
-                case LOOT_QUANTITY -> "looting";
-                case LOOT_QUALITY -> "luck_of_the_sea";
+                case LOOT_QUANTITY, LOOT_QUANTITY_LOSS -> "looting";
+                case LOOT_QUALITY, LOOT_QUALITY_LOSS -> "luck_of_the_sea";
                 case XP -> "mystical_enlightenment";
                 case ELITES -> "aegis";
                 case LOOT_CHANCE -> "bonus_chance";
@@ -157,7 +198,7 @@ public final class DungeonDeck {
                 case WEAPON_CHANCE -> "sweeping_range";
                 case RUNE_CHANCE -> "catalysis";
                 case MOB_WEAPONRY -> "breach";
-                case TREASURE_ROOMS -> "fortune";
+                case TREASURE_ROOMS, TREASURE_ROOM_LOSS -> "fortune";
             };
         }
     }
@@ -212,7 +253,7 @@ public final class DungeonDeck {
                 cards.add(card);
                 pulledCards[card.positive().ordinal()]++;
             }
-            return new BoosterOption(Component.literal(tier.displayName()), Component.literal(cards.size() + " cards for your hand"), tier.difficulty(), pulledCards, tier.cost(), cards);
+            return new BoosterOption(Component.literal(tier.displayName()), Component.literal(cards.size() + " Cards"), tier.difficulty(), pulledCards, tier.cost(), cards);
         }
     }
 
@@ -221,7 +262,7 @@ public final class DungeonDeck {
     }
 
     public static final class RunState {
-        private final UUID ownerId;
+        private UUID ownerId;
         private final Set<UUID> participants;
         private final Map<UUID, Integer> participantLevels = new HashMap<>();
         private final Set<UUID> loadoutSelections = new HashSet<>();
@@ -260,7 +301,11 @@ public final class DungeonDeck {
         public void setBonusBoosterCards(int amount) { bonusBoosterCards = Math.max(0, amount); }
         public void setParticipantLevel(UUID playerId, int level) { if (participants.contains(playerId)) participantLevels.put(playerId, Math.max(1, level)); }
         public void addParticipant(UUID playerId) { participants.add(playerId); }
-        public void removeParticipant(UUID playerId) { if (!playerId.equals(ownerId)) { participants.remove(playerId); participantLevels.remove(playerId); loadoutSelections.remove(playerId); activeLoadouts.remove(playerId); } }
+        public void removeParticipant(UUID playerId) {
+            if (participants.size() <= 1) return;
+            participants.remove(playerId); participantLevels.remove(playerId); loadoutSelections.remove(playerId); activeLoadouts.remove(playerId);
+            if (playerId.equals(ownerId)) ownerId = participants.stream().min(java.util.Comparator.naturalOrder()).orElseThrow();
+        }
         public int averageParticipantLevel() { return (int) Math.round(participants.stream().mapToInt(id -> participantLevels.getOrDefault(id, 1)).average().orElse(1.0D)); }
         private void setBoosterOptions(List<BoosterOption> options) { boosterOptions = List.copyOf(options); phase = Phase.SELECTING_BOOSTER; }
         private void setLoadoutOptions(List<LoadoutOption> options) { loadoutOptions = List.copyOf(options); phase = Phase.SELECTING_LOADOUT; }
@@ -349,8 +394,8 @@ public final class DungeonDeck {
     private static void refreshCards(RunState run) {
         Arrays.fill(run.deckCardCounts, 0);
         for (Card card : run.cards) {
-            run.deckCardCounts[card.positive().ordinal()] += card.positive().flat() ? 1 : card.strength();
-            if (card.negative() != null) run.deckCardCounts[card.negative().ordinal()] += card.strength();
+            run.deckCardCounts[card.positive().ordinal()] += card.amount(card.positive());
+            if (card.negative() != null) run.deckCardCounts[card.negative().ordinal()] += card.amount(card.negative());
         }
         rebuildDeckModifiers(run);
     }
@@ -404,6 +449,8 @@ public final class DungeonDeck {
                 case COINS -> coins += amount;
                 case LOOT_QUANTITY -> quantity += amount;
                 case LOOT_QUALITY -> rarity += amount;
+                case LOOT_QUANTITY_LOSS -> quantity -= amount;
+                case LOOT_QUALITY_LOSS -> rarity -= amount;
                 case XP -> xp += amount;
                 default -> { }
             }

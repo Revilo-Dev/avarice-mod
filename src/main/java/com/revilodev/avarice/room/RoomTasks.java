@@ -29,6 +29,10 @@ public final class RoomTasks {
         var jobs = JOBS.get(server);
         return jobs != null && jobs.stream().anyMatch(job -> owner.equals(job.owner()));
     }
+    public static boolean busy(MinecraftServer server) {
+        var jobs = JOBS.get(server);
+        return jobs != null && !jobs.isEmpty();
+    }
 
     public static boolean cancel(MinecraftServer server, UUID owner) {
         var jobs = JOBS.get(server);

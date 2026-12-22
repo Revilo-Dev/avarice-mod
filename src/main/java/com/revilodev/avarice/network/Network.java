@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "17";
+    public static final String PROTOCOL_VERSION = "21";
 
     private static final Gson GSON = new Gson();
 
@@ -29,6 +29,18 @@ public final class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(BoosterDrawPayload.TYPE, BoosterDrawPayload.CODEC, (payload, context) -> context.enqueueWork(() ->
+                        invokeClient("com.revilodev.avarice.client.BoosterClient", "apply", BoosterDrawPayload.class, payload)))
+                .playBidirectional(CompletionStash.TYPE, CompletionStash.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.flow() == net.minecraft.network.protocol.PacketFlow.CLIENTBOUND)
+                        invokeClient("com.revilodev.avarice.client.DungeonCompleteClient", "stashed", CompletionStash.class, payload);
+                    else if (payload.count() == -1 && context.player() instanceof ServerPlayer player)
+                        PacketDistributor.sendToPlayer(player, new CompletionStash(com.revilodev.avarice.stash.RunStash.collect(player)));
+                }))
+                .playBidirectional(BailPayload.TYPE, BailPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) com.revilodev.avarice.dungeon.Portals.answer(player, payload);
+                }))
+                .playToClient(KeysPayload.TYPE, KeysPayload.CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.KeysClient", "apply", KeysPayload.class, payload)))
                 .playToClient(DebugPayload.TYPE, DebugPayload.CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.DebugMenu", "apply", DebugPayload.class, payload)))
                 .playToClient(SurveyPayload.TYPE, SurveyPayload.CODEC, (payload, context) -> context.enqueueWork(() ->
                         invokeClient("com.revilodev.avarice.client.SurveyClient", "apply", SurveyPayload.class, payload)))
@@ -142,7 +154,7 @@ public final class Network {
         int[] counts = state.deckCardCounts();
         java.util.ArrayList<Integer> values = new java.util.ArrayList<>(counts.length);
         for (int count : counts) values.add(Math.max(0, count));
-        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(state.phase() == DungeonDeck.Phase.ACTIVE, DungeonDeck.deckCapacity(state), DungeonDeck.deckCardCount(state), values));
+        PacketDistributor.sendToPlayer(player, new DungeonModifiersPayload(state.phase() == DungeonDeck.Phase.ACTIVE, DungeonDeck.deckCapacity(state), DungeonDeck.deckCardCount(state), values, state.cards()));
     }
 
     public static void clearDungeonModifiers(ServerPlayer player) {
@@ -154,6 +166,7 @@ public final class Network {
     }
 
     public static void sendDungeonComplete(ServerPlayer player, DungeonCompletePayload payload) {
+        com.revilodev.avarice.stash.RunStash.offer(player, payload.survived());
         PacketDistributor.sendToPlayer(player, payload);
     }
 
@@ -248,7 +261,15 @@ public final class Network {
                     }
                     editor.setMarker(marker);
                     RoomAuthoring.message(player, "Marker updated at " + payload.pos().toShortString());
-                } else if (payload.mode() == 0 && state.is(AvariceBlocks.ROOM_CONTROLLER.get())) {
+                } else if (payload.mode() == 0 && (state.is(AvariceBlocks.ROOM_CONTROLLER.get()) || editor.isController() && payload.action().equals("delete"))) {
+                    if (payload.action().equals("delete")) {
+                        var expected = GSON.fromJson(payload.form(), RoomEditData.Controller.class);
+                        if (!editor.controller().equals(expected) || !java.util.Objects.equals(payload.first().orElse(null), editor.first())
+                                || !java.util.Objects.equals(payload.second().orElse(null), editor.second()))
+                            throw new IllegalArgumentException("Structure settings changed. Reopen the editor before deleting.");
+                        RoomAuthoring.delete(player, editor);
+                        return;
+                    }
                     if (payload.action().equals("refresh")) {
                         if (StructureWorld.isGallery(level)) StructureWorld.refresh(level, player, false);
                         else {

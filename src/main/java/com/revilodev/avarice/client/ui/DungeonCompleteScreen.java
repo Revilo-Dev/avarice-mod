@@ -28,11 +28,41 @@ public final class DungeonCompleteScreen extends Screen {
     private final DungeonCompletePayload payload;
     private int revealed;
     private int activeTick;
-    private int lootPage;
+    private double lootRow;
+    private boolean draggingLoot;
+    private double dragOffset;
+    private SliceButton stashButton;
+    private boolean stashPending;
+    private boolean stashDone;
+    private String stashLabel = "Stash";
 
     public DungeonCompleteScreen(DungeonCompletePayload payload) {
         super(Component.literal(payload.survived() ? "Tower Complete" : "You Died"));
         this.payload = payload;
+    }
+
+    @Override protected void init() {
+        draggingLoot = false;
+        int left = (width - GUI_WIDTH) / 2;
+        int top = (height - GUI_HEIGHT) / 2;
+        stashButton = addRenderableWidget(new SliceButton(left + 120, top + 132, 72, 14, Component.literal(stashLabel), button -> {
+            stashPending = true;
+            stashLabel = "Stashing";
+            button.setMessage(Component.literal(stashLabel));
+            button.active = false;
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new com.revilodev.avarice.network.CompletionStash(-1));
+        }));
+        stashButton.active = payload.survived() && !stashPending && !stashDone;
+    }
+
+    public void stashed(int count) {
+        stashPending = false;
+        stashDone = true;
+        stashLabel = count > 0 ? "Stashed" : count == 0 ? "Empty" : "Unavailable";
+        if (stashButton != null) {
+            stashButton.setMessage(Component.literal(stashLabel));
+            stashButton.active = false;
+        }
     }
 
     @Override
@@ -56,7 +86,7 @@ public final class DungeonCompleteScreen extends Screen {
         graphics.pose().scale(1.25F);
         graphics.text(font, title, -font.width(title) / 2, 0, payload.survived() ? 0xFFF3D78A : 0xFFFF7777, true);
         graphics.pose().popMatrix();
-        centered(graphics, "Floor " + payload.floor(), left + 60, top + 25, 0xFFFFE36B, false);
+        centered(graphics, "Floor " + payload.floor(), left + 60, top + 31, 0xFFFFE36B, false);
 
         String[] labels = {"Time", "Floor", "Coins", "Mobs killed", "Rewards", "Damage dealt", "Damage taken", "Distance", "Jumps", "Levels gained"};
         String[] values = {formatTime(payload.timeSpentTicks()), Integer.toString(payload.floor()), Long.toString(payload.coinsEarned()),
@@ -67,28 +97,31 @@ public final class DungeonCompleteScreen extends Screen {
         for (int index = 0; index < labels.length; index++) {
             float progress = index < revealed ? 1.0F : index == revealed ? Mth.clamp(activeTick / 6.0F, 0.0F, 1.0F) : 0.0F;
             if (progress <= 0.0F) continue;
-            int y = top + 36 + index * 8;
+            int y = top + 42 + index * 8;
             text(graphics, labels[index] + ":", left + 8, y, 0xFFB7C5DD);
             text(graphics, animated(values[index], progress), left + 80, y, 0xFFF6D37A);
         }
 
-        for (int index = 0; index < SLOT_COUNT; index++) {
+        graphics.enableScissor(left + 120, top + 41, left + 192, top + 131);
+        int firstRow = (int)Math.floor(lootRow);
+        for (int index = 0; index < SLOT_COUNT + SLOT_COLUMNS; index++) {
             int slotX = left + 120 + (index % SLOT_COLUMNS) * SLOT_SIZE;
-            int slotY = top + 41 + (index / SLOT_COLUMNS) * SLOT_SIZE;
+            int slotY = top + 41 + (firstRow + index / SLOT_COLUMNS) * SLOT_SIZE - (int)Math.round(lootRow * SLOT_SIZE);
             graphics.blit(RenderPipelines.GUI_TEXTURED, SLOT, slotX, slotY, 0, 0, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
-            int itemIndex = lootPage * SLOT_COUNT + index;
+            int itemIndex = firstRow * SLOT_COLUMNS + index;
             if (itemIndex < payload.loot().size()) {
                 ItemStack stack = payload.loot().get(itemIndex);
                 graphics.item(stack, slotX + 1, slotY + 1, itemIndex);
                 graphics.itemDecorations(font, stack, slotX + 1, slotY + 1);
             }
         }
-        int pageCount = Math.max(1, (payload.loot().size() + SLOT_COUNT - 1) / SLOT_COUNT);
-        centered(graphics, "Loot " + (lootPage + 1) + "/" + pageCount, left + 156, top + 30, 0xFFB7C5DD, false);
-        text(graphics, "Value: " + payload.lootValue(), left + 8, top + 126, 0xFFF6D37A);
-        if (pageCount > 1) {
-            text(graphics, "<", left + 114, top + 30, 0xFFFFE36B);
-            text(graphics, ">", left + 184, top + 30, 0xFFFFE36B);
+        graphics.disableScissor();
+        centered(graphics, "Loot", left + 156, top + 30, 0xFFB7C5DD, false);
+        if (maxLootRow() > 0) {
+            int thumb = thumbHeight();
+            int thumbY = top + 41 + (int)Math.round(lootRow / maxLootRow() * (90 - thumb));
+            graphics.fill(left + 194, top + 41, left + 197, top + 131, 0xFF252233);
+            graphics.fill(left + 194, thumbY, left + 197, thumbY + thumb, 0xFFAF98D5);
         }
 
         var levelDisplay = LevelUpClientApi.getLocalLevelProgressDisplay();
@@ -102,29 +135,54 @@ public final class DungeonCompleteScreen extends Screen {
         }
         graphics.fill(left + 8, top + 148, left + 192, top + 159, 0x603366FF);
         centered(graphics, Integer.toString(levelDisplay == null ? 0 : levelDisplay.level()), left + GUI_WIDTH / 2, top + 150, 0xFFFFFFFF, true);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int left = (width - GUI_WIDTH) / 2;
         int top = (height - GUI_HEIGHT) / 2;
-        int pageCount = Math.max(1, (payload.loot().size() + SLOT_COUNT - 1) / SLOT_COUNT);
-        if (event.button() == 0 && pageCount > 1 && event.y() >= top + 22 && event.y() <= top + 39) {
-            if (event.x() >= left + 108 && event.x() < left + 126) {
-                lootPage = Math.max(0, lootPage - 1);
-                return true;
-            }
-            if (event.x() >= left + 178 && event.x() < left + 196) {
-                lootPage = Math.min(pageCount - 1, lootPage + 1);
-                return true;
-            }
+        if (event.button() == 0 && maxLootRow() > 0 && event.x() >= left + 192 && event.x() < left + 199 && event.y() >= top + 41 && event.y() < top + 131) {
+            int thumb = thumbHeight();
+            double thumbY = top + 41 + lootRow / maxLootRow() * (90 - thumb);
+            dragOffset = event.y() >= thumbY && event.y() < thumbY + thumb ? event.y() - thumbY : thumb / 2.0;
+            draggingLoot = true;
+            dragLoot(event.y());
+            return true;
         }
+        if (super.mouseClicked(event, doubleClick)) return true;
         if (!payload.survived() && revealed < 10) {
             revealed = 10;
             activeTick = 0;
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return false;
+    }
+
+    private int maxLootRow() { return Math.max(0, (payload.loot().size() + SLOT_COLUMNS - 1) / SLOT_COLUMNS - 5); }
+    private int thumbHeight() { return Math.max(12, 90 * 5 / Math.max(5, (payload.loot().size() + SLOT_COLUMNS - 1) / SLOT_COLUMNS)); }
+    private void dragLoot(double mouseY) {
+        int top = (height - GUI_HEIGHT) / 2;
+        lootRow = Math.clamp((mouseY - top - 41 - dragOffset) / (90 - thumbHeight()) * maxLootRow(), 0, maxLootRow());
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        int left = (width - GUI_WIDTH) / 2;
+        int top = (height - GUI_HEIGHT) / 2;
+        if (x >= left + 120 && x < left + 199 && y >= top + 41 && y < top + 131) {
+            lootRow = Math.clamp(lootRow - vertical, 0, maxLootRow());
+            return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!draggingLoot) return super.mouseDragged(event, dx, dy);
+        dragLoot(event.y());
+        return true;
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (!draggingLoot) return super.mouseReleased(event);
+        draggingLoot = false;
+        return true;
     }
 
     @Override public boolean isPauseScreen() { return false; }

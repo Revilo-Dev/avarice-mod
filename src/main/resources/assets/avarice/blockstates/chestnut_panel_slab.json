@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "avarice:block/chestnut_panel_slab"
+    },
+    "type=double": {
+      "model": "avarice:block/chestnut_panel"
+    },
+    "type=top": {
+      "model": "avarice:block/chestnut_panel_slab_top"
+    }
+  }
+}

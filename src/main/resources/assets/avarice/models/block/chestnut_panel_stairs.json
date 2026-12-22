@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "avarice:block/wooden_panels/chestnut-panel-top",
+    "top": "avarice:block/wooden_panels/chestnut-panel-top",
+    "side": "avarice:block/wooden_panels/chestnut-panel"
+  }
+}

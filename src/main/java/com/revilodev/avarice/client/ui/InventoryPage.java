@@ -41,4 +41,9 @@ abstract class InventoryPage extends AbstractContainerScreen<AvariceInventoryMen
         return super.isHovering(x, y, w, h, mx, my);
     }
     protected final boolean inView(double x, double y) { return isHovering(VIEW_X, VIEW_Y, VIEW_WIDTH, VIEW_HEIGHT, x, y); }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (inView(x, y)) for (var child : children())
+            if (child.isMouseOver(x, y) && child.mouseScrolled(x, y, horizontal, vertical)) return true;
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
 }

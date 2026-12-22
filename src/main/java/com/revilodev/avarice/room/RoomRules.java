@@ -18,7 +18,7 @@ public record RoomRules(String theme, List<RoomType> sequence, int attempts, int
         if (theme.isBlank() || sequence.size() < 2 || sequence.size() > 64 || sequence.getFirst() != RoomType.ENTRY_ROOM
                 || sequence.getLast() != RoomType.EXIT_ROOM || attempts < 1 || attempts > 100_000
                 || startingRooms < 2 || growth < 1.0D || !Double.isFinite(growth)
-                || minimumExitDistance < 1 || treasureRooms < 1) {
+                || minimumExitDistance < 1 || treasureRooms < 0) {
             throw new IllegalArgumentException("Invalid tower generation rules");
         }
     }
@@ -45,9 +45,11 @@ public record RoomRules(String theme, List<RoomType> sequence, int attempts, int
     }
 
     public RoomRules withTreasures(int floor, int bonus) {
-        if (bonus < 0 || bonus > 512) throw new IllegalArgumentException("invalid treasure room bonus");
-        return new RoomRules(theme, sequence, attempts, Math.addExact(roomCount(floor), bonus), 1,
-                minimumExitDistance, Math.addExact(treasureRooms, bonus));
+        if (bonus < -512 || bonus > 512) throw new IllegalArgumentException("invalid treasure room bonus");
+        int adjusted = Math.max(0, Math.addExact(treasureRooms, bonus));
+        int change = adjusted - treasureRooms;
+        return new RoomRules(theme, sequence, attempts, Math.max(3, Math.addExact(roomCount(floor), change)), 1,
+                minimumExitDistance, adjusted);
     }
 
     public String connectionId(int floor) {

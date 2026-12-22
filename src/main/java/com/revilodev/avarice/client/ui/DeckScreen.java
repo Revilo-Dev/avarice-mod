@@ -42,13 +42,9 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
 
     @Override protected void init() {
         super.init();
-        cardWidth = Math.min(58, Math.max(30, (height - 95) / 4f));
-        cardHeight = cardWidth * 103 / 76;
-        visible = Math.max(1, (int)((Math.min(600, width - 24) + 4) / (cardWidth + 4)));
-        handY = Math.max(28, height / 2f - 39);
-        panelY = Math.min(height - cardHeight - 60, handY + cardHeight + 14);
-        handY = Math.min(handY, panelY - cardHeight - 14);
-        deckY = panelY + 24;
+        var layout = CardLayout.of(width, height);
+        cardWidth = layout.cardWidth(); cardHeight = layout.cardHeight(); visible = layout.visible();
+        handY = layout.handY(); panelY = layout.panelY(); deckY = panelY + 24;
         handOffset = Math.min(handOffset, Math.max(0, menu.hand().size() - visible));
         deckOffset = Math.min(deckOffset, Math.max(0, menu.deck().size() - visible));
         addRenderableWidget(Button.builder(Component.literal("Modifications"), b -> modifications = !modifications).bounds(width - 116, 8, 108, 20).build());
@@ -64,9 +60,13 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         var cards = hand ? menu.hand() : menu.deck();
         int offset = hand ? handOffset : deckOffset;
         float y = hand ? handY : deckY;
-        if (my < y || my >= y + cardHeight) return -1;
-        for (int local = Math.min(visible, cards.size() - offset) - 1; local >= 0; local--)
-            if (mx >= x(local, hand ? cards.size() - offset : menu.capacity() - offset) && mx < x(local, hand ? cards.size() - offset : menu.capacity() - offset) + cardWidth) return offset + local;
+        for (int local = Math.min(visible, cards.size() - offset) - 1; local >= 0; local--) {
+            int index = offset + local;
+            var position = positions.get(key(hand, index));
+            float cardX = position == null ? x(local, hand ? cards.size() - offset : menu.capacity() - offset) : position[0];
+            float cardY = position == null ? y : position[1];
+            if (mx >= cardX && mx < cardX + cardWidth && my >= cardY - 5 && my < cardY + cardHeight) return index;
+        }
         return -1;
     }
     public boolean holdingCard() { return dragging >= 0; }
@@ -83,6 +83,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
                 if (index >= 0) {
                     dragging = index; fromHand = hand;
                     moved = false; pickupX = event.x(); pickupY = event.y();
+                    pointerX = (int)event.x(); pointerY = (int)event.y();
                     pickupStarted = System.nanoTime();
                     setDragging(true);
                     grabX = (float)event.x() - x(index - (hand ? handOffset : deckOffset), (hand ? menu.hand().size() - handOffset : menu.capacity() - deckOffset));
@@ -95,11 +96,14 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) {
         if (dragging < 0) return super.mouseReleased(event);
+        if (event.button() != 0) return false;
+        moved |= Math.hypot(event.x() - pickupX, event.y() - pickupY) > 3;
         if (!moved) return true;
         return drop(event);
     }
     private boolean drop(MouseButtonEvent event) {
         setDragging(false);
+        pointerX = (int)event.x(); pointerY = (int)event.y();
         if (modifications && event.x() > width - overlayWidth() && event.y() > 30) { dragging = -1; return true; }
         if (event.y() >= panelY && event.y() < height - 30 && (!modifications || event.x() < width - overlayWidth())) {
             int target = -1;
@@ -130,7 +134,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
             if (sy > 0 && deckCard >= 0) { send(512 + deckCard); return true; }
         }
         int delta = sy > 0 ? -1 : 1;
-        if (modifications && mx > width - overlayWidth()) effectsOffset = Math.clamp(effectsOffset + delta, 0, DungeonDeck.CardType.values().length - 1);
+        if (modifications && mx > width - overlayWidth()) effectsOffset = Math.clamp(effectsOffset + delta, 0, Math.max(0, DungeonDeck.effects(menu.deck()).size() - 1));
         else if (my < panelY) handOffset = Math.clamp(handOffset + delta, 0, Math.max(0, menu.hand().size() - visible));
         else deckOffset = Math.clamp(deckOffset + delta, 0, Math.max(0, menu.deck().size() - visible));
         return true;
@@ -140,6 +144,20 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         previous.clear(); previous.putAll(positions);
         if (dragging >= 0) previous.put(key(fromHand, dragging), new float[]{pointerX - grabX, pointerY - grabY});
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+    public static void finishDraw(java.util.List<DungeonDeck.Card> hand, int width, int height) {
+        long now = System.nanoTime();
+        lastUpdate = now; opening = now - 2_000_000_000L;
+        handOffset = deckOffset = effectsOffset = 0;
+        previous.clear();
+        var layout = CardLayout.of(width, height);
+        var copies = new java.util.HashMap<DungeonDeck.Card, Integer>();
+        for (int index = 0; index < hand.size(); index++) {
+            var card = hand.get(index);
+            int occurrence = copies.getOrDefault(card, 0);
+            copies.put(card, occurrence + 1);
+            previous.put(card + ":" + occurrence, new float[]{layout.x(index, hand.size(), width), layout.handY()});
+        }
     }
     private float elapsed() { return (System.nanoTime() - opening) / 1_000_000_000f; }
     private String key(boolean hand, int index) {
@@ -153,9 +171,11 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         return card.toString() + ":" + (hand ? occurrence : copy + occurrence);
     }
     @Override public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        extractBlurredBackground(g);
         super.extractBackground(g, mx, my, partial);
         lastUpdate = System.nanoTime();
         pointerX = mx; pointerY = my;
+        if (dragging >= 0) moved |= Math.hypot(mx - pickupX, my - pickupY) > 3;
         float elapsed = elapsed();
         float slide = Math.clamp((elapsed - .75f) / .4f, 0, 1);
         slide = 1 - (float)Math.pow(1 - slide, 3);
@@ -191,17 +211,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         }
     }
     private void drawCard(GuiGraphicsExtractor g, DungeonDeck.Card card, float x, float y, float scale) {
-        int color = switch(card.rarity()) { case COMMON -> 0xFFBAB4AD; case UNCOMMON -> 0xFF78CB83; case RARE -> 0xFF75AFFF; case EPIC -> 0xFFD78BFA; case LEGENDARY -> 0xFFFFD06F; };
-        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(cardWidth / 76 * scale);
-        var frame = Identifier.parse("avarice:textures/gui/cards/stat-card.png");
-        g.blit(RenderPipelines.GUI_TEXTURED, frame, 0, 0, 0, 0, 76, 103, 76, 103);
-        g.pose().pushMatrix(); g.pose().translate(6, 3); g.pose().scale(4);
-        g.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse("avarice:textures/gui/icons/" + card.positive().icon() + ".png"), 0, 0, 0, 0, 16, 16, 16, 16);
-        g.pose().popMatrix();
-        centered(g, card.rarity().name(), 70, color, .7f);
-        centered(g, card.effectText(card.positive()), 82, 0xFFABEBB1, .5f);
-        centered(g, card.negative() == null ? "No drawback" : "- " + card.negative().title() + " +" + card.strength() * card.negative().percentPerCopy() + "%", 93, card.negative() == null ? 0xFFF3D78A : 0xFFF19B9B, .5f);
-        g.pose().popMatrix();
+        CardView.draw(g, font, card, x, y, cardWidth, scale);
     }
     private void centered(GuiGraphicsExtractor g, String text, int y, int color, float scale) {
         g.pose().pushMatrix(); g.pose().translate(38, y); g.pose().scale(scale);
@@ -221,20 +231,14 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         int x = width - overlayWidth();
         UiTextures.panel(g, x, 31, overlayWidth(), height - 35);
         g.text(font, "DECK MODIFICATIONS", x + 8, 40, 0xFFF3D78A, true);
-        var totals = new java.util.EnumMap<DungeonDeck.CardType, Integer>(DungeonDeck.CardType.class);
-        for(var card : menu.deck()) {
-            int value = card.positive().flat() ? 1 : card.strength() * card.positive().percentPerCopy();
-            totals.merge(card.positive(), value, Integer::sum);
-            if(card.negative() != null) totals.merge(card.negative(), card.strength() * card.negative().percentPerCopy(), Integer::sum);
-        }
+        var totals = DungeonDeck.effects(menu.deck());
         int row = 0, skip = effectsOffset;
-        for(var entry : totals.entrySet()) {
+        for(var entry : totals) {
             if(skip-- > 0) continue;
             int y = 58 + row++ * 19; if(y > height - 28) break;
-            boolean rank = entry.getKey().flat();
-            String text = entry.getKey().negative() ? "- " + entry.getKey().title() + " +" + entry.getValue() + "%" : "+ " + entry.getValue() + (rank ? " " : "% ") + entry.getKey().title();
+            String text = entry.text();
             g.pose().pushMatrix(); g.pose().translate(x + 8, y); g.pose().scale(.75f);
-            g.text(font, text, 0, 0, entry.getKey().negative() ? 0xFFF19B9B : 0xFFABEBB1, false); g.pose().popMatrix();
+            g.text(font, text, 0, 0, entry.type().negative() ? 0xFFF19B9B : 0xFFABEBB1, false); g.pose().popMatrix();
         }
         if(totals.isEmpty()) g.text(font, "No cards equipped", x + 8, 60, 0xFFBFB8C7, false);
     }

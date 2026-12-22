@@ -24,7 +24,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
 public final class AvariceModelProvider extends ModelProvider {
-    private static final Material GATEWAY_TEXTURE = new Material(Identifier.withDefaultNamespace("block/crying_obsidian"));
 
     public AvariceModelProvider(PackOutput output) {
         super(output, Avarice.MODID);
@@ -52,36 +51,32 @@ public final class AvariceModelProvider extends ModelProvider {
         }
         blockModels.createTrivialBlock(AvariceBlocks.ARCHIVE.get(), TexturedModel.CUBE.updateTexture(
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/chiseled_bookshelf_occupied")))));
-        blockModels.createTrivialBlock(AvariceBlocks.STASH.get(), TexturedModel.CUBE.updateTexture(
-                mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/blue_shulker_box")))));
+        blockModels.createTrivialBlock(AvariceBlocks.STASH.get(), TexturedModel.CUBE_BOTTOM_TOP.updateTexture(mapping -> mapping
+                .put(TextureSlot.SIDE, new Material(Identifier.parse("avarice:block/stash/side-stash")))
+                .put(TextureSlot.TOP, new Material(Identifier.parse("avarice:block/stash/top-stash")))
+                .put(TextureSlot.BOTTOM, new Material(Identifier.parse("avarice:block/stash/bottom-stash")))));
         blockModels.createTrivialBlock(AvariceBlocks.ROOM_CONTROLLER.get(), TexturedModel.CUBE.updateTexture(
                 mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.fromNamespaceAndPath("avarice", "block/dev/structure")))));
         markerModels(blockModels);
         blockModels.createAirLikeBlock(AvariceBlocks.DUNGEON_SPACE.get(), Items.BARRIER);
         itemModels.generateFlatItem(AvariceItems.DUNGEON_SPACE.get(), Items.BARRIER, flat);
-        blockModels.createTrivialBlock(
-                AvariceBlocks.DUNGEON_GATEWAY.get(),
-                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, GATEWAY_TEXTURE))
-        );
-        blockModels.createTrivialBlock(
-                AvariceBlocks.DUNGEON_EXIT.get(),
-                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL, new Material(Identifier.withDefaultNamespace("block/lodestone_top"))))
-        );
-        blockModels.createTrivialBlock(
-                AvariceBlocks.NEXT_FLOOR.get(),
-                TexturedModel.CUBE.updateTexture(mapping -> mapping.put(TextureSlot.ALL,
-                        new Material(Identifier.fromNamespaceAndPath(Avarice.MODID, "block/next_floor"))))
-        );
+        for (var portal : java.util.List.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.NEXT_FLOOR, AvariceBlocks.EARLY_EXIT)) {
+            blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(portal.get()).with(
+                    PropertyDispatch.initial(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS)
+                            .select(net.minecraft.core.Direction.Axis.X, BlockModelGenerators.plainVariant(Identifier.parse("avarice:block/tower_portal_ns")))
+                            .select(net.minecraft.core.Direction.Axis.Z, BlockModelGenerators.plainVariant(Identifier.parse("avarice:block/tower_portal_ew")))));
+            blockModels.registerSimpleItemModel(portal.get(), Identifier.parse("avarice:block/tower_portal_ns"));
+        }
     }
 
     @Override
     protected Stream<? extends Holder<Block>> getKnownBlocks() {
-        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.NEXT_FLOOR, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.DUNGEON_SPACE);
+        return Stream.of(AvariceBlocks.DUNGEON_GATEWAY, AvariceBlocks.DUNGEON_EXIT, AvariceBlocks.NEXT_FLOOR, AvariceBlocks.EARLY_EXIT, AvariceBlocks.STASH, AvariceBlocks.ARCHIVE, AvariceBlocks.DAYLIGHT, AvariceBlocks.ROOM_CONTROLLER, AvariceBlocks.ROOM_MARKER, AvariceBlocks.DUNGEON_SPACE);
     }
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
-        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.NEXT_FLOOR, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH, AvariceItems.POUCH_8, AvariceItems.POUCH_16, AvariceItems.POUCH_32,
+        return Stream.concat(AvariceItems.MATERIALS.stream(), Stream.of(AvariceItems.DUNGEON_GATEWAY, AvariceItems.DUNGEON_EXIT, AvariceItems.NEXT_FLOOR, AvariceItems.EARLY_EXIT, AvariceItems.STASH, AvariceItems.ARCHIVE, AvariceItems.POUCH, AvariceItems.POUCH_8, AvariceItems.POUCH_16, AvariceItems.POUCH_32,
                 AvariceItems.COIN_PILE, AvariceItems.KNOWLEDGE_BOOK, AvariceItems.KNOWLEDGE_BOOK_BLOCK, AvariceItems.LOOT_CRATE, AvariceItems.DAYLIGHT, AvariceItems.ROOM_CONTROLLER, AvariceItems.DUNGEON_SPACE));
     }
 

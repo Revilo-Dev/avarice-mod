@@ -9,6 +9,7 @@
     "AbilityRankMixin",
     "SkillLevelMixin",
     "InventoryMixin",
+    "RunicShieldMixin",
     "SlotMixin",
     "MenuMixin",
     "PlayerActionMixin"

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "avarice:block/wooden_panels/mahogany-planks",
+    "top": "avarice:block/wooden_panels/mahogany-planks",
+    "side": "avarice:block/wooden_panels/mahogany-planks"
+  }
+}

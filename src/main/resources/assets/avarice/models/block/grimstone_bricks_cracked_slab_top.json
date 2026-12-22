@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "avarice:block/grimstone/grimstone-bricks-cracked",
+    "top": "avarice:block/grimstone/grimstone-bricks-cracked",
+    "side": "avarice:block/grimstone/grimstone-bricks-cracked"
+  }
+}

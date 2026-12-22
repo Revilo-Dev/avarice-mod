@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "avarice:block/grimstone/grimstone-bricks",
+    "top": "avarice:block/grimstone/grimstone-bricks",
+    "side": "avarice:block/grimstone/grimstone-bricks"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:polished_grimstone_wall",
+    "avarice:grimstone_tiles_cracked_wall",
+    "avarice:grimstone_tiles_wall",
+    "avarice:grimstone_tile_cracked_wall",
+    "avarice:grimstone_tile_wall",
+    "avarice:grimstone_bricks_cracked_wall",
+    "avarice:grimstone_bricks_wall",
+    "avarice:grimstone_wall"
+  ]
+}

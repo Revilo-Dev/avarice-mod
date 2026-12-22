@@ -10,9 +10,12 @@ public final class AvariceLanguageProvider extends LanguageProvider {
     public AvariceLanguageProvider(PackOutput output) { super(output, Avarice.MODID, "en_us"); }
 
     @Override protected void addTranslations() {
-        add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Tower Gateway");
-        add(AvariceBlocks.DUNGEON_EXIT.get(), "Tower Exit");
-        add(AvariceBlocks.NEXT_FLOOR.get(), "Next Floor");
+        add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Tower Entry Portal");
+        add(AvariceBlocks.DUNGEON_EXIT.get(), "Tower Exit Portal");
+        add(AvariceBlocks.NEXT_FLOOR.get(), "Next Floor Portal");
+        add(AvariceBlocks.EARLY_EXIT.get(), "Early Dungeon Exit Portal");
+        add("message.avarice.run.bailed", "You bailed from the tower. Your starting loadout was restored; run rewards were forfeited.");
+        add("message.avarice.run.bail_snapshot_missing", "This run predates bailout tracking. Start a new run to use the early exit safely.");
         add(AvariceBlocks.STASH.get(), "Stash");
         add(AvariceBlocks.ARCHIVE.get(), "Archive Keeper");
         add(AvariceBlocks.DAYLIGHT.get(), "Daylight Generator");
@@ -21,7 +24,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         AvariceItems.BATTLEAXES.forEach((material, item) -> add(item.get(), java.util.Arrays.stream(material.split("_")).map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1)).collect(java.util.stream.Collectors.joining(" ")) + " Battleaxe"));
         add("itemGroup.avarice.blocks", "Avarice Blocks");
         AvariceBlocks.DECOR.forEach((id, block) -> add(block.get(), title(id)));
-        AvariceItems.LOOT.forEach((id, item) -> add(item.get(), title(id)));
+        AvariceItems.LOOT.forEach((id, item) -> add(item.get(), id.equals("heart") ? "Heart Stone" : title(id)));
         add(AvariceBlocks.BOOKSHELF.get(), "Archive Bookshelf");
         AvariceBlocks.CARPETS.forEach((name, block) -> add(block.get(), java.util.Arrays.stream(name.split("_")).map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1)).collect(java.util.stream.Collectors.joining(" ")) + " Carpet"));
         add(AvariceBlocks.MINI_CONTROLLER.get(), "Mini Structure");

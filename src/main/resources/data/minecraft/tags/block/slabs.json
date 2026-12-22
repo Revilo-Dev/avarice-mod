@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:chestnut_panel_slab",
+    "avarice:chestnut_planks_slab",
+    "avarice:mahogany_panel_slab",
+    "avarice:mahogany_planks_slab",
+    "avarice:timber_panel_slab",
+    "avarice:timber_planks_slab",
+    "avarice:willow_panel_slab",
+    "avarice:willow_planks_slab",
+    "avarice:polished_grimstone_slab",
+    "avarice:grimstone_tiles_cracked_slab",
+    "avarice:grimstone_tiles_slab",
+    "avarice:grimstone_tile_cracked_slab",
+    "avarice:grimstone_tile_slab",
+    "avarice:grimstone_bricks_cracked_slab",
+    "avarice:grimstone_bricks_slab",
+    "avarice:grimstone_slab"
+  ]
+}

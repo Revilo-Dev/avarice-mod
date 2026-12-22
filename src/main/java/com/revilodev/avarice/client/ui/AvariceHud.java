@@ -30,6 +30,9 @@ public final class AvariceHud {
     private static final int HOTBAR_START_X = 2;
     private static final int HOTBAR_SLOT_Y = 21;
     private static final int SLOT_CONTENT_INSET = 1;
+    private static LevelBar levelBar = new LevelBar();
+    private static java.util.UUID barPlayer;
+    private static long barFrame;
     private AvariceHud() { }
 
     public static void renderOrVanilla(GuiLayer vanillaLayer, GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
@@ -62,6 +65,7 @@ public final class AvariceHud {
         renderModifiers(graphics, minecraft.font, player);
         renderParty(graphics, minecraft.font);
         renderEnemyCounter(graphics, minecraft.font);
+        renderKeys(graphics, minecraft.font, player);
         renderQuiver(graphics, minecraft.font, player, x, y);
         com.revilodev.avarice.client.SurveyClient.render(graphics);
         ScreenInspectorOverlay.renderCursorCoordinates(graphics);
@@ -88,16 +92,23 @@ public final class AvariceHud {
         if (!EnemyCounterClient.visible()) return;
         String value = "Enemies remaining: " + EnemyCounterClient.remaining();
         int x = graphics.guiWidth() - font.width(value) - 8;
-        graphics.fill(x - 5, 4, graphics.guiWidth() - 4, 19, 0xA0101010);
-        graphics.text(font, value, x, 8, 0xFFFF7777, true);
+        int y = com.revilodev.avarice.client.KeysClient.active() ? 28 : 8;
+        graphics.fill(x - 5, y - 4, graphics.guiWidth() - 4, y + 11, 0xA0101010);
+        graphics.text(font, value, x, y, 0xFFFF7777, true);
+    }
+    private static void renderKeys(GuiGraphicsExtractor graphics, Font font, Player player) {
+        if (!player.level().dimension().equals(AvariceDimensions.DUNGEON) || !com.revilodev.avarice.client.KeysClient.active()) return;
+        String value = "Keys: " + com.revilodev.avarice.client.KeysClient.count();
+        int x = graphics.guiWidth() - font.width(value) - 8;
+        graphics.text(font, value, x, 8, 0xFFFFD56B, true);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse("minecraft:textures/item/trial_key.png"), x - 19, 4, 0, 0, 16, 16, 16, 16);
     }
 
     private static void renderModifiers(GuiGraphicsExtractor graphics, Font font, Player player) {
         if (!DungeonModifiersClient.active() || !player.level().dimension().equals(AvariceDimensions.DUNGEON)
                 || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
-        var counts = DungeonModifiersClient.cardCounts();
-        var types = com.revilodev.avarice.dungeon.DungeonDeck.CardType.values();
-        int entries = (int) counts.stream().filter(count -> count > 0).count();
+        var effects = DungeonModifiersClient.effects();
+        int entries = effects.size();
         int rows = Math.max(1, (entries + 1) / 2);
         int panelWidth = 360;
         int panelHeight = 28 + rows * 16;
@@ -107,16 +118,13 @@ public final class AvariceHud {
         graphics.text(font, "PARTY DECK " + DungeonModifiersClient.deckSize() + "/" + DungeonModifiersClient.capacity(), panelX + 8, panelY + 8, 0xFFF3D78A, true);
         if (entries == 0) graphics.text(font, "No active cards", panelX + 8, panelY + 28, 0xFFAAAAAA, false);
         int row = 0;
-        for (int index = 0; index < Math.min(counts.size(), types.length); index++) {
-            int count = counts.get(index);
-            if (count <= 0) continue;
-            var type = types[index];
+        for (var effect : effects) {
+            var type = effect.type();
             int x = panelX + 8 + row / rows * 178;
             int y = panelY + 26 + row++ % rows * 16;
             var icon = Identifier.parse("avarice:textures/gui/icons/" + type.icon() + ".png");
             graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, 12, 12, 16, 16);
-            boolean rank = type.flat();
-            String value = "+" + count * type.percentPerCopy() + (rank ? " " : "% ") + type.title();
+            String value = effect.text();
             graphics.pose().pushMatrix();
             graphics.pose().translate(x + 15, y + 2);
             graphics.pose().scale(.7f);
@@ -143,18 +151,25 @@ public final class AvariceHud {
     }
 
     private static void renderBars(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y, float heartScale) {
+        if (!player.getUUID().equals(barPlayer)) { barPlayer = player.getUUID(); levelBar = new LevelBar(); barFrame = System.nanoTime(); }
         PlayerAbilities abilities = player.getData(AbilitiesAttachments.PLAYER_ABILITIES);
         int souls = Mth.clamp(abilities.souls(), 0, abilities.maxSouls());
         int maxSouls = Math.max(1, abilities.maxSouls());
-        int soulsWidth = Mth.clamp(Math.round(84.0F * souls / maxSouls), 0, 84);
+        float soulProgress = souls / (float)maxSouls;
+        int soulsWidth = LevelBar.pixels(soulProgress, 79);
         if (soulsWidth > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, SOULS, x + 3, y + 18, 0, 0, soulsWidth, 3, 84, 3);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SOULS, x + 3, y + 18, 0, 0, soulsWidth, 3, Math.max(1, LevelBar.pixels(soulProgress, 83)), 3, 84, 3);
         }
         var levelDisplay = LevelUpClientApi.getLocalLevelProgressDisplay();
         float levelProgress = levelDisplay == null ? 0.0F : levelDisplay.progress();
         int level = levelDisplay == null ? 0 : levelDisplay.level();
-        int levelWidth = Mth.clamp(Math.round(levelProgress * 83), 0, 83);
-        if (levelWidth > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, LEVEL, x + 179 - levelWidth, y + 18, 83 - levelWidth, 0, levelWidth, 3, 83, 3);
+        long now = System.nanoTime();
+        var animated = levelBar.update(level, levelProgress, (now - barFrame) * 1.0e-9);
+        barFrame = now;
+        int levelWidth = LevelBar.pixels(animated.fill(), 78);
+        int levelSource = LevelBar.pixels(animated.fill(), 82);
+        if (levelWidth > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, LEVEL, x + 179 - levelWidth, y + 18, 83 - levelSource, 0, levelWidth, 3, levelSource, 3, 83, 3);
+        if (animated.flash() > 0 && levelWidth > 0) graphics.fill(x + 179 - levelWidth, y + 18, x + 179, y + 21, ((int)(animated.flash() * 90) << 24) | 0xB8DEFF);
         float healthRatio = player.getMaxHealth() <= 0 ? 0 : player.getHealth() / player.getMaxHealth();
         int healthHeight = Math.max(1, Math.round(18 * healthRatio));
         graphics.pose().pushMatrix();

@@ -180,6 +180,12 @@ public final class StructureWorld {
         data.setDirty();
     }
 
+    public static void deleted(ServerLevel level, BlockPos controller) {
+        if (!isGallery(level)) return;
+        var data = data(level);
+        if (data.instances.removeIf(instance -> instance.controller().equals(controller))) data.setDirty();
+    }
+
     private static void configure(RoomEditData editor, RoomSnapshot room, Selection bounds) {
         var d = room.definition();
         editor.setController(new RoomEditData.Controller(d.theme(), d.name(), d.variant(), d.type(), d.allowedRotations(),

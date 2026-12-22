@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "avarice:block/dungeon_gateway"
+    "axis=x": {
+      "model": "avarice:block/tower_portal_ns"
+    },
+    "axis=z": {
+      "model": "avarice:block/tower_portal_ew"
     }
   }
 }

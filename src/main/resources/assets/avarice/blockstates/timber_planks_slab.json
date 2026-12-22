@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "avarice:block/timber_planks_slab"
+    },
+    "type=double": {
+      "model": "avarice:block/timber_planks"
+    },
+    "type=top": {
+      "model": "avarice:block/timber_planks_slab_top"
+    }
+  }
+}

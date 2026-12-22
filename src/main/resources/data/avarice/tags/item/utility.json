@@ -17,7 +17,8 @@
     {
       "required": false,
       "id": "#arsenal:poison_bomb"
-    }
+    },
+    "avarice:heart"
   ],
   "replace": false
 }

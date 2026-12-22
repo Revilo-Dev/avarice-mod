@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "avarice:block/wooden_panels/timber-planks",
+    "top": "avarice:block/wooden_panels/timber-planks",
+    "side": "avarice:block/wooden_panels/timber-planks"
+  }
+}

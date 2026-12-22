@@ -64,6 +64,49 @@ public final class Stash extends SavedData {
         return collected;
     }
 
+    public int overflow(ServerPlayer player) {
+        if (com.revilodev.avarice.inventory.SlotRules.inDungeon(player)) return 0;
+        int stashed = 0;
+        var inventory = player.getInventory();
+        var carried = player.containerMenu.getCarried();
+        if (!carried.isEmpty()) {
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+            stashed += keepOrStash(player, carried);
+        }
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = inventory.getItem(slot);
+            int limit = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize());
+            if (!stack.isEmpty() && stack.getCount() > limit) stashed += keepOrStash(player, stack.split(stack.getCount() - limit));
+        }
+        inventory.setChanged();
+        return stashed;
+    }
+
+    private int keepOrStash(ServerPlayer player, ItemStack stack) {
+        if (com.revilodev.avarice.combat.DualWield.copy(stack)) { stack.setCount(0); return 0; }
+        if (!player.isCreative() && com.revilodev.avarice.combat.Quiver.isArrow(stack)) {
+            com.revilodev.avarice.combat.Quiver.collect(player, stack);
+            return 0;
+        }
+        var inventory = player.getInventory();
+        for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) for (int index = 0; index < 36 && !stack.isEmpty(); index++) {
+            int slot = (index + 9) % 36;
+            if (com.revilodev.avarice.inventory.SlotRules.equipment(slot)) continue;
+            var current = inventory.getItem(slot);
+            if (pass == 0 && current.isEmpty() || pass == 1 && !current.isEmpty()
+                    || !current.isEmpty() && !ItemStack.isSameItemSameComponents(current, stack)) continue;
+            int limit = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize());
+            int amount = Math.min(stack.getCount(), limit - current.getCount());
+            if (amount <= 0) continue;
+            if (current.isEmpty()) inventory.setItem(slot, stack.split(amount));
+            else { current.grow(amount); stack.shrink(amount); }
+        }
+        if (stack.isEmpty()) return 0;
+        int deposited = deposit(player, stack);
+        stack.shrink(deposited);
+        return deposited;
+    }
+
     public int deposit(ServerPlayer player, ItemStack stack) {
         if (com.revilodev.avarice.combat.DualWield.copy(stack)) return 0;
         if (com.revilodev.avarice.inventory.SlotRules.inDungeon(player)
@@ -81,8 +124,8 @@ public final class Stash extends SavedData {
             entries.add(new Entry(stack.copyWithCount(1), stack.getCount()));
         } else {
             Entry old = entries.get(index);
-            if (Long.MAX_VALUE - old.count() < stack.getCount()) return 0;
-            entries.set(index, new Entry(old.item(), old.count() + stack.getCount()));
+            if (Long.MAX_VALUE - old.count() < stack.getCount()) entries.add(new Entry(stack.copyWithCount(1), stack.getCount()));
+            else entries.set(index, new Entry(old.item(), old.count() + stack.getCount()));
         }
         setDirty();
         return stack.getCount();

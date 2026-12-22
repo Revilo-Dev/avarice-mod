@@ -10,13 +10,18 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 @EventBusSubscriber(modid = "avarice")
 public final class DeckEffects {
-    private static final java.util.Map<Object, Integer> RANKS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.Map<Object, java.util.Map<String, Integer>> RANKS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final Identifier HEALTH = Identifier.parse("avarice:deck_health");
     private static final java.util.Set<java.util.UUID> REFILLS = new java.util.HashSet<>();
     private DeckEffects() { }
 
-    public static int ranks(Object data) { return RANKS.getOrDefault(data, 0); }
-    public static void bind(Object data, int amount) { if (amount == 0) RANKS.remove(data); else RANKS.put(data, amount); }
+    public static int ranks(Object data, String target) { return RANKS.getOrDefault(data, java.util.Map.of()).getOrDefault(target, 0); }
+    public static int revision(Object data) { return RANKS.getOrDefault(data, java.util.Map.of()).hashCode(); }
+    public static void bind(Object data, java.util.List<DungeonDeck.Card> cards, DungeonDeck.CardType type) {
+        var ranks = new java.util.TreeMap<String, Integer>();
+        for (var card : cards) if (card.positive() == type) ranks.merge(card.target(), card.amount(type), Integer::sum);
+        if (ranks.isEmpty()) RANKS.remove(data); else RANKS.put(data, java.util.Map.copyOf(ranks));
+    }
     public static void refill(ServerPlayer player) { REFILLS.add(player.getUUID()); }
 
     public static double bonus(ServerPlayer player, DungeonDeck.CardType type) {
@@ -38,8 +43,12 @@ public final class DeckEffects {
                     if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
                 }
             }
-            bind(player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES), (int)Math.round(bonus(player, DungeonDeck.CardType.MASTERY) * 100));
-            bind(player.getData(net.revilodev.aura.skills.SkillsAttachments.PLAYER_SKILLS), (int)Math.round(bonus(player, DungeonDeck.CardType.SKILLS) * 100));
+            var manager = DungeonRunManager.get(event.getServer());
+            var run = manager.findActiveRun(player.getUUID()).orElse(null);
+            var cards = run == null || !player.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON)
+                    ? java.util.List.<DungeonDeck.Card>of() : manager.cards(run.runId());
+            bind(player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES), cards, DungeonDeck.CardType.MASTERY);
+            bind(player.getData(net.revilodev.aura.skills.SkillsAttachments.PLAYER_SKILLS), cards, DungeonDeck.CardType.SKILLS);
             if (REFILLS.remove(player.getUUID())) {
                 player.setHealth(player.getMaxHealth());
                 var abilities = player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES);

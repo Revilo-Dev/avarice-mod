@@ -10,6 +10,10 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 @EventBusSubscriber(modid = Avarice.MODID, value = Dist.CLIENT)
 public final class AvariceHudEvents {
     private AvariceHudEvents() { }
+    @SubscribeEvent public static void selection(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
+        var screen = ClientScreenAccess.current();
+        if (screen instanceof DungeonWaveScreen || screen instanceof DeckScreen) event.setCanceled(true);
+    }
 
     @SubscribeEvent
     public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {

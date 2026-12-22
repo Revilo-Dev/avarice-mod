@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:chestnut_panel_stairs",
+    "avarice:chestnut_planks_stairs",
+    "avarice:mahogany_panel_stairs",
+    "avarice:mahogany_planks_stairs",
+    "avarice:timber_panel_stairs",
+    "avarice:timber_planks_stairs",
+    "avarice:willow_panel_stairs",
+    "avarice:willow_planks_stairs",
+    "avarice:polished_grimstone_stairs",
+    "avarice:grimstone_tiles_cracked_stairs",
+    "avarice:grimstone_tiles_stairs",
+    "avarice:grimstone_tile_cracked_stairs",
+    "avarice:grimstone_tile_stairs",
+    "avarice:grimstone_bricks_cracked_stairs",
+    "avarice:grimstone_bricks_stairs",
+    "avarice:grimstone_stairs",
+    "avarice:red_carpet_stairs",
+    "avarice:brown_carpet_stairs",
+    "avarice:old_red_carpet_stairs",
+    "avarice:old_brown_carpet_stairs"
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "avarice:block/next_floor"
+    "model": "avarice:block/tower_portal_ns"
   }
 }

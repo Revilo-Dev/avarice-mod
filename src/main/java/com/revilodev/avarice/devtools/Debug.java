@@ -40,7 +40,7 @@ public final class Debug {
             c.getSource().sendSuccess(() -> Component.literal("Knowledge points: " + KnowledgeData.get(player).progress(player).points()), false); return 1;
         }).then(Commands.argument("amount", IntegerArgumentType.integer(0)).executes(c -> edit(c.getSource(), "points", Integer.toString(IntegerArgumentType.getInteger(c, "amount"))))));
         knowledge.then(Commands.literal("learn").then(Commands.literal("all").executes(c -> edit(c.getSource(), "all", "")))
-                .then(Commands.argument("id", StringArgumentType.greedyString()).suggests((c, builder) -> SharedSuggestionProvider.suggest(Knowledge.get(c.getSource().getServer()).entries().stream().map(Knowledge.Entry::id), builder)).executes(c -> edit(c.getSource(), "learn", StringArgumentType.getString(c, "id")))));
+                .then(Commands.argument("id", net.minecraft.commands.arguments.IdentifierArgument.id()).suggests((c, builder) -> SharedSuggestionProvider.suggestResource(Knowledge.get(c.getSource().getServer()).entries().stream().map(entry -> net.minecraft.resources.Identifier.parse(entry.id())), builder)).executes(c -> edit(c.getSource(), "learn", net.minecraft.commands.arguments.IdentifierArgument.getId(c, "id").toString()))));
         knowledge.then(Commands.literal("reset").executes(c -> edit(c.getSource(), "reset", "")));
         root.then(knowledge);
         var travel = Commands.literal("travel").requires(s -> enabled);

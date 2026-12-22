@@ -54,8 +54,8 @@ public final class DungeonReturn {
         }
         for (ServerPlayer participant : moved) {
             participant.setHealth(participant.getMaxHealth());
+            com.revilodev.avarice.stash.Stash.get(participant).overflow(participant);
             participant.closeContainer();
-            com.revilodev.avarice.stash.Stash.get(participant).collect(participant);
         }
         data.put(terminal);
         com.revilodev.avarice.room.RoomTasks.cancel(server, run.runId());

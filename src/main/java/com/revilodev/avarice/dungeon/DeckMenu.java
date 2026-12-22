@@ -93,16 +93,17 @@ public final class DeckMenu extends AbstractContainerMenu {
         }
     }
 
-    private static void writeCards(RegistryFriendlyByteBuf data, List<DungeonDeck.Card> cards) {
+    public static void writeCards(RegistryFriendlyByteBuf data, List<DungeonDeck.Card> cards) {
         data.writeVarInt(cards.size());
         for (var card : cards) {
             data.writeEnum(card.rarity());
             data.writeEnum(card.positive());
             data.writeVarInt(card.negative() == null ? -1 : card.negative().ordinal());
+            data.writeUtf(card.target(), 64);
         }
     }
 
-    private static List<DungeonDeck.Card> readCards(RegistryFriendlyByteBuf data) {
+    public static List<DungeonDeck.Card> readCards(RegistryFriendlyByteBuf data) {
         int count = data.readVarInt();
         if (count < 0 || count > 512) throw new IllegalArgumentException("invalid card count");
         var cards = new java.util.ArrayList<DungeonDeck.Card>();
@@ -110,7 +111,8 @@ public final class DeckMenu extends AbstractContainerMenu {
             var rarity = data.readEnum(DungeonDeck.Rarity.class);
             var positive = data.readEnum(DungeonDeck.CardType.class);
             int negative = data.readVarInt();
-            cards.add(new DungeonDeck.Card(rarity, positive, negative == -1 ? null : DungeonDeck.CardType.values()[negative]));
+            if (negative < -1 || negative >= DungeonDeck.CardType.values().length) throw new IllegalArgumentException("invalid card drawback");
+            cards.add(new DungeonDeck.Card(rarity, positive, negative == -1 ? null : DungeonDeck.CardType.values()[negative], data.readUtf(64)));
         }
         return List.copyOf(cards);
     }

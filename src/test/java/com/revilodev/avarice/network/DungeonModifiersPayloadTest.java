@@ -9,6 +9,15 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
 final class DungeonModifiersPayloadTest {
+    @Test void roundTripsSpecificCardTargets() {
+        var card = new DungeonDeck.Card(DungeonDeck.Rarity.RARE, DungeonDeck.CardType.SKILLS, DungeonDeck.CardType.ENEMY_DAMAGE, "AGILITY");
+        var payload = new DungeonModifiersPayload(true, 6, 1, java.util.List.of(), java.util.List.of(card));
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            DungeonModifiersPayload.STREAM_CODEC.encode(buffer, payload);
+            assertEquals(payload, DungeonModifiersPayload.STREAM_CODEC.decode(buffer));
+        } finally { buffer.release(); }
+    }
     @Test void roundTripsEveryCardEffect() {
         var counts = Collections.nCopies(DungeonDeck.CardType.values().length, 2);
         assertTrue(counts.size() > 16);

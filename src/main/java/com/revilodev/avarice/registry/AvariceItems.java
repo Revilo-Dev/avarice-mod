@@ -35,7 +35,8 @@ public final class AvariceItems {
     public static final java.util.Map<String, DeferredItem<Item>> LOOT = lootItems();
     private static java.util.Map<String, DeferredItem<Item>> lootItems() {
         var items = new java.util.LinkedHashMap<String, DeferredItem<Item>>();
-        for (String id : List.of("willow_scrap", "timber_scrap", "mahogany_scrap", "chestnut_scrap", "spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "heart", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99).rarity(id.startsWith("spectral_") ? net.minecraft.world.item.Rarity.RARE : net.minecraft.world.item.Rarity.COMMON)));
+        for (String id : List.of("willow_scrap", "timber_scrap", "mahogany_scrap", "chestnut_scrap", "spectral_dust", "spectral_ingot", "stone_brick", "stone_clump", "wooden_clump", "moss_clump", "grimstone_chunk", "dirt_clump")) items.put(id, ITEMS.registerSimpleItem(id, properties -> properties.stacksTo(99).rarity(id.startsWith("spectral_") ? net.minecraft.world.item.Rarity.RARE : net.minecraft.world.item.Rarity.COMMON)));
+        items.put("heart", ITEMS.registerItem("heart", com.revilodev.avarice.item.HeartStone::new, properties -> properties.stacksTo(99).rarity(Rarity.UNCOMMON)));
         items.put("arcane_apple", ITEMS.registerSimpleItem("arcane_apple", properties -> properties.food(net.minecraft.world.food.Foods.APPLE)));
         return java.util.Collections.unmodifiableMap(items);
     }
@@ -64,6 +65,7 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> LOOT_CRATE = ITEMS.registerSimpleBlockItem(AvariceBlocks.LOOT_CRATE);
     public static final DeferredItem<BlockItem> DUNGEON_EXIT = ITEMS.registerSimpleBlockItem(AvariceBlocks.DUNGEON_EXIT);
     public static final DeferredItem<BlockItem> NEXT_FLOOR = ITEMS.registerSimpleBlockItem(AvariceBlocks.NEXT_FLOOR);
+    public static final DeferredItem<BlockItem> EARLY_EXIT = ITEMS.registerSimpleBlockItem(AvariceBlocks.EARLY_EXIT);
     public static final DeferredItem<GatewayCardItem> GATEWAY_CARD = ITEMS.registerItem("gateway_card", GatewayCardItem::new, properties -> properties.stacksTo(99).rarity(Rarity.UNCOMMON));
     public static final DeferredItem<BailStoneItem> BAIL_STONE = ITEMS.registerItem("bail_stone", BailStoneItem::new, properties -> properties.stacksTo(1).rarity(Rarity.RARE));
     public static final DeferredItem<BoosterPackItem> COMMON_BOOSTER_PACK = booster("common_booster_pack", BoosterRarity.COMMON, Rarity.COMMON);

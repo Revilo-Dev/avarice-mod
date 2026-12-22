@@ -41,9 +41,11 @@ public final class RoomLibrary {
     public static void refresh(MinecraftServer server) throws IOException {
         requireIdle(server);
         var catalogue = new TreeMap<String, RoomSnapshot>();
+        var deleted = new RoomStore(root(server)).deleted();
         var resources = server.getResourceManager().listResources("structures",
                 id -> id.getNamespace().equals(Avarice.MODID) && id.getPath().endsWith(".json"));
         for (var entry : resources.entrySet()) {
+            if (deleted.contains(entry.getKey().getPath().substring("structures/".length(), entry.getKey().getPath().length() - ".json".length()))) continue;
             try (var reader = entry.getValue().openAsReader()) {
                 var room = RoomStore.readJson(reader);
                 String key = key(room);
@@ -63,6 +65,8 @@ public final class RoomLibrary {
                 for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
                     String name = file.getFileName().toString();
                     if (!name.endsWith(".room.gz") && !name.endsWith(".json")) continue;
+                    String relative = writable.relativize(file).toString().replace('\\', '/');
+                    if (deleted.contains(relative.substring(0, relative.length() - (name.endsWith(".json") ? ".json".length() : ".room.gz".length())))) continue;
                     try {
                         RoomSnapshot room;
                         if (name.endsWith(".room.gz")) room = RoomStore.read(file);
@@ -103,9 +107,13 @@ public final class RoomLibrary {
     public static List<String> validateAll(MinecraftServer server) {
         var rooms = new TreeMap<String, RoomSnapshot>();
         var errors = new java.util.ArrayList<String>();
+        java.util.Set<String> deleted;
+        try { deleted = new RoomStore(root(server)).deleted(); }
+        catch (IOException error) { return List.of("Cannot read deleted structures: " + error.getMessage()); }
         var resources = server.getResourceManager().listResources("structures",
                 id -> id.getNamespace().equals(Avarice.MODID) && id.getPath().endsWith(".json"));
         for (var entry : resources.entrySet()) {
+            if (deleted.contains(entry.getKey().getPath().substring("structures/".length(), entry.getKey().getPath().length() - ".json".length()))) continue;
             try (var reader = entry.getValue().openAsReader()) {
                 var room = RoomStore.readJson(reader);
                 rooms.put(key(room), room);
@@ -118,6 +126,8 @@ public final class RoomLibrary {
             try (var files = Files.walk(writable)) {
                 for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
                     if (!file.toString().endsWith(".room.gz") && !file.toString().endsWith(".json")) continue;
+                    String relative = writable.relativize(file).toString().replace('\\', '/');
+                    if (deleted.contains(relative.substring(0, relative.length() - (relative.endsWith(".json") ? ".json".length() : ".room.gz".length())))) continue;
                     try {
                         var room = file.toString().endsWith(".room.gz") ? RoomStore.read(file)
                                 : RoomStore.readJson(Files.newBufferedReader(file));
@@ -162,6 +172,18 @@ public final class RoomLibrary {
 
     private static void requireIdle(MinecraftServer server) throws IOException {
         if (WRITING.contains(server)) throw new IOException("Wait for the current structure save to finish");
+    }
+
+    public static void delete(MinecraftServer server, RoomType type, String id) throws IOException {
+        requireIdle(server);
+        rooms(server);
+        var catalogue = new TreeMap<>(CATALOGUES.get(server));
+        String key = type.id() + "/" + id;
+        catalogue.remove(key);
+        try { RoomAssembler.validate(server.overworld(), catalogue.values()); }
+        catch (IllegalArgumentException error) { throw new IOException("Cannot delete " + key + " until dependent structure markers are updated: " + error.getMessage(), error); }
+        new RoomStore(root(server)).delete(type, id);
+        CATALOGUES.put(server, Map.copyOf(catalogue));
     }
 
     private static Map<String, RoomSnapshot> prepareSave(MinecraftServer server, RoomSnapshot room) throws IOException {

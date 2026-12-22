@@ -13,14 +13,52 @@ import net.neoforged.fml.common.EventBusSubscriber;
 @EventBusSubscriber(modid = "avarice")
 public final class Bosses {
     private static final Map<UUID, ServerBossEvent> BARS = new HashMap<>();
+    private static final Identifier MIN_HEALTH = Identifier.parse("avarice:boss_min_health");
     private Bosses() { }
     public static void apply(Mob mob) {
+        apply(mob, 1);
+    }
+    public static void apply(Mob mob, int floor) {
         if (mob.entityTags().contains("avarice_boss")) return;
         mob.addTag("avarice_boss");
+        mob.getPersistentData().putInt("avarice_boss_floor", floor);
         boost(mob, Attributes.SCALE, .5); boost(mob, Attributes.MAX_HEALTH, 4); boost(mob, Attributes.ATTACK_DAMAGE, 2);
+        minimumHealth(mob);
+        regeneration(mob);
         mob.setHealth(mob.getMaxHealth());
         mob.setCustomName(Component.literal("Boss ").append(mob.getType().getDescription()));
         mob.setCustomNameVisible(true);
+    }
+    private static void minimumHealth(Mob mob) {
+        var health = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (health == null || health.getValue() >= 250) return;
+        health.removeModifier(MIN_HEALTH);
+        double current = Math.max(1, health.getValue());
+        if (current < 250) health.addPermanentModifier(new AttributeModifier(MIN_HEALTH, 250 / current - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+    static void regeneration(Mob mob) {
+        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 220, 0, false, false, true));
+        if (!mob.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION)) mob.heal(1);
+    }
+    private static void abilities(Mob mob, net.minecraft.server.level.ServerLevel level) {
+        net.revilodev.aura.abilities.logic.AbilityLogic.tickMob(mob);
+        int floor = mob.getPersistentData().getIntOr("avarice_boss_floor", 1);
+        if (floor < 1 || floor > 5 || level.getGameTime() < mob.getPersistentData().getLongOr("avarice_boss_cast", 0)) return;
+        var target = mob.getTarget();
+        if (target == null || !target.isAlive() || target.isSpectator()) {
+            target = level.getNearestPlayer(mob, 24);
+            if (target == null || target instanceof net.minecraft.world.entity.player.Player player && player.isCreative()) return;
+            mob.setTarget(target);
+        }
+        if (mob.distanceToSqr(target) > 24 * 24 || !mob.hasLineOfSight(target)) return;
+        var choices = net.revilodev.aura.abilities.logic.AbilityLogic.mobAbilities();
+        int start = mob.getRandom().nextInt(choices.size());
+        for (int index = 0; index < choices.size(); index++) {
+            if (net.revilodev.aura.abilities.logic.AbilityLogic.tryActivate(mob, choices.get((start + index) % choices.size()), Math.clamp(floor, 1, 5), 1)) {
+                mob.getPersistentData().putLong("avarice_boss_cast", level.getGameTime() + 60);
+                return;
+            }
+        }
     }
     private static void boost(Mob mob, net.minecraft.core.Holder<Attribute> attribute, double value) {
         var instance = mob.getAttribute(attribute);
@@ -34,6 +72,9 @@ public final class Bosses {
         var seen = new HashSet<UUID>();
         for (var level : event.getServer().getAllLevels()) for (var entity : level.getAllEntities()) {
             if (!(entity instanceof Mob mob) || !mob.isAlive() || !mob.entityTags().contains("avarice_boss")) continue;
+            minimumHealth(mob);
+            if (mob.tickCount % 50 == 0) regeneration(mob);
+            abilities(mob, level);
             seen.add(mob.getUUID());
             var bar = BARS.computeIfAbsent(mob.getUUID(), id -> new ServerBossEvent(id, mob.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS));
             bar.setProgress(Math.clamp(mob.getHealth() / mob.getMaxHealth(), 0, 1));

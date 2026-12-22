@@ -51,6 +51,8 @@ public final class RoomAuthoringScreen extends Screen {
     private EditBox markerWeight;
     private EditBox markerChance;
     private SliceButton lootTypeButton;
+    private SliceButton lockedButton;
+    private boolean locked;
     private SliceButton miniButton;
     private String lootType = "any";
     private String mobGroup = MOB_GROUPS.get(0);
@@ -99,8 +101,27 @@ public final class RoomAuthoringScreen extends Screen {
         action(x + 78, y + 173, 74, "Save", "save");
         action(x + 156, y + 173, 74, "Save As", "save_as");
         action(x + 234, y + 173, 74, "Load", "load");
-        action(x, y + 196, 150, "Refresh Library", "refresh");
-        action(x + 158, y + 196, 150, "Rebuild Gallery", "rebuild");
+        action(x, y + 196, 100, "Refresh Library", "refresh");
+        action(x + 104, y + 196, 100, "Rebuild Gallery", "rebuild");
+        cycle(x + 208, y + 196, 100, "Delete Structure", ignored -> confirmDelete());
+    }
+
+    private void confirmDelete() {
+        if (target.first().isEmpty() || target.second().isEmpty()) {
+            error = "Set both structure corners before deleting.";
+            return;
+        }
+        var settings = GSON.fromJson(target.form(), RoomEditData.Controller.class);
+        String id = settings.type().id() + "/" + com.revilodev.avarice.room.RoomDefinition.id(settings.theme(), settings.name(), settings.variant());
+        String bounds = target.first().get().toShortString() + " to " + target.second().get().toShortString();
+        ClientScreenAccess.open(new net.minecraft.client.gui.screens.ConfirmScreen(accepted -> {
+            if (accepted) {
+                ClientPacketDistributor.sendToServer(new RoomAuthoringRequestPayload(target.pos(), 0, target.form(), "delete", target.first(), target.second()));
+                onClose();
+            } else ClientScreenAccess.open(this);
+        }, Component.literal("Delete structure permanently?"),
+                Component.literal("Delete " + id + "?\nThis removes the saved library entry, every block within " + bounds + ", and this controller. This cannot be undone."),
+                Component.literal("DELETE"), Component.literal("Cancel")));
     }
 
     private void marker(int x, int y) {
@@ -112,6 +133,7 @@ public final class RoomAuthoringScreen extends Screen {
             connections.sort(String::compareTo);
             connectionId = marker.connectionId().isBlank() ? connections.stream().findFirst().orElse(null) : marker.connectionId();
             mobGroup = MOB_GROUPS.contains(marker.dataId()) ? marker.dataId() : MOB_GROUPS.get(0);
+            locked = marker.locked();
         }
         markerData = field(x, y + 43, "Reference / door closure block", marker.dataId(), 308);
         mobGroupButton = cycle(x, y + 43, 308, mobGroupLabel(), button -> {
@@ -145,6 +167,10 @@ public final class RoomAuthoringScreen extends Screen {
             lootType = LOOT_TYPES.get((LOOT_TYPES.indexOf(lootType) + 1) % LOOT_TYPES.size());
             button.setMessage(Component.literal(lootType));
         });
+        lockedButton = cycle(x + 172, y + 137, 136, "Locked: " + locked, button -> {
+            locked = !locked;
+            button.setMessage(Component.literal("Locked: " + locked));
+        });
         cycle(x + 172, y + 166, 136, markerType.name(), button -> {
             markerType = RoomMarkerType.values()[(markerType.ordinal() + 1) % RoomMarkerType.values().length];
             if (markerType == RoomMarkerType.CHEST_SPAWN) markerType = RoomMarkerType.CONNECTION;
@@ -157,6 +183,7 @@ public final class RoomAuthoringScreen extends Screen {
 
     private void connectionVisibility() {
         boolean show = markerType == RoomMarkerType.CONNECTION;
+        lockedButton.visible = show;
         connectionButton.visible = show;
         customConnection.setVisible(show && connectionId == null);
         markerData.setVisible(markerType == RoomMarkerType.CONNECTION || markerType == RoomMarkerType.POINT_OF_INTEREST);
@@ -251,7 +278,7 @@ public final class RoomAuthoringScreen extends Screen {
                             : markerType == RoomMarkerType.MOB_SPAWN ? mobGroup : markerData.getValue();
                     data = GSON.toJson(new RoomMarker(markerType, 0, 0, 0, markerFacing.getValue().toLowerCase(Locale.ROOT), markerId, id,
                             Integer.parseInt(markerWidth.getValue()), Integer.parseInt(markerHeight.getValue()),
-                            Integer.parseInt(markerRadius.getValue()), Integer.parseInt(markerWeight.getValue()), lootType, Integer.parseInt(markerChance.getValue())));
+                            Integer.parseInt(markerRadius.getValue()), Integer.parseInt(markerWeight.getValue()), lootType, Integer.parseInt(markerChance.getValue()), markerType == RoomMarkerType.CONNECTION && locked));
                 }
             }
             ClientPacketDistributor.sendToServer(new RoomAuthoringRequestPayload(target.pos(), target.mode(), data, action, first, second));
