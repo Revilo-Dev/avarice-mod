@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Network {
-    public static final String PROTOCOL_VERSION = "21";
+    public static final String PROTOCOL_VERSION = "22";
 
     private static final Gson GSON = new Gson();
 
@@ -29,12 +29,11 @@ public final class Network {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
+                .playToClient(StationUpdate.TYPE, StationUpdate.CODEC, (payload, context) -> context.enqueueWork(() -> invokeClient("com.revilodev.avarice.client.StationClient", "apply", StationUpdate.class, payload)))
                 .playToClient(BoosterDrawPayload.TYPE, BoosterDrawPayload.CODEC, (payload, context) -> context.enqueueWork(() ->
                         invokeClient("com.revilodev.avarice.client.BoosterClient", "apply", BoosterDrawPayload.class, payload)))
                 .playBidirectional(CompletionStash.TYPE, CompletionStash.CODEC, (payload, context) -> context.enqueueWork(() -> {
-                    if (context.flow() == net.minecraft.network.protocol.PacketFlow.CLIENTBOUND)
-                        invokeClient("com.revilodev.avarice.client.DungeonCompleteClient", "stashed", CompletionStash.class, payload);
-                    else if (payload.count() == -1 && context.player() instanceof ServerPlayer player)
+                    if (payload.count() == -1 && context.player() instanceof ServerPlayer player)
                         PacketDistributor.sendToPlayer(player, new CompletionStash(com.revilodev.avarice.stash.RunStash.collect(player)));
                 }))
                 .playBidirectional(BailPayload.TYPE, BailPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {

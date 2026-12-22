@@ -86,8 +86,15 @@ public final class AvariceServerEvents {
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.literal("dungeon")
                                         .requires(source -> source.getEntity() instanceof ServerPlayer player && RoomAuthoring.enabled(player))
+                                        .executes(context -> {
+                                            context.getSource().sendSuccess(() -> Component.literal("Dungeon tools: enter, reset, exit, save all, reset all, validate"), false);
+                                            return 1;
+                                        })
+                                        .then(Commands.literal("save").then(Commands.literal("all").executes(context -> structureAll(context.getSource(), true))))
+                                        .then(Commands.literal("validate").executes(context -> validateStructures(context.getSource())))
                                         .then(Commands.literal("enter").executes(context -> preview(context.getSource(), DungeonPreview::enter)))
-                                        .then(Commands.literal("reset").executes(context -> preview(context.getSource(), DungeonPreview::reset)))
+                                        .then(Commands.literal("reset").executes(context -> preview(context.getSource(), DungeonPreview::reset))
+                                                .then(Commands.literal("all").executes(context -> structureAll(context.getSource(), false))))
                                         .then(Commands.literal("exit").executes(context -> preview(context.getSource(), DungeonPreview::exit))))
                                 .then(Commands.literal("structure")
                                         .then(Commands.literal("doorways").then(Commands.literal("set").executes(context -> {
@@ -348,7 +355,7 @@ public final class AvariceServerEvents {
     }
 
     private static boolean developmentEnabled() {
-        return Boolean.getBoolean("avarice.devtools");
+        return DevEnv.enabled();
     }
 
     private static int showCoins(ServerPlayer player, CommandSourceStack source) {

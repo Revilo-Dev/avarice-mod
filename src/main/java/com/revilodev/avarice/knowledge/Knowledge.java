@@ -35,7 +35,7 @@ public final class Knowledge extends SimplePreparableReloadListener<Knowledge> {
             if (entry.id().equals(POINT) || Identifier.tryParse(entry.id()) == null || entry.title().isBlank()
                     || candidate.putIfAbsent(entry.id(), entry) != null)
                 throw new IllegalArgumentException("archive.json entries invalid or duplicate id " + entry.id());
-            if (!entry.branch().isEmpty() && !List.of("storage", "world", "exploration", "greed").contains(entry.branch()))
+            if (!entry.branch().isEmpty() && !List.of("storage", "world", "exploration", "greed", "blueprints").contains(entry.branch()))
                 throw new IllegalArgumentException(entry.id() + ".branch is unknown");
             if (entry.cost() < 0 || entry.dungeonFloor() < 0) throw new IllegalArgumentException(entry.id() + " has negative values");
             if (entry.id().length() > 256 || entry.title().length() > 128 || entry.text().length() > 2048
@@ -111,7 +111,7 @@ public final class Knowledge extends SimplePreparableReloadListener<Knowledge> {
     public Entry find(String id) { return entries.get(id); }
 
     public enum Category {
-        LORE, WEAPONS, ITEMS, SECRETS, PROGRESSION, ENEMY_AND_ITEM_INFO;
+        LORE, WEAPONS, ITEMS, SECRETS, PROGRESSION, ENEMY_AND_ITEM_INFO, BLUEPRINTS;
         public String label() { return name().toLowerCase(Locale.ROOT).replace('_', ' '); }
         public static final Codec<Category> CODEC = Codec.STRING.comapFlatMap(value -> {
             for (var category : values()) if (category.name().equalsIgnoreCase(value)) return com.mojang.serialization.DataResult.success(category);
@@ -134,7 +134,7 @@ public final class Knowledge extends SimplePreparableReloadListener<Knowledge> {
                 Codec.STRING.listOf().optionalFieldOf("unlock_items", List.of()).forGetter(Entry::unlockItems)
         ).apply(i, Entry::new));
         public Entry { requires = List.copyOf(requires); unlockItems = List.copyOf(unlockItems); }
-        public boolean researchable() { return !branch.isEmpty() && cost > 0 && category != Category.LORE && category != Category.PROGRESSION; }
+        public boolean researchable() { return !branch.isEmpty() && cost > 0 && category != Category.LORE && category != Category.PROGRESSION && category != Category.BLUEPRINTS; }
         public Entry visible(boolean known) { return new Entry(id, category, known || researchable() ? title : "Unknown fragment", known || researchable() ? text : "", cost, requires, reward, dungeonFloor, branch, teaches, icon, unlockItems); }
     }
 }

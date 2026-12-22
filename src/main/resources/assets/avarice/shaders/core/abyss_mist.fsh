@@ -63,5 +63,10 @@ void main() {
         color += vec3(0.95, 0.52, 0.17) * rim * 0.40;
         color += vec3(0.73, 0.52, 0.27) * core * (1.0 - smoothstep(0.27, 0.54, phase));
     }
+#ifdef TOWER_PORTAL
+    float shimmer = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = vec3(clamp(0.72 + shimmer * 3.0, 0.72, 1.0));
+    veil = 1.0;
+#endif
     fragColor = vec4(color, veil);
 }

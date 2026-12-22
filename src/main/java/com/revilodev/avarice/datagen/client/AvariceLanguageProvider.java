@@ -102,6 +102,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceItems.MAGNETITE_INGOT.get(), "Magnetite Ingot");
         add(AvariceItems.MAGNETITE_SCRAP.get(), "Magnetite Scrap");
         add("itemGroup.avarice", "Avarice");
+        AvariceBlocks.STATIONS.forEach((id, block) -> add(block.get(), title(id)));
         add("itemGroup.avarice.armor_and_gear", "Armor and Gear");
         add("gui.avarice.inventory.secondary_weapon", "Secondary weapon");
         add("gui.avarice.inventory.primary_weapon", "Primary weapon");

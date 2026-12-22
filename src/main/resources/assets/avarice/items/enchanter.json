@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "model":  "minecraft:block/enchanting_table",
+                  "type":  "minecraft:model"
+              }
+}

@@ -1,0 +1,147 @@
+package com.revilodev.avarice.workshop;
+
+import com.revilodev.avarice.registry.*;
+import com.revilodev.avarice.stash.Stash;
+import java.util.*;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.*;
+import net.revilodev.runic.stat.*;
+
+public final class StationChecks {
+    private StationChecks() { }
+    private static void require(boolean value, String message) { if (!value) throw new IllegalStateException(message); }
+    private static boolean click(StationMenu menu, net.minecraft.server.level.ServerPlayer player, int button) { return menu.clickMenuButton(player, menu.command(button)); }
+    private static StationMenu select(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos, int kind, Item item) {
+        StationMenu.open(player, pos, kind, -1, -1);
+        var menu = (StationMenu)player.containerMenu;
+        int target = -1;
+        for (int i = 0; i < menu.targets.size(); i++) if (menu.targets.get(i).item().is(item)) target = i;
+        require(target >= 0, "equipped item not offered by station");
+        require(click(menu, player, 100 + target), "equipment selection failed");
+        menu = (StationMenu)player.containerMenu;
+        require(!menu.choices.isEmpty(), "station has no upgrade choices");
+        require(click(menu, player, 2000), "upgrade selection failed");
+        return (StationMenu)player.containerMenu;
+    }
+    public static void check(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = (net.minecraft.server.level.ServerPlayer)helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { }
+        };
+        var pos = helper.absolutePos(net.minecraft.core.BlockPos.ZERO).offset(1, 1, 1);
+        player.setPos(pos.getX() + 1, pos.getY(), pos.getZ() + 1);
+        try {
+            var sword = new ItemStack(AvariceItems.MANA_STEEL_SWORD.get());
+            RuneStats.set(sword, RuneStats.single(RuneStatType.ATTACK_DAMAGE, 3));
+            sword.set(net.revilodev.runic.registry.ModDataComponents.RUNE_SLOTS_CAPACITY.get(), 20);
+            player.getInventory().setItem(3, sword);
+            level.setBlock(pos, AvariceBlocks.STATIONS.get("upgrade_station").get().defaultBlockState(), 3);
+            var menu = select(player, pos, 2, sword.getItem());
+            var originalMenu = player.containerMenu;
+            int originalId = menu.containerId;
+            require(menu == originalMenu, "selection replaced the station menu");
+            require(!menu.after.isEmpty() && menu.after.is(AvariceItems.ELIXRITE_SWORD.get()), "wrong next tier preview");
+            var wire = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+            try {
+                var snapshot = menu.snapshot();
+                com.revilodev.avarice.network.StationUpdate.CODEC.encode(wire, snapshot);
+                var restored = com.revilodev.avarice.network.StationUpdate.CODEC.decode(wire);
+                require(restored.revision() == snapshot.revision() && restored.menuId() == menu.containerId, "station snapshot lost its revision");
+                require(ItemStack.matches(restored.before(), menu.before) && ItemStack.matches(restored.after(), menu.after), "station snapshot lost equipment components");
+            } finally { wire.release(); }
+            var stash = Stash.get(player);
+            stash.deposit(player, new ItemStack(AvariceItems.ELIXRITE_INGOT.get(), 300));
+            player.getInventory().setItem(9, new ItemStack(AvariceItems.ELIXRITE_INGOT.get(), 99));
+            stash.deposit(player, Crafting.item("avarice:spectral_dust").copyWithCount(64));
+            stash.deposit(player, Crafting.item("avarice:dark_essence").copyWithCount(32));
+            require(!click(menu, player, 1), "upgrade accepted incomplete payment");
+            require(Supplies.count(player, new ItemStack(AvariceItems.ELIXRITE_INGOT.get())) == 399, "rejected upgrade consumed materials");
+            var namedMaterial = new ItemStack(AvariceItems.ELIXRITE_INGOT.get());
+            namedMaterial.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Found Elixrite"));
+            stash.deposit(player, namedMaterial);
+            require(click(menu, player, 1), "mixed inventory stash payment failed");
+            require(player.containerMenu == originalMenu && player.containerMenu.containerId == originalId, "upgrade reopened the screen");
+            require(player.getInventory().getItem(3).is(AvariceItems.ELIXRITE_SWORD.get()), "upgrade did not replace equipment");
+            require(RuneStats.get(player.getInventory().getItem(3)).get(RuneStatType.ATTACK_DAMAGE) == 3, "upgrade lost runic stats");
+            require(Supplies.count(player, new ItemStack(AvariceItems.ELIXRITE_INGOT.get())) == 0, "upgrade charged wrong material count");
+            require(Supplies.materials(player, new ItemStack(AvariceItems.ELIXRITE_INGOT.get())) == 0, "modified material stacks were not consumed");
+            require(!click(menu, player, 1), "stale upgrade replay succeeded");
+            require(Crafting.next(new ItemStack(Items.BOW)).isEmpty(), "untiered bow has a tier upgrade");
+
+            level.setBlock(pos, AvariceBlocks.STATIONS.get("enchanter").get().defaultBlockState(), 3);
+            var rune = net.revilodev.runic.item.custom.RuneItem.createStatRune(player.getRandom(), RuneStatType.ATTACK_DAMAGE);
+            stash.deposit(player, rune.copyWithCount(2));
+            menu = select(player, pos, 0, AvariceItems.ELIXRITE_SWORD.get());
+            require(!menu.after.isEmpty(), "rune preview was rejected " + menu.message);
+            require(click(menu, player, 1), "single click rune application failed");
+            require(Supplies.count(player, rune) == 1, "rune application did not consume exactly one stash rune");
+            require(RuneStats.get(player.getInventory().getItem(3)).get(RuneStatType.ATTACK_DAMAGE) > 3, "rune did not improve stats");
+
+            level.setBlock(pos, AvariceBlocks.STATIONS.get("inscription_table").get().defaultBlockState(), 3);
+            var inscription = new ItemStack(net.revilodev.runic.item.ModItems.TEMPERING_INSCRIPTION.get());
+            stash.deposit(player, inscription.copy());
+            menu = select(player, pos, 1, AvariceItems.ELIXRITE_SWORD.get());
+            require(!menu.after.isEmpty(), "inscription preview was rejected " + menu.message);
+            require(click(menu, player, 1), "single click inscription failed");
+            require(Supplies.count(player, inscription) == 0, "inscription was not consumed");
+            require(net.revilodev.runic.gear.GearAttributes.getLevel(player.getInventory().getItem(3), net.revilodev.runic.gear.GearAttribute.REINFORCED) > 0, "tempering was not applied");
+            require(Crafting.inscription(new ItemStack(net.revilodev.runic.item.ModItems.EXPANSION_INSCRIPTION.get())), "legacy inscription id is missing");
+            Supplies.take(player, rune, 1);
+            var magnet = new ItemStack(AvariceItems.MANA_STEEL_MAGNET.get());
+            var magnets = com.revilodev.avarice.persistence.PlayerDataStore.get(level.getServer());
+            magnets.setMagnetSlot(player.getUUID(), magnet);
+            level.setBlock(pos, AvariceBlocks.STATIONS.get("enchanter").get().defaultBlockState(), 3);
+            var magnetItem = (com.revilodev.avarice.item.MagnetItem)magnet.getItem();
+            double range = magnetItem.attractionRange(magnet), force = magnetItem.attractionForce(magnet);
+            for (var type : new RuneStatType[]{RuneStatType.MAGNET_RANGE, RuneStatType.MAGNET_PULL_SPEED}) {
+                var upgrade = net.revilodev.runic.item.custom.RuneItem.createStatRune(player.getRandom(), type);
+                require(!upgrade.isEmpty(), "avarice magnet rune is unavailable");
+                stash.deposit(player, upgrade);
+                menu = select(player, pos, 0, magnet.getItem());
+                require(!menu.after.isEmpty(), "magnet rune preview rejected " + menu.message);
+                require(click(menu, player, 4000), "magnet single click rune application failed");
+            }
+            var improved = magnets.magnetSlot(player.getUUID());
+            require(magnetItem.attractionRange(improved) > range && magnetItem.attractionForce(improved) > force, "magnet bonuses do not affect pickup");
+            require(Crafting.next(new ItemStack(AvariceItems.MANA_STEEL_PAXEL.get())).is(AvariceItems.ELIXRITE_PAXEL.get()), "paxel tier upgrade is unavailable");
+            require(Crafting.next(improved).is(AvariceItems.ELIXRITE_MAGNET.get()), "magnet tier upgrade is unavailable");
+
+            level.setBlock(pos, AvariceBlocks.STATIONS.get("forge").get().defaultBlockState(), 3);
+            menu = select(player, pos, 3, AvariceItems.ELIXRITE_SWORD.get());
+            require(menu.after.isEmpty(), "locked blueprint allowed forging");
+            var unlocked = new HashSet<String>();
+            for (var type : Crafting.WEAPONS) unlocked.add("avarice:blueprint_" + type);
+            com.revilodev.avarice.knowledge.KnowledgeData.get(player).debug(player, new com.revilodev.avarice.knowledge.KnowledgeData.Progress(0, unlocked));
+            menu = select(player, pos, 3, AvariceItems.ELIXRITE_SWORD.get());
+            require(!menu.after.isEmpty(), "researched blueprint did not unlock forging");
+            var result = menu.after.getItem();
+            stash.deposit(player, new ItemStack(AvariceItems.ELIXRITE_INGOT.get(), 200));
+            stash.deposit(player, Crafting.item("avarice:spectral_dust").copyWithCount(96));
+            stash.deposit(player, Crafting.item("avarice:dark_essence").copyWithCount(64));
+            require(click(menu, player, 1) && player.getInventory().getItem(3).is(result), "paid blueprint forge failed");
+            player.getInventory().setItem(4, new ItemStack(Items.BOW));
+            StationMenu.open(player, pos, 3, -1, -1);
+            menu = (StationMenu)player.containerMenu;
+            require(menu.targets.size() == 2, "forge shows armor tools or magnets");
+            int bow = -1;
+            for (int i = 0; i < menu.targets.size(); i++) if (menu.targets.get(i).item().is(Items.BOW)) bow = i;
+            require(bow >= 0, "forge omitted equipped ranged weapon");
+            int stale = menu.command(100 + bow);
+            require(menu.clickMenuButton(player, stale), "ranged weapon selection failed");
+            require(player.containerMenu == menu && !menu.clickMenuButton(player, stale), "selection reset screen or accepted stale input");
+            int melee = -1, ranged = -1;
+            for (int i = 0; i < menu.choices.size(); i++) {
+                if (com.revilodev.avarice.combat.Ranged.weapon(menu.choices.get(i).item())) ranged = i;
+                else melee = i;
+            }
+            require(melee >= 0 && ranged >= 0, "ranged source cannot forge into both weapon families");
+            require(click(menu, player, 2000 + melee) && !menu.after.isEmpty(), "ranged to melee preview failed");
+            require(click(menu, player, 2000 + ranged) && !menu.after.isEmpty(), "ranged to ranged preview failed");
+        } finally { player.closeContainer(); level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3); channel.finishAndReleaseAll(); }
+        helper.succeed();
+    }
+}

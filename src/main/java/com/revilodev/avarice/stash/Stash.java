@@ -37,6 +37,19 @@ public final class Stash extends SavedData {
     public List<Entry> entries(ServerPlayer player) {
         return List.copyOf(players.getOrDefault(player.getUUID(), List.of()));
     }
+    public boolean takeExact(ServerPlayer player, ItemStack item, long amount) {
+        var contents = players.get(player.getUUID());
+        if (amount < 1 || contents == null || contents.stream().filter(e -> ItemStack.isSameItemSameComponents(e.item(), item)).mapToLong(Entry::count).sum() < amount) return false;
+        for (int i = contents.size() - 1; i >= 0 && amount > 0; i--) {
+            var entry = contents.get(i);
+            if (!ItemStack.isSameItemSameComponents(entry.item(), item)) continue;
+            long used = Math.min(amount, entry.count());
+            amount -= used;
+            if (used == entry.count()) contents.remove(i); else contents.set(i, new Entry(entry.item(), entry.count() - used));
+        }
+        setDirty();
+        return true;
+    }
 
     public static boolean isLoot(ItemStack stack) {
         return !stack.isEmpty() && stack.is(net.minecraft.tags.TagKey.create(Registries.ITEM,

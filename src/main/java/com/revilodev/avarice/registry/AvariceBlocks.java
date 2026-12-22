@@ -10,6 +10,16 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class AvariceBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Avarice.MODID);
+    public static final java.util.Map<String, DeferredBlock<com.revilodev.avarice.workshop.StationBlock>> STATIONS = stations();
+    private static java.util.Map<String, DeferredBlock<com.revilodev.avarice.workshop.StationBlock>> stations() {
+        var result = new java.util.LinkedHashMap<String, DeferredBlock<com.revilodev.avarice.workshop.StationBlock>>();
+        var names = java.util.List.of("enchanter", "inscription_table", "upgrade_station", "forge");
+        for (int i = 0; i < names.size(); i++) {
+            int kind = i;
+            result.put(names.get(i), BLOCKS.registerBlock(names.get(i), properties -> new com.revilodev.avarice.workshop.StationBlock(properties, kind), properties -> properties.strength(3.5F).sound(SoundType.METAL)));
+        }
+        return java.util.Collections.unmodifiableMap(result);
+    }
     public static final java.util.Map<String, DeferredBlock<Block>> DECOR = decor();
     private static java.util.Map<String, DeferredBlock<Block>> decor() {
         var blocks = new java.util.LinkedHashMap<String, DeferredBlock<Block>>();
@@ -38,7 +48,7 @@ public final class AvariceBlocks {
     public static final DeferredBlock<DungeonGatewayBlock> DUNGEON_GATEWAY = BLOCKS.registerBlock(
             "dungeon_gateway",
             DungeonGatewayBlock::new,
-            properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 12).sound(SoundType.AMETHYST).noLootTable()
+            properties -> properties.strength(-1.0F, 3_600_000.0F).lightLevel(state -> 15).sound(SoundType.AMETHYST).noLootTable()
     );
     public static final DeferredBlock<com.revilodev.avarice.world.block.CoinPileBlock> COIN_PILE = BLOCKS.registerBlock(
             "coin_pile", com.revilodev.avarice.world.block.CoinPileBlock::new,

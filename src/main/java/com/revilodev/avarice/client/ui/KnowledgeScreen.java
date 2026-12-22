@@ -21,7 +21,8 @@ public final class KnowledgeScreen extends InventoryPage {
     private final Map<String, float[]> nodes = new LinkedHashMap<>();
     private final Map<String, Button> nodeButtons = new LinkedHashMap<>();
     private int left, top;
-    private boolean tree;
+    private boolean tree, blueprints;
+    private List<String> branches() { return blueprints ? List.of("blueprints") : BRANCHES; }
     private String selected = "";
     private int gospelScroll;
     private float panX, panY, zoom = 1;
@@ -36,13 +37,14 @@ public final class KnowledgeScreen extends InventoryPage {
     public void refresh() {
         clearWidgets();
         addSideTabs();
-        addRenderableWidget(new SliceButton(left + 8, top + 7, 78, 13, Component.literal("Gospel"), b -> { tree = false; selected = ""; refresh(); }));
-        addRenderableWidget(new SliceButton(left + 88, top + 7, 80, 13, Component.literal("Research"), b -> { tree = true; selected = ""; refresh(); }));
+        addRenderableWidget(new SliceButton(left + 8, top + 7, 50, 13, Component.literal("Gospel"), b -> { blueprints = false; tree = false; selected = ""; panX = panY = 0; refresh(); }));
+        addRenderableWidget(new SliceButton(left + 60, top + 7, 50, 13, Component.literal("Research"), b -> { blueprints = false; tree = true; selected = ""; panX = panY = 0; refresh(); }));
+        addRenderableWidget(new SliceButton(left + 112, top + 7, 56, 13, Component.literal("Blueprints"), b -> { blueprints = true; tree = false; selected = ""; panX = panY = 0; refresh(); }));
         nodes.clear();
         nodeButtons.clear();
         if (tree) {
-            for (int branch = 0; branch < BRANCHES.size(); branch++) {
-                String name = BRANCHES.get(branch);
+            for (int branch = 0; branch < branches().size(); branch++) {
+                String name = branches().get(branch);
                 var entries = KnowledgeClient.entries().stream().filter(e -> e.branch().equals(name)).toList();
                 for (int row = 0; row < entries.size(); row++) nodes.put(entries.get(row).id(), new float[]{18 + branch * 43, 22 + row * 46});
             }
@@ -77,7 +79,7 @@ public final class KnowledgeScreen extends InventoryPage {
         }
     }
 
-    private List<Knowledge.Entry> gospel() { return KnowledgeClient.entries().stream().filter(e -> !e.researchable()).toList(); }
+    private List<Knowledge.Entry> gospel() { return KnowledgeClient.entries().stream().filter(e -> !e.researchable() && (blueprints ? e.category() == Knowledge.Category.BLUEPRINTS : e.category() != Knowledge.Category.BLUEPRINTS)).toList(); }
     private boolean known(String id) { return KnowledgeClient.progress().unlocked().contains(id); }
 
     @Override protected void extractPage(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -111,7 +113,7 @@ public final class KnowledgeScreen extends InventoryPage {
             text(graphics, font.plainSubstrByWidth(known(entry.id()) ? entry.title() : "??? Unknown fragment", 124), left + 10, y + 4, known(entry.id()) ? 0xFFECE2C7 : 0xFF80858E, .5F);
         }
         var entry = entries.stream().filter(e -> e.id().equals(selected)).findFirst().orElse(null);
-        String title = entry == null ? "The collective gospel" : known(entry.id()) ? entry.title() : "Unknown knowledge";
+        String title = entry == null ? (blueprints ? "Weapon blueprints" : "The collective gospel") : known(entry.id()) ? entry.title() : "Unknown knowledge";
         wrapped(graphics, title, left + 82, top + 39, 86, 0xFFF1DBAB, .65F);
         String body = entry == null ? "Collect books in the tower and claim them at the Archive Keeper. Missing fragments remain unknown until discovered. Repeated fragments become knowledge points." : !known(entry.id()) ? "A fragment is missing. Search the tower for its book." : entry.category().label() + "\n\n" + entry.text();
         graphics.enableScissor(left + 80, top + 60, left + WIDTH - 9, top + 133);
@@ -120,7 +122,7 @@ public final class KnowledgeScreen extends InventoryPage {
     }
 
     private void drawTree(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        for (int i = 0; i < BRANCHES.size(); i++) text(graphics, BRANCHES.get(i), left + 8 + i * 40, top + 38, 0xFFABB9CA, .5F);
+        for (int i = 0; i < branches().size(); i++) text(graphics, branches().get(i), left + 8 + i * 40, top + 38, 0xFFABB9CA, .5F);
         graphics.enableScissor(left + 8, top + 46, left + 168, top + 118);
         for (var entry : KnowledgeClient.entries()) {
             var p = nodes.get(entry.id());
@@ -166,12 +168,12 @@ public final class KnowledgeScreen extends InventoryPage {
     private float nodeX(float[] position) { return left + WIDTH / 2F + (position[0] - WIDTH / 2F) * zoom + panX; }
     private float nodeY(float[] position) { return top + 50 + position[1] * zoom + panY; }
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (tree && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && mouseX >= left + 8 && mouseX < left + 168 && mouseY >= top + 46 && mouseY < top + 118) { panY = Math.clamp(panY + (float)dy, -600, 0); panX = Math.clamp(panX + (float)dx, -80, 80); return true; }
+        if (tree && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && mouseX >= left + 8 && mouseX < left + 168 && mouseY >= top + 46 && mouseY < top + 118) { panY = Math.clamp(panY + (float)dy, -2000, 0); panX = Math.clamp(panX + (float)dx, -80, 80); return true; }
         return super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (!inView(x, y)) return false;
-        if (tree) panY = Math.clamp(panY + (float)vertical * 15, -600, 0);
+        if (tree) panY = Math.clamp(panY + (float)vertical * 15, -2000, 0);
         else { gospelScroll -= (int)Math.signum(vertical); refresh(); }
         return true;
     }

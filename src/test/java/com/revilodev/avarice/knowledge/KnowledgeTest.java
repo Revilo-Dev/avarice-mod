@@ -100,6 +100,21 @@ final class KnowledgeTest {
         assertEquals("", definitions.find("avarice:margin_note").visible(false).text());
         assertFalse(definitions.find(Knowledge.POUCHES).visible(false).text().isEmpty());
         assertNull(KnowledgeData.redeem(new KnowledgeData.Progress(Integer.MAX_VALUE, Set.of()), Knowledge.POINT, definitions));
-        assertEquals(17, definitions.entries().stream().filter(Knowledge.Entry::researchable).count());
+        assertEquals(17, definitions.entries().stream().filter(Knowledge.Entry::researchable).filter(e -> e.category() != Knowledge.Category.BLUEPRINTS).count());
+    }
+    @Test void blueprintsAreFoundAndRedeemedInsteadOfResearched() throws Exception {
+        var definitions = definitions();
+        for (var type : com.revilodev.avarice.workshop.Crafting.WEAPONS) {
+            var entry = definitions.find("avarice:blueprint_" + type);
+            assertNotNull(entry);
+            assertEquals(Knowledge.Category.BLUEPRINTS, entry.category());
+            assertEquals("", entry.branch());
+            assertFalse(entry.researchable());
+            assertTrue(entry.dungeonFloor() > 0);
+            assertNull(KnowledgeData.research(new KnowledgeData.Progress(1000, Set.of()), entry));
+            var learned = KnowledgeData.redeem(new KnowledgeData.Progress(0, Set.of()), entry.id(), definitions);
+            assertEquals(Set.of(entry.id()), learned.unlocked());
+            assertEquals(0, learned.points());
+        }
     }
 }

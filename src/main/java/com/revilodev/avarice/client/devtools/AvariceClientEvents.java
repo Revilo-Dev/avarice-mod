@@ -75,6 +75,6 @@ public final class AvariceClientEvents {
     private static void reloadChanged(java.util.Set<java.nio.file.Path> paths) { AvariceReloads.reloadChanged(paths).forEach(result -> { if (result.id().equals(AvariceReloads.UI)) applyUiReload(result); else notify(result.message()); }); }
     private static void applyUiReload(ReloadManager.ReloadDiagnostic result) { if (ClientScreenAccess.current() instanceof AvariceUiScreen screen) screen.applyReload(result); else notify(result.message()); }
     private static void toggleInspector() { ScreenInspectorOverlay.toggle(); if (ClientScreenAccess.current() instanceof AvariceUiScreen screen) screen.toggleInspector(); }
-    private static boolean developmentEnabled() { return Boolean.getBoolean("avarice.devtools"); }
+    private static boolean developmentEnabled() { return com.revilodev.avarice.devtools.DevEnv.enabled(); }
     private static void notify(String message) { Avarice.LOGGER.info("[Avarice] {}", message); }
 }

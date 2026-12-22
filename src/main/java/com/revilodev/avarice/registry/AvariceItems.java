@@ -28,6 +28,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class AvariceItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Avarice.MODID);
+    public static final java.util.List<DeferredItem<BlockItem>> STATIONS = AvariceBlocks.STATIONS.values().stream().map(ITEMS::registerSimpleBlockItem).toList();
     static {
         ITEMS.addAlias(Identifier.parse("avarice:test_crafter"), Identifier.parse("minecraft:crafting_table"));
     }
@@ -248,7 +249,7 @@ public final class AvariceItems {
     }
 
     private static DeferredItem<MagnetItem> magnet(String id, int bonusRange, int pullSpeed, int slots) {
-        return ITEMS.register(id, key -> new MagnetItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)).stacksTo(1), List.of(
+        return ITEMS.register(id, key -> new MagnetItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, key)).stacksTo(1).component(net.revilodev.runic.registry.ModDataComponents.RUNE_SLOTS_CAPACITY.get(), slots), List.of(
                 "Bonus range: +" + bonusRange,
                 "Pull speed: " + pullSpeed,
                 "Attraction range: " + (3 + bonusRange) + " blocks",

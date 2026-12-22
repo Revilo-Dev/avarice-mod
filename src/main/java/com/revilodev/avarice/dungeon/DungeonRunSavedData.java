@@ -22,7 +22,8 @@ public final class DungeonRunSavedData extends SavedData {
             Codec.BOOL.optionalFieldOf("abyss_environment_sanitized", false).forGetter(DungeonRunSavedData::abyssEnvironmentSanitized),
             Codec.BOOL.optionalFieldOf("abyss_platform_removed", false).forGetter(DungeonRunSavedData::abyssPlatformRemoved),
             DungeonDeck.Snapshot.CODEC.listOf().optionalFieldOf("decks", List.of()).forGetter(data -> List.copyOf(data.decks.values())),
-            Codec.BOOL.optionalFieldOf("abyss_doorway_built", false).forGetter(DungeonRunSavedData::abyssDoorwayBuilt)
+            Codec.BOOL.optionalFieldOf("abyss_doorway_built", false).forGetter(DungeonRunSavedData::abyssDoorwayBuilt),
+            Codec.BOOL.optionalFieldOf("abyss_doorway_centered", false).forGetter(DungeonRunSavedData::abyssDoorwayCentered)
     ).apply(instance, DungeonRunSavedData::new));
     public static final SavedDataType<DungeonRunSavedData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Avarice.MODID, "dungeon_runs"),
@@ -36,10 +37,11 @@ public final class DungeonRunSavedData extends SavedData {
     private boolean abyssEnvironmentSanitized;
     private boolean abyssPlatformRemoved;
     private boolean abyssDoorwayBuilt;
+    private boolean abyssDoorwayCentered;
 
     public DungeonRunSavedData() { }
 
-    private DungeonRunSavedData(List<DungeonRun> runs, boolean abyssInitialized, boolean abyssEnvironmentSanitized, boolean abyssPlatformRemoved, List<DungeonDeck.Snapshot> decks, boolean abyssDoorwayBuilt) {
+    private DungeonRunSavedData(List<DungeonRun> runs, boolean abyssInitialized, boolean abyssEnvironmentSanitized, boolean abyssPlatformRemoved, List<DungeonDeck.Snapshot> decks, boolean abyssDoorwayBuilt, boolean abyssDoorwayCentered) {
         for (var deck : decks) this.decks.put(deck.runId(), deck);
         for (DungeonRun run : runs) {
             if (this.runs.put(run.runId(), run) != null) throw new IllegalArgumentException("duplicate run id " + run.runId());
@@ -48,6 +50,7 @@ public final class DungeonRunSavedData extends SavedData {
         this.abyssEnvironmentSanitized = abyssEnvironmentSanitized;
         this.abyssPlatformRemoved = abyssPlatformRemoved;
         this.abyssDoorwayBuilt = abyssDoorwayBuilt;
+        this.abyssDoorwayCentered = abyssDoorwayCentered;
     }
 
     public static DungeonRunSavedData get(MinecraftServer server) {
@@ -84,6 +87,8 @@ public final class DungeonRunSavedData extends SavedData {
     }
     public boolean abyssDoorwayBuilt() { return abyssDoorwayBuilt; }
     public void markAbyssDoorwayBuilt() { abyssDoorwayBuilt = true; setDirty(); }
+    public boolean abyssDoorwayCentered() { return abyssDoorwayCentered; }
+    public void markAbyssDoorwayCentered() { abyssDoorwayBuilt = true; abyssDoorwayCentered = true; setDirty(); }
 
     public void markAbyssInitialized() {
         if (abyssInitialized) return;

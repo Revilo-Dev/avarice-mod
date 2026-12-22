@@ -29,6 +29,7 @@ final class DungeonRunSavedDataTest {
         original.markAbyssInitialized();
         original.markAbyssEnvironmentSanitized();
         original.markAbyssDoorwayBuilt();
+        original.markAbyssDoorwayCentered();
 
         JsonElement encoded = DungeonRunSavedData.CODEC.encodeStart(JsonOps.INSTANCE, original).getOrThrow();
         DungeonRunSavedData decoded = DungeonRunSavedData.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
@@ -41,6 +42,7 @@ final class DungeonRunSavedDataTest {
         assertTrue(decoded.abyssInitialized());
         assertTrue(decoded.abyssEnvironmentSanitized());
         assertTrue(decoded.abyssDoorwayBuilt());
+        assertTrue(decoded.abyssDoorwayCentered());
         assertEquals(snapshot, decoded.deck(run.runId()).orElseThrow());
         decoded.put(restored.terminate(DungeonRunStatus.COMPLETED, 29));
         assertTrue(decoded.deck(run.runId()).isEmpty());
@@ -51,5 +53,14 @@ final class DungeonRunSavedDataTest {
         assertFalse(data.abyssDoorwayBuilt());
         data.markAbyssDoorwayBuilt();
         assertTrue(data.abyssDoorwayBuilt());
+    }
+    @Test void previouslyBuiltDoorwaysStillMoveToTheOrigin() {
+        var old = com.google.gson.JsonParser.parseString("{\"abyss_doorway_built\":true}");
+        var data = DungeonRunSavedData.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow();
+        assertTrue(data.abyssDoorwayBuilt());
+        assertFalse(data.abyssDoorwayCentered());
+        data.markAbyssDoorwayCentered();
+        var encoded = DungeonRunSavedData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+        assertTrue(DungeonRunSavedData.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow().abyssDoorwayCentered());
     }
 }

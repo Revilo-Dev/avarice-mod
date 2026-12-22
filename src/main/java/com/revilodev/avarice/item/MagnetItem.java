@@ -22,11 +22,11 @@ public final class MagnetItem extends TierItem {
     }
 
     public double attractionRange(ItemStack stack) {
-        return 3.0D + rangeBonus(stack);
+        return (3.0D + rangeBonus(stack)) * (1 + net.revilodev.runic.stat.RuneStats.get(stack).get(net.revilodev.runic.stat.RuneStatType.MAGNET_RANGE) / 100D);
     }
 
     public double attractionForce(ItemStack stack) {
-        return 0.025D + pullSpeed(stack) * 0.03D;
+        return (0.025D + pullSpeed(stack) * 0.03D) * (1 + net.revilodev.runic.stat.RuneStats.get(stack).get(net.revilodev.runic.stat.RuneStatType.MAGNET_PULL_SPEED) / 100D);
     }
     public static void configure(ItemStack stack, boolean junk) {
         var filter = MagnetFilter.read(stack);
