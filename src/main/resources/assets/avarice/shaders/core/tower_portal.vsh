@@ -9,6 +9,6 @@ void main() {
     vec2 p = corners[gl_VertexIndex] * vec2(ColorModulator.z, 1.0);
     worldRay = vec3((ColorModulator.xy + p) * 0.075, 1.0);
     mistTime = ColorModulator.w;
-    daylight = vec4(0.0);
+    daylight = vec4(ModelOffset, 1.0);
     gl_Position = ModelViewMat * vec4(p, 0.0, 1.0);
 }

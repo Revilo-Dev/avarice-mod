@@ -12,7 +12,10 @@
     "RunicShieldMixin",
     "SlotMixin",
     "MenuMixin",
-    "PlayerActionMixin"
+    "PlayerActionMixin",
+    "StackCodecMixin",
+    "StackComponentMixin",
+    "ContainerStackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

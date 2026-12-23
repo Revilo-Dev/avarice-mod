@@ -37,6 +37,9 @@ public record RoomDefinition(
         if (allowedRotations.isEmpty()) throw new IllegalArgumentException("At least one rotation is required");
         if (!contains(originX, originY, originZ, width, height, depth)) throw new IllegalArgumentException("Origin is outside the structure");
         if (selectionWeight < 1) throw new IllegalArgumentException("selection weight must be positive");
+        long players = markers.stream().filter(RoomMarker::playerSpawn).count();
+        if (players > 0 && type != RoomType.ENTRY_ROOM) throw new IllegalArgumentException("Player spawn markers are only allowed in entry rooms: " + id);
+        if (players > 1) throw new IllegalArgumentException("Entry room " + id + " has " + players + " player spawn markers; keep exactly one");
     }
 
     public RoomDefinition(int version, String id, RoomType type, int width, int height, int depth,
@@ -61,6 +64,12 @@ public record RoomDefinition(
 
     public boolean contains(int x, int y, int z) {
         return contains(x, y, z, width, height, depth);
+    }
+
+    public net.minecraft.core.BlockPos spawn() {
+        return markers.stream().filter(RoomMarker::playerSpawn).findFirst()
+                .map(marker -> new net.minecraft.core.BlockPos(marker.x(), marker.y(), marker.z()))
+                .orElseGet(() -> new net.minecraft.core.BlockPos(originX, originY, originZ));
     }
 
     private static boolean contains(int x, int y, int z, int width, int height, int depth) {

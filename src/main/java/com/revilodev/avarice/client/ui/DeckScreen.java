@@ -15,6 +15,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
     private static long lastUpdate;
     private static long opening;
     private static boolean modifications;
+    private float effectsSlide;
     private static boolean revealReady;
     private final boolean handoff;
     private static int handOffset, deckOffset, effectsOffset;
@@ -139,7 +140,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
             if (sy > 0 && deckCard >= 0) { send(512 + deckCard); return true; }
         }
         int delta = sy > 0 ? -1 : 1;
-        if (modifications && mx > width - overlayWidth()) effectsOffset = Math.clamp(effectsOffset + delta, 0, Math.max(0, DungeonDeck.effects(menu.deck()).size() - 1));
+        if (modifications && mx > width - overlayWidth()) effectsOffset = Math.clamp(effectsOffset + delta, 0, Math.max(0, DungeonDeck.CardType.values().length - 1));
         else if (my < panelY) handOffset = Math.clamp(handOffset + delta, 0, Math.max(0, menu.hand().size() - visible));
         else deckOffset = Math.clamp(deckOffset + delta, 0, Math.max(0, menu.deck().size() - visible));
         return true;
@@ -200,7 +201,8 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
             float floatY = (float)Math.sin((System.nanoTime() - pickupStarted) / 250_000_000.0) * 1.2f;
             drawCard(g, (fromHand ? menu.hand() : menu.deck()).get(dragging), mx - grabX, my - grabY - 6 * lift + floatY, 1 + .09f * lift);
         }
-        if (modifications) drawEffects(g);
+        effectsSlide += ((modifications ? 1 : 0) - effectsSlide) * (1 - (float)Math.exp(-14 * dt));
+        if (effectsSlide > .002F) drawEffects(g);
     }
     private void drawArea(GuiGraphicsExtractor g, boolean hand, float y, float elapsed, float dt) {
         var cards = hand ? menu.hand() : menu.deck(); int offset = hand ? handOffset : deckOffset;
@@ -238,16 +240,46 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         int x = width - overlayWidth();
         UiTextures.panel(g, x, 31, overlayWidth(), height - 35);
         g.text(font, "DECK MODIFICATIONS", x + 8, 40, 0xFFF3D78A, true);
-        var totals = DungeonDeck.effects(menu.deck());
-        int row = 0, skip = effectsOffset;
-        for(var entry : totals) {
-            if(skip-- > 0) continue;
-            int y = 58 + row++ * 19; if(y > height - 28) break;
-            String text = entry.text();
-            g.pose().pushMatrix(); g.pose().translate(x + 8, y); g.pose().scale(.75f);
-            g.text(font, text, 0, 0, entry.type().negative() ? 0xFFF19B9B : 0xFFABEBB1, false); g.pose().popMatrix();
+        var changes = new java.util.LinkedHashMap<String, Integer>();
+        var flat = new java.util.HashSet<String>();
+        var ranks = new java.util.HashMap<String, Integer>();
+        var adverse = new java.util.HashSet<String>();
+        for (var type : DungeonDeck.CardType.values()) {
+            if (type.legendaryOnly() || type == DungeonDeck.CardType.SKILLS || type == DungeonDeck.CardType.MASTERY) continue;
+            changes.putIfAbsent(type.title(), 0);
+            if (type.flat()) flat.add(type.title());
+            if (type.negative() && !type.economyLoss()) adverse.add(type.title());
         }
-        if(totals.isEmpty()) g.text(font, "No cards equipped", x + 8, 60, 0xFFBFB8C7, false);
+        for (var effect : DungeonDeck.effects(menu.deck())) {
+            var type = effect.type();
+            String label = type == DungeonDeck.CardType.SKILLS ? net.revilodev.aura.skills.SkillId.valueOf(effect.target()).title()
+                    : type == DungeonDeck.CardType.MASTERY ? net.revilodev.aura.abilities.AbilityId.valueOf(effect.target()).title() : type.title();
+            if (minecraft.player != null && type == DungeonDeck.CardType.SKILLS) ranks.put(label, minecraft.player.getData(net.revilodev.aura.skills.SkillsAttachments.PLAYER_SKILLS).serializeNBT().getCompoundOrEmpty("l").getIntOr(effect.target(), 0));
+            if (minecraft.player != null && type == DungeonDeck.CardType.MASTERY) ranks.put(label, minecraft.player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES).serializeNBT().getCompoundOrEmpty("ranks").getIntOr(effect.target(), 0));
+            changes.merge(label, effect.copies() * type.percentPerCopy() * (type.economyLoss() ? -1 : 1), Integer::sum);
+            if (type.flat()) flat.add(label);
+        }
+        int row = 0, skip = effectsOffset;
+        for (var entry : changes.entrySet()) {
+            if (skip-- > 0) continue;
+            int y = 58 + row++ * 19; if (y > height - 28) break;
+            String label = entry.getKey();
+            int change = entry.getValue();
+            boolean absolute = flat.contains(label);
+            int base = ranks.containsKey(label) ? ranks.get(label) : absolute || label.contains("Resistance") || label.contains("resistance") || label.contains("chance") || label.equals("Loot Rarity") || label.equals("Loot Chance") || label.equals("Elite Encounters") || label.equals("Enemy Leech") || label.equals("Regeneration") ? 0 : 100;
+            String unit = absolute ? "" : "%";
+            String value = Integer.toString(Math.max(0, base + change)) + unit;
+            if (label.equals("Health") && minecraft.player != null) {
+                var attribute = minecraft.player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                var bonus = attribute == null ? null : attribute.getModifier(Identifier.parse("avarice:deck_health"));
+                double healthBase = minecraft.player.getMaxHealth() / (1 + (bonus == null ? 0 : bonus.amount()));
+                value = String.format(java.util.Locale.ROOT, "%.1f", healthBase * Math.max(.1, 1 + change / 100.0));
+            }
+            String text = label + ": " + value + " (" + (change > 0 ? "+" : "") + change + unit + ")";
+            int color = change == 0 ? 0xFFAAAAAA : (adverse.contains(label) ? change < 0 : change > 0) ? 0xFFABEBB1 : 0xFFF19B9B;
+            g.pose().pushMatrix(); g.pose().translate(x + 8, y); g.pose().scale(.65F);
+            g.text(font, text, 0, 0, color, false); g.pose().popMatrix();
+        }
     }
     @Override protected void extractLabels(GuiGraphicsExtractor g, int x, int y) { }
 }

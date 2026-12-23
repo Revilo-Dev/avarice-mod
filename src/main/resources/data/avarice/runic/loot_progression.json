@@ -221,6 +221,11 @@
     "avarice:moss_clump": 1,
     "avarice:stone_brick": 1,
     "avarice:spectral_dust": 8,
-    "avarice:spectral_ingot": 8
+    "avarice:spectral_ingot": 8,
+    "minecraft:blaze_rod": 3,
+    "minecraft:breeze_rod": 3,
+    "minecraft:echo_shard": 8,
+    "minecraft:netherite_ingot": 8,
+    "minecraft:netherite_scrap": 8
   }
 }

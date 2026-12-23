@@ -7,7 +7,7 @@ final class DevEnvTest {
     @Test void dungeonToolsKeepBothCommandPaths() {
         var previous = System.getProperty("avarice.devtools");
         try {
-            System.setProperty("avarice.devtools", "true");
+            System.setProperty("avarice.devtools", "false");
             var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
             var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
             com.revilodev.avarice.world.AvariceServerEvents.registerCommands(new net.neoforged.neoforge.event.RegisterCommandsEvent(dispatcher,

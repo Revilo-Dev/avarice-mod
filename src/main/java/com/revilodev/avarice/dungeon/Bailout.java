@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.revilodev.aura.skills.SkillsAttachments;
 import net.revilodev.aura.abilities.AbilitiesAttachments;
 
+@net.neoforged.fml.common.EventBusSubscriber(modid = "avarice")
 public final class Bailout {
     private static final String KEY = "avarice_bailout";
     private Bailout() { }
@@ -65,6 +66,13 @@ public final class Bailout {
         player.getInventory().setSelectedSlot(Math.clamp(tag.getIntOr("selected", 0), 0, 8));
         PlayerDataStore.get(player.level().getServer()).setMagnetSlot(player.getUUID(), magnet);
         Quiver.get(player).setArrows(player.getUUID(), arrows);
+        restoreProgress(player, tag);
+        Quiver.sync(player);
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
+        player.getPersistentData().remove(KEY);
+    }
+    private static void restoreProgress(ServerPlayer player, CompoundTag tag) {
         com.revilo.levelup.api.LevelUpApi.setExperience(player, tag.getLongOr("xp", 0), Identifier.parse("avarice:bail"));
         player.getData(SkillsAttachments.PLAYER_SKILLS).deserializeNBT(tag.getCompoundOrEmpty("skills"));
         player.getData(AbilitiesAttachments.PLAYER_ABILITIES).deserializeNBT(tag.getCompoundOrEmpty("abilities"));
@@ -76,9 +84,23 @@ public final class Bailout {
             net.revilodev.aura.skills.SkillsNetwork.syncTo(player);
             net.revilodev.aura.abilities.AbilitiesNetwork.syncTo(player);
         }
-        Quiver.sync(player);
-        player.getInventory().setChanged();
-        player.inventoryMenu.broadcastChanges();
+    }
+    public static void died(ServerPlayer player) {
+        var tag = player.getPersistentData().getCompoundOrEmpty(KEY);
+        if (tag.contains("run")) { tag.putBoolean("death", true); player.getPersistentData().put(KEY, tag); }
+    }
+    @net.neoforged.bus.api.SubscribeEvent public static void clone(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone event) {
+        var tag = event.getOriginal().getPersistentData().getCompoundOrEmpty(KEY);
+        if (event.isWasDeath() && tag.getBooleanOr("death", false)) event.getEntity().getPersistentData().put(KEY, tag.copy());
+    }
+    @net.neoforged.bus.api.SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST) public static void respawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        completeDeath(player);
+    }
+    public static void completeDeath(ServerPlayer player) {
+        var tag = player.getPersistentData().getCompoundOrEmpty(KEY);
+        if (!tag.getBooleanOr("death", false)) return;
+        restoreProgress(player, tag);
         player.getPersistentData().remove(KEY);
     }
 }

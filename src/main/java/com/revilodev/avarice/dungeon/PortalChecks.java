@@ -53,6 +53,17 @@ public final class PortalChecks {
         require(skills.level(SkillId.STRENGTH) == 1, "bailing retained run skill gains");
         require(Quiver.get(player).arrows(player.getUUID()).getFirst().count() == 5, "bailing kept collected ammunition");
         require(!Bailout.ready(player, run), "bailout snapshot could be claimed twice");
+        Bailout.begin(player, java.util.UUID.randomUUID());
+        var beforeAbilities = player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES).serializeNBT();
+        skills.adminAddLevel(SkillId.STRENGTH, 4);
+        player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES).setRank(net.revilodev.aura.abilities.AbilityId.FIRE, 3);
+        com.revilo.levelup.api.LevelUpApi.setExperience(player, xp + 900, Identifier.parse("avarice:test"));
+        player.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 3));
+        Bailout.died(player);
+        Bailout.completeDeath(player);
+        require(com.revilo.levelup.api.LevelUpApi.getXp(player) == xp && skills.level(SkillId.STRENGTH) == 1, "death retained dungeon xp or purchased skills");
+        require(beforeAbilities.equals(player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES).serializeNBT()), "death retained dungeon ability purchases");
+        require(player.getInventory().getItem(1).is(Items.DIAMOND), "progress rollback unexpectedly restored starting gear");
         channel.finishAndReleaseAll();
     }
 }

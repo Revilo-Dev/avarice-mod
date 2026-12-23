@@ -19,6 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Debug {
     private static boolean enabled;
     private Debug() { }
+    public static boolean active() { return enabled; }
     public static boolean enabled(CommandSourceStack source) { return enabled && allowed(source); }
     public static void logging(boolean debug) {
         org.apache.logging.log4j.core.config.Configurator.setLevel("net.revilodev.aura", debug ? org.apache.logging.log4j.Level.DEBUG : org.apache.logging.log4j.Level.ERROR);
@@ -50,7 +51,10 @@ public final class Debug {
     }
     private static int toggle(CommandSourceStack source, boolean value) {
         enabled = value; logging(value);
-        for (var player : source.getServer().getPlayerList().getPlayers()) sync(player);
+        for (var player : source.getServer().getPlayerList().getPlayers()) {
+            sync(player);
+            source.getServer().getCommands().sendCommands(player);
+        }
         source.sendSuccess(() -> Component.literal("Avarice debug " + (value ? "enabled" : "disabled")), false); return 1;
     }
     private static int edit(CommandSourceStack source, String action, String value) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

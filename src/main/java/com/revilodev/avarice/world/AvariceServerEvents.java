@@ -16,8 +16,6 @@ import com.revilodev.avarice.party.PartyCommands;
 import com.revilodev.avarice.party.PartyManager;
 import com.revilodev.avarice.inventory.AvariceInventoryMenu;
 import com.revilodev.avarice.inventory.AvariceInventorySlots;
-import com.revilodev.avarice.loot.LootRarity;
-import com.revilodev.avarice.loot.LootRarityRegistry;
 import com.revilodev.avarice.devtools.DevEnv;
 import com.revilodev.avarice.room.RoomAuthoring;
 import com.revilodev.avarice.room.RoomLibrary;
@@ -70,7 +68,6 @@ public final class AvariceServerEvents {
                             if (target == null || !Coins.transfer(sender, target, IntegerArgumentType.getInteger(context, "amount"))) { context.getSource().sendFailure(Component.literal("Coin transfer failed")); return 0; }
                             return Command.SINGLE_SUCCESS;
                         }))));
-        if (!developmentEnabled()) return;
         event.getDispatcher().register(
                 Commands.literal("avarice")
                         .then(Commands.literal("debug")
@@ -83,7 +80,7 @@ public final class AvariceServerEvents {
                                         .then(Commands.literal("reset").executes(context -> coins(context.getSource().getPlayerOrException(), 0, true))))
                         )
                         .then(Commands.literal("dev")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(source -> DevEnv.enabled() && Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source))
                                 .then(Commands.literal("dungeon")
                                         .requires(source -> source.getEntity() instanceof ServerPlayer player && RoomAuthoring.enabled(player))
                                         .executes(context -> {
@@ -270,9 +267,7 @@ public final class AvariceServerEvents {
         }
         if (event.getLevel().isClientSide() || !event.getLevel().getBlockState(event.getPos()).is(com.revilodev.avarice.registry.AvariceBlocks.COIN_PILE.get())) return;
         ServerPlayer player = (ServerPlayer) event.getEntity();
-        int value = com.revilodev.avarice.currency.CoinRewards.pileValue(player);
-        Coins.add(player, value);
-        com.revilodev.avarice.currency.CoinEffects.burst(player, event.getPos(), value);
+        com.revilodev.avarice.world.block.CoinPileBlock.reward(player, event.getPos());
         event.getLevel().removeBlock(event.getPos(), false);
         event.setCanceled(true);
     }
@@ -333,7 +328,11 @@ public final class AvariceServerEvents {
             Coins.add(player, value);
             CoinEffects.burst(player, mob.blockPosition(), value);
         }
-        var loot = LootRarityRegistry.randomStack(LootRarity.COMMON, mob.getRandom());
+        var level = (ServerLevel)mob.level();
+        var manager = DungeonRunManager.get(level.getServer());
+        var run = event.getSource().getEntity() instanceof ServerPlayer player ? manager.findActiveRun(player.getUUID()).orElse(null) : null;
+        double metals = run == null ? 0 : manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.METALS_CHANCE);
+        var loot = com.revilodev.avarice.runic.Gear.loot(level, "common", mob.getRandom(), run == null ? 1 : run.currentFloor(), false, false, metals);
         if (!loot.isEmpty()) mob.spawnAtLocation((ServerLevel) mob.level(), loot);
     }
 
@@ -352,10 +351,6 @@ public final class AvariceServerEvents {
         ServerPlayer player = source.getPlayerOrException();
         DungeonRunManager.get(source.getServer()).diagnostics(player).forEach(source::sendSystemMessage);
         return Command.SINGLE_SUCCESS;
-    }
-
-    private static boolean developmentEnabled() {
-        return DevEnv.enabled();
     }
 
     private static int showCoins(ServerPlayer player, CommandSourceStack source) {

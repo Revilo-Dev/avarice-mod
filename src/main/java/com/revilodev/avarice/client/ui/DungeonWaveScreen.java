@@ -380,7 +380,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
 
     private static ItemStack[] gear(DungeonWaveMenu.WaveOptionView option) {
         boolean secondaryShield = option.secondary().is(Items.SHIELD);
-        boolean utilityShield = option.utility().is(Items.SHIELD);
+        boolean utilityShield = option.utility().is(Items.SHIELD) || com.revilodev.avarice.workshop.Crafting.bomb(option.utility());
         return new ItemStack[]{option.primary(), secondaryShield ? ItemStack.EMPTY : option.secondary(), utilityShield ? ItemStack.EMPTY : option.utility(),
                 secondaryShield ? option.secondary() : utilityShield ? option.utility() : ItemStack.EMPTY};
     }

@@ -23,6 +23,15 @@ public class PortalBlock extends Block {
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
     }
     public Kind kind() { return kind; }
+    @Override public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (kind != Kind.ENTER || random.nextInt(12) != 0) return;
+        boolean alongX = state.getValue(BlockStateProperties.HORIZONTAL_AXIS) == Direction.Axis.X;
+        level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                pos.getX() + (alongX ? random.nextDouble() : .5 + (random.nextDouble() - .5) * .2),
+                pos.getY() + random.nextDouble(),
+                pos.getZ() + (alongX ? .5 + (random.nextDouble() - .5) * .2 : random.nextDouble()),
+                (random.nextDouble() - .5) * .008, .012 + random.nextDouble() * .012, (random.nextDouble() - .5) * .008);
+    }
     @Override protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
         return net.minecraft.world.level.block.RenderShape.INVISIBLE;
     }

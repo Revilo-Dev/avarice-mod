@@ -19,28 +19,28 @@
     {
       "type": "item",
       "id": "avarice:mythril_scrap",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:mythril_ingot",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:prismatic_steel_scrap",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:prismatic_steel_ingot",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
@@ -77,6 +77,62 @@
         "dual_crossbow",
         "scatter_crossbow"
       ]
+    },
+    {
+      "type": "item",
+      "id": "minecraft:rotten_flesh",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:bone",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:shattered_bones",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:rusty_coin",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:dirt_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:grimstone_chunk",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:moss_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:stone_brick",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
     }
   ]
 }

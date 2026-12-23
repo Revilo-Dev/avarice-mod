@@ -40,28 +40,28 @@
     {
       "type": "item",
       "id": "avarice:elixrite_scrap",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:elixrite_ingot",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:astrite_scrap",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:astrite_ingot",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
@@ -105,6 +105,76 @@
       "weight": 100,
       "min_count": 1,
       "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "minecraft:rotten_flesh",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:bone",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:shattered_bones",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:rusty_coin",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:dirt_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:grimstone_chunk",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:moss_clump",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:stone_brick",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:blaze_rod",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:breeze_rod",
+      "weight": 100,
+      "min_count": 1,
+      "max_count": 3
     }
   ]
 }

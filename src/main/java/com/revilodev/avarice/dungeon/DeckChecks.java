@@ -60,6 +60,15 @@ public final class DeckChecks {
         require(stored.getAsJsonArray("locks").size() == 1, "key door was not persisted");
         var restored = FloorKeys.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow();
         require(encoded.equals(FloorKeys.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, restored).getOrThrow()), "key state changed during save round trip");
+        var entrant = (net.minecraft.server.level.ServerPlayer)helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var doorMarker = new com.revilodev.avarice.room.RoomMarker(com.revilodev.avarice.room.RoomMarkerType.CONNECTION, 0, 1, 3, "west", "", "door", 1, 2);
+        var entryDef = new com.revilodev.avarice.room.RoomDefinition(1, "entry-clearance-check", com.revilodev.avarice.room.RoomType.ROOM,
+                7, 6, 7, 0, 0, 0, List.of("minecraft:air"), List.of(doorMarker), List.of(com.revilodev.avarice.room.RoomRotation.NONE), List.of(), 1);
+        var entryRoom = new com.revilodev.avarice.room.RoomPlacement(new com.revilodev.avarice.room.RoomSnapshot(entryDef, List.of()), origin, com.revilodev.avarice.room.RoomRotation.NONE);
+        entrant.setPos(origin.getX() + .5, origin.getY() + 1, origin.getZ() + 3.5);
+        require(!com.revilodev.avarice.room.RoomCombat.inside(entryRoom, entrant), "doorway boundary activated combat");
+        entrant.setPos(origin.getX() + 3.5, origin.getY() + 1, origin.getZ() + 3.5);
+        require(com.revilodev.avarice.room.RoomCombat.inside(entryRoom, entrant), "fully entered player did not activate combat");
         FloorKeys.clear(level, run);
         require(!FloorKeys.locked(level, gate), "run reset left a stale key lock");
         level.setBlock(gate, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);

@@ -112,9 +112,9 @@ public final class RoomAssembler {
         for (var first : pools.getFirst()) {
             for (var rotation : first.definition().allowedRotations()) {
                 var zero = new RoomPlacement(first, BlockPos.ZERO, rotation);
-                var definition = first.definition();
+                var spawn = first.definition().spawn();
                 var start = new RoomPlacement(first,
-                        origin.subtract(zero.at(definition.originX(), definition.originY(), definition.originZ())), rotation);
+                        origin.subtract(zero.at(spawn.getX(), spawn.getY(), spawn.getZ())), rotation);
                 if (!fits(start, layout, bounds)) continue;
                 layout.add(start);
                 if (extendFrontier(pools, 1, layout, links, bounds, minimumExitDistance, attempts, random, state)) {
@@ -486,8 +486,8 @@ public final class RoomAssembler {
                 for (var rotation : rotations) {
                     var zero = new RoomPlacement(room, BlockPos.ZERO, rotation);
                     if (parent == null) {
-                        var d = room.definition();
-                        var start = new RoomPlacement(room, origin.subtract(zero.at(d.originX(), d.originY(), d.originZ())), rotation);
+                        var spawn = room.definition().spawn();
+                        var start = new RoomPlacement(room, origin.subtract(zero.at(spawn.getX(), spawn.getY(), spawn.getZ())), rotation);
                         if (tryPiece(start, null, pools, origin, bounds, random, layout, links, attempts,
                                 minimumExitDistance, enforceHallwayRule)) return true;
                         continue;
@@ -683,7 +683,7 @@ public final class RoomAssembler {
                 if (!marker.dataId().isBlank()) parse(level, marker.dataId());
             }
             case "POINT_OF_INTEREST" -> { if (!MiniStructures.selected(marker)) parse(level, marker.dataId()); else if (MiniStructures.candidates(List.copyOf(rooms.values()), marker.dataId()).isEmpty()) throw new IllegalArgumentException("Empty mini structure selection " + marker.dataId()); }
-            case "MOB_SPAWN" -> entityType(marker);
+            case "MOB_SPAWN" -> { if (!marker.playerSpawn()) entityType(marker); }
             case "LOOT_SPAWN", "CHEST_SPAWN" -> {
                 if (!marker.dataId().isBlank() && level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
                         .get(loot(marker)).isEmpty()) throw new IllegalArgumentException("Unknown loot table " + marker.dataId());
@@ -822,6 +822,7 @@ public final class RoomAssembler {
     }
     public static int spawnMobs(ServerLevel level, RoomPlacement placement, RoomMarker marker, int floor,
                                 String mobTag, String floorMobTag, double eliteBonus, java.util.UUID runId) {
+        if (marker.playerSpawn()) return 0;
         var manager = com.revilodev.avarice.dungeon.DungeonRunManager.get(level.getServer());
         var modifiers = runId == null ? com.revilodev.avarice.dungeon.DungeonDeck.Modifiers.empty() : manager.lootModifiers(runId);
         var mobTypes = MobPool.resolve(marker.dataId());
@@ -852,18 +853,18 @@ public final class RoomAssembler {
                     health.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:floor_health"), .5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                     mob.setHealth(mob.getMaxHealth());
                 }
-                if (health != null && modifiers.healthMultiplier() > 1) {
+                if (health != null && modifiers.healthMultiplier() != 1) {
                     health.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:deck_health"), modifiers.healthMultiplier() - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                     mob.setHealth(mob.getMaxHealth());
                 }
                 var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
-                if (speed != null && modifiers.speedMultiplier() > 1) speed.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:deck_speed"), modifiers.speedMultiplier() - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                if (speed != null && modifiers.speedMultiplier() != 1) speed.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:deck_speed"), modifiers.speedMultiplier() - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 var attack = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
                 if (attack != null) attack.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.Identifier.parse("avarice:dungeon_damage"), .1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 if (marker.dataId().equals("pool:boss")) com.revilodev.avarice.combat.Bosses.apply(mob, floor);
                 else if (random.nextDouble() < com.revilodev.avarice.combat.Elites.chance(eliteBonus)) com.revilodev.avarice.combat.Elites.apply(mob);
             }
-            if (entity instanceof net.minecraft.world.entity.Mob mob) com.revilodev.avarice.combat.Armaments.equip(mob, runId == null ? 0 : manager.cardBonus(runId, com.revilodev.avarice.dungeon.DungeonDeck.CardType.MOB_WEAPONRY));
+            if (entity instanceof net.minecraft.world.entity.Mob mob) com.revilodev.avarice.combat.Armaments.equip(mob, runId == null ? 0 : manager.cardBonus(runId, com.revilodev.avarice.dungeon.DungeonDeck.CardType.MOB_WEAPONRY), runId == null ? 1 : Math.max(0, 1 + manager.cardBonus(runId, com.revilodev.avarice.dungeon.DungeonDeck.CardType.LESS_MOB_WEAPONS)));
             if (!level.noCollision(entity)) continue;
             if (level.addFreshEntity(entity)) spawned++;
         }
@@ -896,6 +897,11 @@ public final class RoomAssembler {
     public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
                                                 String mobTag, int floor, double chanceBonus, double quantity,
                                                 java.util.function.BiConsumer<BlockPos, Boolean> cratePlaced) {
+        return runtimeMarkers(level, rooms, layout, seed, mobTag, floor, chanceBonus, quantity, cratePlaced, 0);
+    }
+    public static RoomTasks.Step runtimeMarkers(ServerLevel level, List<RoomPlacement> rooms, FloorLayout layout, long seed,
+                                                String mobTag, int floor, double chanceBonus, double quantity,
+                                                java.util.function.BiConsumer<BlockPos, Boolean> cratePlaced, int extraCrates) {
         var openings = new HashSet<BlockPos>();
         for (var link : layout.links()) openings.addAll(link.path());
         var work = new ArrayList<RoomTasks.Step>();

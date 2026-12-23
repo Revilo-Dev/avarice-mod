@@ -33,7 +33,7 @@ public final class DeckEffects {
 
     @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         for (var player : event.getServer().getPlayerList().getPlayers()) {
-            double health = bonus(player, DungeonDeck.CardType.PLAYER_HEALTH);
+            double health = bonus(player, DungeonDeck.CardType.PLAYER_HEALTH) + bonus(player, DungeonDeck.CardType.LEGENDARY_HEALTH);
             var attribute = player.getAttribute(Attributes.MAX_HEALTH);
             if (attribute != null) {
                 var previous = attribute.getModifier(HEALTH);
@@ -67,7 +67,7 @@ public final class DeckEffects {
             String runId = mob.getPersistentData().getStringOr("avarice_deck_run", "");
             if (!runId.isEmpty()) {
                 var manager = DungeonRunManager.get(level.getServer());
-                multiplier *= 1 + manager.cardBonus(java.util.UUID.fromString(runId), DungeonDeck.CardType.ENEMY_DAMAGE);
+                multiplier *= Math.max(.1, 1 + manager.cardBonus(java.util.UUID.fromString(runId), DungeonDeck.CardType.ENEMY_DAMAGE) + manager.cardBonus(java.util.UUID.fromString(runId), DungeonDeck.CardType.LESS_MOB_DAMAGE));
             }
         }
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) multiplier *= 1 + bonus(attacker, DungeonDeck.CardType.PLAYER_DAMAGE);

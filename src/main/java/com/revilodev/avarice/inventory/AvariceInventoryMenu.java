@@ -42,7 +42,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 1; }
         });
         addSlot(new Slot(inventory, 40, 80, 62) {
-            @Override public boolean mayPlace(ItemStack stack) { return !AvariceInventorySlots.isWeapon(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return com.revilodev.avarice.workshop.Crafting.bomb(stack) || !AvariceInventorySlots.isWeapon(stack); }
             @Override public void setByPlayer(ItemStack itemStack, ItemStack previous) { player.onEquipItem(EquipmentSlot.OFFHAND, previous, itemStack); super.setByPlayer(itemStack, previous); }
         });
         addSlot(new Slot(trash, 0, TRASH_X, TRASH_Y) {

@@ -38,6 +38,7 @@ public final class DungeonDeck {
             if (negative == CardType.LOOT_QUANTITY_LOSS && positive != CardType.LOOT_QUALITY
                     || (negative == CardType.LOOT_QUALITY_LOSS || negative == CardType.TREASURE_ROOM_LOSS) && positive != CardType.LOOT_QUANTITY)
                 throw new IllegalArgumentException("loot drawbacks require an alternative loot benefit");
+            if (positive.legendaryOnly() && rarity != Rarity.LEGENDARY) throw new IllegalArgumentException("legendary effects require legendary rarity");
             if (positive == CardType.SKILLS) target = net.revilodev.aura.skills.SkillId.valueOf(target == null || target.isBlank() ? "STRENGTH" : target).name();
             else if (positive == CardType.MASTERY) target = net.revilodev.aura.abilities.AbilityId.valueOf(target == null || target.isBlank() ? "FIRE" : target).name();
             else target = "";
@@ -46,13 +47,13 @@ public final class DungeonDeck {
         public String effectText(CardType type) {
             return DungeonDeck.effectText(type, type == positive ? target : "", amount(type));
         }
-        public int amount(CardType type) { return (type.flat() ? 1 : strength()) * (type == positive && negative != null && negative.economyLoss() ? 2 : 1); }
+        public int amount(CardType type) { return (type.legendaryOnly() || type.flat() ? 1 : strength()) * (type == positive && negative != null && negative.economyLoss() ? 2 : 1); }
     }
 
     public static String effectText(CardType type, String target, int copies) {
         String title = type == CardType.SKILLS ? net.revilodev.aura.skills.SkillId.valueOf(target).title()
                 : type == CardType.MASTERY ? net.revilodev.aura.abilities.AbilityId.valueOf(target).title() : type.title();
-        return (type.economyLoss() ? "-" : "+") + copies * type.percentPerCopy() + (type.flat() ? " " : "% ") + title;
+        return (type.economyLoss() || type.percentPerCopy() < 0 ? "-" : "+") + copies * Math.abs(type.percentPerCopy()) + (type.flat() ? " " : "% ") + title;
     }
     public record Effect(CardType type, String target, int copies) { public String text() { return effectText(type, target, copies); } }
     public static List<Effect> effects(List<Card> cards) {
@@ -115,7 +116,7 @@ public final class DungeonDeck {
     }
 
     public static Card pullCard(RandomSource random, Rarity rarity) {
-        var positives = Arrays.stream(CardType.values()).filter(type -> !type.negative() && type != CardType.COINS && type != CardType.LOOT_CHANCE).toList();
+        var positives = Arrays.stream(CardType.values()).filter(type -> !type.negative() && type != CardType.COINS && type != CardType.LOOT_CHANCE && type.legendaryOnly() == (rarity == Rarity.LEGENDARY)).toList();
         var negatives = Arrays.stream(CardType.values()).filter(CardType::negative).toList();
         var negative = rarity == Rarity.LEGENDARY ? null : negatives.get(random.nextInt(negatives.size()));
         var positive = positives.get(random.nextInt(positives.size()));
@@ -152,7 +153,15 @@ public final class DungeonDeck {
         TREASURE_ROOMS(false, 1, "Treasure rooms", "Adds one treasure room to the next generated floor"),
         LOOT_QUANTITY_LOSS(true, 5, "Loot Quantity", "Reduces tower loot quantity"),
         LOOT_QUALITY_LOSS(true, 5, "Loot Rarity", "Reduces tower loot rarity"),
-        TREASURE_ROOM_LOSS(true, 1, "Treasure room", "Removes one treasure room from the next floor");
+        TREASURE_ROOM_LOSS(true, 1, "Treasure room", "Removes one treasure room from the next floor"),
+        METALS_CHANCE(false, 5, "Metals chance", "Improves metal resource drop chance without unlocking later tiers"),
+        EXTRA_CRATES(false, 5, "Lootboxes per POI", "Adds five loot crates to each loot POI"),
+        LESS_MOB_HEALTH(false, -10, "Enemy Health", "Reduces enemy health"),
+        EXTRA_DROPS(false, 2, "Loot drops", "Adds two item drops to each crate"),
+        LESS_MOB_WEAPONS(false, -50, "Mob weaponry", "Halves mob weapon chance"),
+        LEGENDARY_HEALTH(false, 20, "Health", "Increases maximum health by twenty percent"),
+        LESS_MOB_SPEED(false, -10, "Enemy Speed", "Reduces enemy speed"),
+        LESS_MOB_DAMAGE(false, -5, "Enemy Damage", "Reduces enemy damage");
 
         private final boolean negative;
         private final int percentPerCopy;
@@ -171,7 +180,8 @@ public final class DungeonDeck {
         public String title() { return title; }
         public String description() { return description; }
         public boolean economyLoss() { return this == LOOT_QUANTITY_LOSS || this == LOOT_QUALITY_LOSS || this == TREASURE_ROOM_LOSS; }
-        public boolean flat() { return this == MASTERY || this == SKILLS || this == TREASURE_ROOMS || this == TREASURE_ROOM_LOSS; }
+        public boolean legendaryOnly() { return ordinal() >= EXTRA_CRATES.ordinal(); }
+        public boolean flat() { return this == EXTRA_CRATES || this == EXTRA_DROPS || this == MASTERY || this == SKILLS || this == TREASURE_ROOMS || this == TREASURE_ROOM_LOSS; }
         public String icon() {
             return switch (this) {
                 case ENEMY_HEALTH -> "stone_skin";
@@ -197,6 +207,13 @@ public final class DungeonDeck {
                 case SKILLS -> "capacity";
                 case WEAPON_CHANCE -> "sweeping_range";
                 case RUNE_CHANCE -> "catalysis";
+                case METALS_CHANCE -> "metals_chance";
+                case EXTRA_CRATES, EXTRA_DROPS -> "looting";
+                case LESS_MOB_HEALTH -> "stone_skin";
+                case LESS_MOB_WEAPONS -> "breach";
+                case LEGENDARY_HEALTH -> "health";
+                case LESS_MOB_SPEED -> "soul_speed";
+                case LESS_MOB_DAMAGE -> "nether_damage";
                 case MOB_WEAPONRY -> "breach";
                 case TREASURE_ROOMS, TREASURE_ROOM_LOSS -> "fortune";
             };
@@ -249,7 +266,9 @@ public final class DungeonDeck {
             int positiveCards = tier.positiveCards() + Math.max(0, bonusRewardCards);
             var cards = new java.util.ArrayList<Card>();
             for (int index = 0; index < tier.negativeCards() + positiveCards; index++) {
-                var card = pullCard(random, DeckRules.rollRarity(random, floor));
+                var rarity = DeckRules.rollRarity(random, floor);
+                if (rarity != Rarity.LEGENDARY) rarity = Rarity.values()[Math.max(rarity.ordinal(), tier.ordinal())];
+                var card = pullCard(random, rarity);
                 cards.add(card);
                 pulledCards[card.positive().ordinal()]++;
             }
@@ -441,10 +460,10 @@ public final class DungeonDeck {
         for (CardType type : CardType.values()) {
             double amount = type.percentPerCopy() * run.deckCardCounts[type.ordinal()] / 100.0D;
             switch (type) {
-                case ENEMY_HEALTH -> health += amount;
-                case ENEMY_DAMAGE -> damage += amount;
+                case ENEMY_HEALTH, LESS_MOB_HEALTH -> health += amount;
+                case ENEMY_DAMAGE, LESS_MOB_DAMAGE -> damage += amount;
                 case ENEMY_QUANTITY -> enemyCount += amount;
-                case ENEMY_SPEED -> speed += amount;
+                case ENEMY_SPEED, LESS_MOB_SPEED -> speed += amount;
                 case ENEMY_LEECH -> leech += amount;
                 case COINS -> coins += amount;
                 case LOOT_QUANTITY -> quantity += amount;
@@ -455,7 +474,7 @@ public final class DungeonDeck {
                 default -> { }
             }
         }
-        run.setModifiers(new Modifiers(enemyCount, health, damage, speed, leech, coins, quantity, rarity, xp));
+        run.setModifiers(new Modifiers(enemyCount, Math.max(.1, health), Math.max(.1, damage), Math.max(.1, speed), leech, coins, quantity, rarity, xp));
     }
 
     private static void addRandomCards(int[] pulledCards, RandomSource random, int startInclusive, int endExclusive, int amount) {

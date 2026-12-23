@@ -16,6 +16,10 @@ public record RoomMarker(
         Integer spawnPercent,
         boolean locked
 ) {
+    public static final String PLAYER = "player";
+
+    public boolean playerSpawn() { return type == RoomMarkerType.MOB_SPAWN && dataId.equals(PLAYER); }
+
     public RoomMarker(RoomMarkerType type, int x, int y, int z, String facing, String dataId, String connectionId,
                       int openingWidth, int openingHeight, int radius, int lootWeight, String lootType, Integer spawnPercent) {
         this(type, x, y, z, facing, dataId, connectionId, openingWidth, openingHeight, radius, lootWeight, lootType, spawnPercent, false);
@@ -31,6 +35,7 @@ public record RoomMarker(
         if (type == null) throw new IllegalArgumentException("marker type is required");
         if (type != RoomMarkerType.CONNECTION) locked = false;
         if (dataId == null) dataId = "";
+        if (type == RoomMarkerType.MOB_SPAWN && dataId.equals("minecraft:player")) dataId = PLAYER;
         if ((type == RoomMarkerType.POINT_OF_INTEREST || type == RoomMarkerType.LOOT_SPAWN) && dataId.equals("avarice:coin_pile")) {
             if (type == RoomMarkerType.POINT_OF_INTEREST) spawnPercent = 100;
             type = RoomMarkerType.LOOT_SPAWN;

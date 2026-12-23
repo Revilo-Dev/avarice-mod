@@ -1,38 +1,17 @@
 package com.revilodev.avarice.client.ui;
 
 public final class LevelBar {
-    public record Frame(float fill, float flash) { }
+    public record Frame(float fill, float flash, float buffer) { }
+    private final PixelBar bar = new PixelBar();
     private int level = -1;
-    private int pending;
-    private float fill;
-    private float flash;
-    private double hold;
-
+    private boolean draining;
     public Frame update(int currentLevel, float progress, double elapsed) {
-        float target = Float.isFinite(progress) ? Math.clamp(progress, 0, 1) : 0;
-        double delta = Double.isFinite(elapsed) ? Math.clamp(elapsed, 0, .1) : 0;
-        if (level < 0 || currentLevel < level) {
-            fill = target;
-            pending = 0;
-            hold = 0;
-            flash = 0;
-        } else if (currentLevel > level) {
-            pending = Math.min(4, pending + currentLevel - level);
-            flash = 1;
-        }
+        if (level < 0 || currentLevel < level) { bar.reset(progress); draining = false; }
+        else if (currentLevel > level) { bar.reset(1); draining = true; }
         level = currentLevel;
-        flash = Math.max(0, flash - (float)delta * 2);
-        if (pending > 0) {
-            fill = Math.min(1, fill + (float)delta * 3.5F);
-            if (fill == 1) {
-                hold += delta;
-                if (hold >= .12) { pending--; fill = 0; hold = 0; flash = 1; }
-            }
-        } else {
-            fill += (target - fill) * (float)(1 - Math.exp(-delta * 10));
-            if (Math.abs(fill - target) < .002) fill = target;
-        }
-        return new Frame(fill, flash);
+        var frame = bar.update(draining ? 0 : progress, elapsed);
+        if (draining && frame.buffer() == 0) draining = false;
+        return new Frame(frame.fill() / 84F, 0, frame.buffer() / 84F);
     }
     public static int pixels(float progress, int width) {
         return Math.clamp(Math.round((Float.isFinite(progress) ? Math.clamp(progress, 0, 1) : 0) * width), 0, width);

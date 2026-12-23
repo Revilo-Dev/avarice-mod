@@ -312,9 +312,19 @@ public final class Gear {
         return loot(level, rarity, random, floor, runeOnly, null);
     }
     public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor, Boolean runeOnly, Boolean weaponOnly) {
+        return loot(level, rarity, random, floor, runeOnly, weaponOnly, 0);
+    }
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> METALS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, Identifier.parse("avarice:metals"));
+
+    public static ItemStack loot(ServerLevel level, String rarity, RandomSource random, int floor, Boolean runeOnly, Boolean weaponOnly, double metalsBonus) {
         var data = GearData.current();
         var eligible = data.progression().metalPool(data.boxes().get(rarity), data.boxes()).stream().filter(e -> weaponOnly == null || e.type().equals("weapon") == weaponOnly).filter(e -> Boolean.TRUE.equals(weaponOnly) || runeOnly == null || (e.type().equals("stat_rune") || e.type().equals("effect_rune")) == runeOnly).filter(e -> !e.type().equals("item") || data.progression().itemWeight(e.id(), floor) > 0).toList();
-        if (eligible.isEmpty()) return rarity.equals("common") ? new ItemStack(com.revilodev.avarice.registry.AvariceItems.RUSTY_COIN.get()) : loot(level, "common", random, floor, runeOnly, weaponOnly);
+        if (eligible.isEmpty()) return rarity.equals("common") ? new ItemStack(com.revilodev.avarice.registry.AvariceItems.RUSTY_COIN.get()) : loot(level, "common", random, floor, runeOnly, weaponOnly, metalsBonus);
+        if (metalsBonus > 0 && !Boolean.TRUE.equals(weaponOnly) && !Boolean.TRUE.equals(runeOnly) && random.nextDouble() < Math.clamp(metalsBonus, 0, 1)) {
+            var metals = eligible.stream().filter(e -> e.type().equals("item") && BuiltInRegistries.ITEM.getValue(Identifier.parse(e.id())).builtInRegistryHolder().is(METALS)).toList();
+            if (!metals.isEmpty()) eligible = metals;
+        }
         double total = eligible.stream().mapToDouble(e -> e.weight() * (e.type().equals("item") ? data.progression().itemWeight(e.id(), floor) : 1)).sum();
         double roll = random.nextDouble() * total;
         var entry = eligible.getLast();

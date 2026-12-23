@@ -179,6 +179,8 @@ public final class LoadoutPresetRegistry {
         clearDungeonEquipment(player);
         boolean secondaryShield = loadout.secondary().is(Items.SHIELD);
         boolean utilityShield = loadout.utility().is(Items.SHIELD);
+        boolean utilityBomb = com.revilodev.avarice.workshop.Crafting.bomb(loadout.utility());
+        ItemStack bomb = utilityBomb ? com.revilodev.avarice.workshop.Crafting.item(loadout.loadoutId().equals("assassin") ? "arsenal:poison_bomb" : "arsenal:bomb").copyWithCount(loadout.utility().getCount()) : ItemStack.EMPTY;
         ItemStack shield =
                 secondaryShield
                         ? loadout.secondary()
@@ -196,8 +198,8 @@ public final class LoadoutPresetRegistry {
         player.getInventory()
                 .setItem(
                         AvariceInventoryMenu.UTILITY_SLOT,
-                        utilityShield ? ItemStack.EMPTY : bound(loadout.utility()));
-        player.setItemSlot(EquipmentSlot.OFFHAND, bound(shield));
+                        utilityShield || utilityBomb ? ItemStack.EMPTY : bound(loadout.utility()));
+        player.setItemSlot(EquipmentSlot.OFFHAND, bound(utilityBomb ? bomb : shield));
         player.getInventory().setSelectedSlot(AvariceInventoryMenu.PRIMARY_SLOT);
         placeSupplies(player, loadout.supplies());
         var tool = player.getInventory().getItem(AvariceInventoryMenu.PAXEL_SLOT);
@@ -250,7 +252,13 @@ public final class LoadoutPresetRegistry {
                         definition -> {
                             ItemStack utility = Gear.utility(player.level(), GearData.current().loadouts().get(loadoutId));
                             if (utility.isEmpty()) return;
-                            if (utility.is(Items.SHIELD)) {
+                            if (com.revilodev.avarice.workshop.Crafting.bomb(utility)) {
+                                String id = player.getInventory().getItem(3).getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY)
+                                        .copyTag().getStringOr("avarice_bomb", loadoutId.equals("assassin") ? "arsenal:poison_bomb" : "arsenal:bomb");
+                                var bomb = com.revilodev.avarice.workshop.Crafting.item(id);
+                                if (!com.revilodev.avarice.workshop.Crafting.bomb(bomb)) bomb = com.revilodev.avarice.workshop.Crafting.item("arsenal:bomb");
+                                player.setItemSlot(EquipmentSlot.OFFHAND, bound(bomb.copyWithCount(utility.getCount())));
+                            } else if (utility.is(Items.SHIELD)) {
                                 player.setItemSlot(EquipmentSlot.OFFHAND, bound(utility));
                             } else {
                                 player.getInventory()

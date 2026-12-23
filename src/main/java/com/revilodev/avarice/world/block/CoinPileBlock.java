@@ -22,6 +22,27 @@ public final class CoinPileBlock extends Block {
     }
 
     @Override
+    protected float getDestroyProgress(BlockState state, net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos) {
+        return player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem ? 1 : super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    public void playerDestroy(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player, BlockPos pos,
+                              BlockState state, net.minecraft.world.level.block.entity.@org.jetbrains.annotations.Nullable BlockEntity blockEntity,
+                              net.minecraft.world.item.ItemStack tool) {
+        reward(player, pos);
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+    }
+
+    public static void reward(net.minecraft.server.level.ServerPlayer player, BlockPos pos) {
+        int value = com.revilodev.avarice.currency.CoinRewards.pileValue(player);
+        if (!player.isCreative() && player.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON))
+            com.revilo.levelup.api.LevelUpApi.spawnLevelPointOrb(player.level(), pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5, 1);
+        com.revilodev.avarice.currency.Coins.add(player, value);
+        com.revilodev.avarice.currency.CoinEffects.burst(player, pos, value);
+    }
+
+    @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
         return SHAPE;
     }

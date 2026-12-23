@@ -45,7 +45,7 @@ public class Avarice {
                         && item != AvariceItems.HUNTERS_COMPASS.get() && components.get(durability) == null,
                 (builder, context, item) -> builder.set(maxStack,
                         item instanceof net.minecraft.world.item.PotionItem
-                                || item instanceof net.minecraft.world.item.ThrowablePotionItem ? 16 : 99));
+                                || item instanceof net.minecraft.world.item.ThrowablePotionItem ? 16 : 64));
     }
 
     public Avarice(IEventBus modEventBus, ModContainer modContainer) {

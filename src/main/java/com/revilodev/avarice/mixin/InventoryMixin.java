@@ -18,6 +18,7 @@ public abstract class InventoryMixin {
             at = @At("HEAD"),
             cancellable = true)
     private void bankArrows(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> result) {
+        com.revilodev.avarice.inventory.Stacks.apply(player, stack);
         if (player.isCreative()) return;
         if (slot >= 0 && !com.revilodev.avarice.inventory.SlotRules.accepts(player, slot, stack)) {
             result.setReturnValue(false);

@@ -23,6 +23,11 @@ public final class KnowledgeBookBlock extends Block {
     }
 
     @Override
+    protected float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem ? 1 : super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
     protected VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
                                   CollisionContext context) {
         return SHAPE;
@@ -42,6 +47,8 @@ public final class KnowledgeBookBlock extends Block {
 
     private static void drop(Level level, BlockPos pos, ServerPlayer player) {
         if (level instanceof ServerLevel serverLevel) {
+            if (!player.isCreative() && serverLevel.dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON))
+                com.revilo.levelup.api.LevelUpApi.spawnLevelPointOrb(serverLevel, pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5, 1);
             serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     com.revilodev.avarice.knowledge.KnowledgeBook.roll(player)));
         }

@@ -44,7 +44,7 @@ public final class AvariceInventorySlots {
     }
 
     public static boolean isUtility(ItemStack stack) {
-        return !stack.isEmpty() && (isConsumableUtility(stack.getItem())
+        return !stack.isEmpty() && !com.revilodev.avarice.workshop.Crafting.bomb(stack) && (isConsumableUtility(stack.getItem())
                 || stack.is(TRINKETS) || stack.is(UTILITY) || stack.getItem() instanceof BailStoneItem
                 || stack.is(com.revilodev.avarice.registry.AvariceItems.HUNTERS_COMPASS.get()));
     }

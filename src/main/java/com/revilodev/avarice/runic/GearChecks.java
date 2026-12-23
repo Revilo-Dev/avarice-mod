@@ -30,6 +30,8 @@ public final class GearChecks {
                 DeferredRegister.<Consumer<GameTestHelper>>create(
                         Registries.TEST_FUNCTION, "avarice");
         functions.register("runic_checks", () -> GearChecks::check);
+        functions.register("pickup_checks", () -> com.revilodev.avarice.loot.PickupChecks::check);
+        functions.register("autocomplete_checks", () -> com.revilodev.avarice.devtools.AutocompleteChecks::check);
         functions.register("station_checks", () -> com.revilodev.avarice.workshop.StationChecks::check);
         functions.register("selection_checks", () -> com.revilodev.avarice.dungeon.SelectionChecks::check);
         functions.register("stash_checks", () -> com.revilodev.avarice.stash.StashChecks::check);
@@ -57,12 +59,14 @@ public final class GearChecks {
     private static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(Identifier.parse("avarice:runic_checks"));
         var data = new TestData<>(environment, Identifier.parse("minecraft:empty"), 200, 1, true);
+        event.registerTest(Identifier.parse("avarice:pickup_checks"), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:pickup_checks")), data));
         event.registerTest(
                 Identifier.parse("avarice:runic_checks"),
                 new FunctionGameTestInstance(
                         ResourceKey.create(
                                 Registries.TEST_FUNCTION, Identifier.parse("avarice:runic_checks")),
                         data));
+        event.registerTest(Identifier.parse("avarice:autocomplete_checks"), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:autocomplete_checks")), data));
         event.registerTest(Identifier.parse("avarice:station_checks"), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:station_checks")), data));
         event.registerTest(Identifier.parse("avarice:selection_checks"), new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, Identifier.parse("avarice:selection_checks")), data));

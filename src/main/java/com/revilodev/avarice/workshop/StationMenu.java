@@ -36,12 +36,12 @@ public final class StationMenu extends AbstractContainerMenu {
     private StationMenu(int id, ServerPlayer player, BlockPos pos, int kind, int target, int selected) {
         super(AvariceMenus.STATION.get(), id);
         this.owner = player; this.pos = pos; this.kind = kind; this.target = target; this.selected = selected;
-        for (int i = 0; i < 42; i++) {
+        for (int i = 0; i < 42 + (kind == 2 ? com.revilodev.avarice.combat.Quiver.get(player).arrows(player.getUUID()).size() : 0); i++) {
             var item = equipped(i);
             if (kind == 3 && (i != 3 && i != 4 || !weapon(item))) continue;
-            if (kind == 2 && i != 3 && i != 4 && i != 8 && i != 41) continue;
-            if (!Crafting.gear(item) || com.revilodev.avarice.combat.DualWield.copy(item)) continue;
-            String role = i == 3 ? "Primary" : i == 4 ? "Secondary" : i == 8 ? "Paxel" : i == 41 ? "Magnet" : "";
+            if (kind == 2 && i != 3 && i != 4 && i != 8 && i != 41 && i != 40 && i < 42) continue;
+            if (!(Crafting.gear(item) || kind == 2 && (Crafting.bomb(item) || i >= 42)) || com.revilodev.avarice.combat.DualWield.copy(item)) continue;
+            String role = i >= 42 ? "Arrows" : i == 40 ? "Offhand" : i == 3 ? "Primary" : i == 4 ? "Secondary" : i == 8 ? "Paxel" : i == 41 ? "Magnet" : "";
             indices.add(i); targets.add(new Choice(item.copy(), (kind >= 2 && !role.isEmpty() ? role + ": " : "") + item.getHoverName().getString()));
         }
         if (target < 0 || target >= targets.size()) return;
@@ -59,8 +59,7 @@ public final class StationMenu extends AbstractContainerMenu {
                 if (inputs.size() == 512) break;
             }
         } else if (kind == 2) {
-            var next = Crafting.next(before);
-            if (!next.isEmpty()) { choices.add(new Choice(next, next.getHoverName().getString())); inputs.add(next); }
+            for (var next : Crafting.upgrades(before)) { choices.add(new Choice(next, next.getHoverName().getString())); inputs.add(next); }
         } else if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(before) || com.revilodev.avarice.combat.Ranged.weapon(before)) {
             for (var type : Crafting.WEAPONS) {
                 var result = Crafting.weapon(before, type);
@@ -68,6 +67,7 @@ public final class StationMenu extends AbstractContainerMenu {
                 inputs.add(result); choices.add(new Choice(result, (Research.knows(player, "avarice:blueprint_" + type) ? "" : "Missing blueprint: ") + result.getHoverName().getString()));
             }
         }
+        if (kind == 2 && !inputs.isEmpty() && selected < 0) this.selected = selected = 0;
         if (selected < 0 || selected >= inputs.size()) { message = choices.isEmpty() ? "No applicable upgrades available" : "Select an upgrade to preview"; return; }
         if (kind < 2) {
             bench = net.revilodev.runic.screen.custom.ArtisansWorkbenchMenu.server(-1, player.getInventory(), player.level(), pos);
@@ -77,7 +77,9 @@ public final class StationMenu extends AbstractContainerMenu {
             message = after.isEmpty() ? "This upgrade has no effect" : delta != null && delta.contains("failure_key") ? Component.translatable(delta.getStringOr("failure_key", "")).getString() : "Consumes one selected rune or inscription";
             if (delta != null && delta.contains("failure_key")) after = ItemStack.EMPTY;
         } else {
-            after = Crafting.transfer(before, inputs.get(selected));
+            after = kind == 2 && (Crafting.bomb(before) || com.revilodev.avarice.combat.Quiver.isArrow(before)) ? inputs.get(selected).copyWithCount(before.getCount()) : Crafting.transfer(before, inputs.get(selected));
+            if (Crafting.bomb(before) && before.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA))
+                after.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, before.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
             try { costs.putAll(costs(player, kind, before, after)); }
             catch (RuntimeException exception) { after = ItemStack.EMPTY; message = "Invalid workstation costs: " + exception.getMessage(); return; }
             message = costs.entrySet().stream().map(e -> e.getValue() + " " + Crafting.item(e.getKey()).getHoverName().getString() + " (have " + Supplies.materials(player, Crafting.item(e.getKey())) + ")").collect(java.util.stream.Collectors.joining("\n"));
@@ -108,6 +110,10 @@ public final class StationMenu extends AbstractContainerMenu {
         } catch (java.io.IOException exception) { throw new IllegalArgumentException("Cannot read workstation costs", exception); }
     }
     private ItemStack equipped(int index) {
+        if (index >= 42) {
+            var arrows = com.revilodev.avarice.combat.Quiver.get(owner).arrows(owner.getUUID());
+            return index - 42 < arrows.size() ? arrows.get(index - 42).item() : ItemStack.EMPTY;
+        }
         return index == 41 ? PlayerDataStore.get(owner.level().getServer()).magnetSlot(owner.getUUID()) : owner.getInventory().getItem(index);
     }
     @Override public boolean stillValid(Player player) {
@@ -142,8 +148,17 @@ public final class StationMenu extends AbstractContainerMenu {
             for (var entry : costs.entrySet()) Supplies.takeMaterials(owner, Crafting.item(entry.getKey()), entry.getValue());
         }
         int slot = indices.get(target);
-        if (slot == 41) PlayerDataStore.get(owner.level().getServer()).setMagnetSlot(owner.getUUID(), after);
+        if (slot >= 42) {
+            var quiver = com.revilodev.avarice.combat.Quiver.get(owner);
+            var arrows = new ArrayList<>(quiver.arrows(owner.getUUID()));
+            var old = arrows.get(slot - 42);
+            arrows.set(slot - 42, new com.revilodev.avarice.combat.Quiver.Arrow(after, old.count()));
+            quiver.setArrows(owner.getUUID(), arrows);
+            com.revilodev.avarice.combat.Quiver.sync(owner);
+        } else if (slot == 41) PlayerDataStore.get(owner.level().getServer()).setMagnetSlot(owner.getUUID(), after);
         else owner.getInventory().setItem(slot, after.copy());
+        if (slot == 40 && Crafting.bomb(after)) net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                owner.getInventory().getItem(3), tag -> tag.putString("avarice_bomb", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(after.getItem()).toString()));
         owner.getInventory().setChanged(); owner.inventoryMenu.broadcastChanges();
         owner.level().playSound(null, pos, net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.BLOCKS, .6F, 1);
         if (owner.containerMenu == this) refresh(target, -1);

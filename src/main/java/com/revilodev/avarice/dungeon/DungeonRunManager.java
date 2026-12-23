@@ -219,6 +219,7 @@ public final class DungeonRunManager {
     }
 
     public DungeonOperationResult failAfterDeath(ServerPlayer player) {
+        Bailout.died(player);
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
         PlayerDataStore store = PlayerDataStore.get(server);

@@ -123,7 +123,8 @@ public final class FloorBuilder {
             var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor, DungeonRunManager.get(level.getServer()).lootChance(run),
                     Math.max(0, 1 + DungeonRunManager.get(level.getServer()).lootModifiers(run).quantityBonusModifier()),
                     (pos, treasure) -> crateSites.add(new FloorKeys.Site(pos.immutable(), treasure || layout.rooms().stream()
-                            .anyMatch(room -> room.room().definition().type() == com.revilodev.avarice.room.RoomType.TREASURE_ROOM && room.contains(pos)))));
+                            .anyMatch(room -> room.room().definition().type() == com.revilodev.avarice.room.RoomType.TREASURE_ROOM && room.contains(pos)))),
+                    (int)Math.round(DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.EXTRA_CRATES) * 100));
             var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
             data.floors.put(key, new State(run, owned, false, List.of()));
             data.setDirty();
@@ -169,7 +170,7 @@ public final class FloorBuilder {
                 if (!level.getBlockState(spawn).isAir() || !level.getBlockState(spawn.above()).isAir()
                         || level.getBlockState(spawn.below()).isAir()) {
                     throw new IllegalStateException("Entry structure " + RoomLibrary.key(layout.rooms().getFirst().room())
-                            + " origin at " + spawn.toShortString() + " needs two air blocks above a floor");
+                            + " player spawn at " + spawn.toShortString() + " needs two air blocks above a floor");
                 }
                 FloorKeys.install(level, run, floor, keyPlan, crateSites, seed);
                 data.floors.put(key, new State(run, current, true, mapLinks(layout)));

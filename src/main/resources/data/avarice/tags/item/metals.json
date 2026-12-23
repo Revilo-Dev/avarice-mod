@@ -1,0 +1,31 @@
+{
+  "replace": false,
+  "values": [
+    "avarice:mana_steel_scrap",
+    "avarice:mana_steel_ingot",
+    "avarice:mythril_scrap",
+    "avarice:mythril_ingot",
+    "avarice:prismatic_steel_scrap",
+    "avarice:prismatic_steel_ingot",
+    "avarice:arcanium_scrap",
+    "avarice:arcanium_ingot",
+    "avarice:lunarium_scrap",
+    "avarice:lunarium_ingot",
+    "avarice:ignium_scrap",
+    "avarice:ignium_ingot",
+    "avarice:iridium_scrap",
+    "avarice:iridium_ingot",
+    "avarice:elixrite_scrap",
+    "avarice:elixrite_ingot",
+    "avarice:astrite_scrap",
+    "avarice:astrite_ingot",
+    "minecraft:gold_ingot",
+    "minecraft:copper_ingot",
+    "minecraft:iron_ingot",
+    "avarice:metal_ingot",
+    "avarice:scrap_metal",
+    "avarice:magnetite_scrap",
+    "avarice:magnetite_ingot",
+    "avarice:spectral_ingot"
+  ]
+}

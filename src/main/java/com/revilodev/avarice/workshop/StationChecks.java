@@ -141,6 +141,60 @@ public final class StationChecks {
             require(melee >= 0 && ranged >= 0, "ranged source cannot forge into both weapon families");
             require(click(menu, player, 2000 + melee) && !menu.after.isEmpty(), "ranged to melee preview failed");
             require(click(menu, player, 2000 + ranged) && !menu.after.isEmpty(), "ranged to ranged preview failed");
+
+            level.setBlock(pos, AvariceBlocks.STATIONS.get("upgrade_station").get().defaultBlockState(), 3);
+            var quiver = com.revilodev.avarice.combat.Quiver.get(player);
+            quiver.setArrows(player.getUUID(), List.of(new com.revilodev.avarice.combat.Quiver.Arrow(new ItemStack(Items.ARROW), 64)));
+            stash.deposit(player, new ItemStack(AvariceItems.MANA_STEEL_INGOT.get(), 2000));
+            stash.deposit(player, Crafting.item("avarice:spectral_dust").copyWithCount(512));
+            stash.deposit(player, Crafting.item("avarice:dark_essence").copyWithCount(256));
+            menu = select(player, pos, 2, Items.ARROW);
+            require(menu.after.is(Crafting.item("arsenal:copper_arrow").getItem()), "arrow upgrade preview is wrong");
+            require(click(menu, player, 1), "arrow upgrade failed");
+            require(quiver.arrows(player.getUUID()).getFirst().count() == 64 && quiver.arrows(player.getUUID()).getFirst().item().is(Crafting.item("arsenal:copper_arrow").getItem()), "arrow upgrade changed ammunition count or type");
+            var branches = Crafting.upgrades(Crafting.item("arsenal:golden_arrow"));
+            require(branches.size() == 2 && branches.stream().anyMatch(item -> item.is(Crafting.item("arsenal:amethyst_arrow").getItem())) && branches.stream().anyMatch(item -> item.is(Crafting.item("arsenal:diamond_arrow").getItem())), "gold arrows lost their branches");
+            require(Crafting.upgrades(Crafting.item("arsenal:diamond_arrow")).getFirst().is(Crafting.item("arsenal:netherite_arrow").getItem()), "diamond arrow upgrade is wrong");
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, Crafting.item("arsenal:bomb").copyWithCount(8));
+            menu = select(player, pos, 2, Crafting.item("arsenal:bomb").getItem());
+            require(menu.choices.size() == 3, "bomb type choices are missing");
+            require(click(menu, player, 2001), "bomb branch selection failed");
+            var bombResult = menu.after.getItem();
+            require(click(menu, player, 1), "bomb upgrade failed");
+            require(player.getOffhandItem().is(bombResult) && player.getOffhandItem().getCount() == 8, "bomb upgrade changed its count or slot");
+            require(player.getInventory().getItem(3).getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag().contains("avarice_bomb"), "bomb upgrade was not retained for replenishment");
+            var progress = com.revilodev.avarice.knowledge.KnowledgeData.get(player).progress(player);
+            var research = new HashSet<>(progress.unlocked());
+            for (int rank = 0; rank <= 4; rank++) {
+                if (rank > 0) research.add("avarice:inventory_space_" + rank);
+                com.revilodev.avarice.knowledge.KnowledgeData.get(player).debug(player, new com.revilodev.avarice.knowledge.KnowledgeData.Progress(progress.points(), research));
+                var stack = new ItemStack(Items.COBBLESTONE);
+                com.revilodev.avarice.inventory.Stacks.apply(player, stack);
+                int limit = 64 * (rank + 1);
+                require(stack.getMaxStackSize() == limit, "knowledge stack capacity is wrong at rank " + rank);
+                stack.setCount(limit);
+                var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+                var encoded = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
+                var decoded = ItemStack.CODEC.parse(ops, encoded).getOrThrow();
+                require(ItemStack.matches(stack, decoded), "large stack did not survive saving");
+            }
+            var existingStack = new ItemStack(Items.COBBLESTONE, 256);
+            com.revilodev.avarice.inventory.Stacks.apply(player, existingStack);
+            player.getInventory().setItem(9, existingStack);
+            var incoming = new ItemStack(Items.COBBLESTONE, 64);
+            require(player.getInventory().add(9, incoming) && incoming.isEmpty() && player.getInventory().getItem(9).getCount() == 320, "inventory did not merge up to 320 items");
+            for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var spot = pos.relative(direction, 2);
+                level.setBlock(spot.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(spot, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(spot.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            Attendants.ensure(level, pos, 2);
+            Attendants.ensure(level, pos, 2);
+            var attendants = level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(pos).inflate(12), entity -> entity.getPersistentData().contains("avarice_station") && entity.getPersistentData().getLongOr("avarice_station", 0) == pos.asLong());
+            require(attendants.size() == 1, "station attendant was missing or duplicated");
+            require(attendants.getFirst().isNoAi() && attendants.getFirst().isPermanentlyInvulnerable(), "station attendant was not protected");
+            attendants.forEach(net.minecraft.world.entity.Entity::discard);
         } finally { player.closeContainer(); level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3); channel.finishAndReleaseAll(); }
         helper.succeed();
     }

@@ -26,14 +26,14 @@
     {
       "type": "item",
       "id": "minecraft:rotten_flesh",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "minecraft:bone",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
@@ -47,7 +47,7 @@
     {
       "type": "item",
       "id": "avarice:shattered_bones",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
@@ -61,14 +61,14 @@
     {
       "type": "item",
       "id": "avarice:mana_steel_scrap",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:mana_steel_ingot",
-      "weight": 100,
+      "weight": 35,
       "min_count": 1,
       "max_count": 3
     },
@@ -82,7 +82,7 @@
     {
       "type": "item",
       "id": "avarice:rusty_coin",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
@@ -123,7 +123,7 @@
     {
       "type": "item",
       "id": "avarice:dirt_clump",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
@@ -137,21 +137,91 @@
     {
       "type": "item",
       "id": "avarice:grimstone_chunk",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:moss_clump",
-      "weight": 100,
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     },
     {
       "type": "item",
       "id": "avarice:stone_brick",
-      "weight": 100,
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:string",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:coal",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:quartz",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:amethyst_shard",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:lapis_lazuli",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:raw_copper",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:raw_iron",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:raw_gold",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:ink_sac",
+      "weight": 200,
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "minecraft:clay_ball",
+      "weight": 200,
       "min_count": 1,
       "max_count": 3
     }

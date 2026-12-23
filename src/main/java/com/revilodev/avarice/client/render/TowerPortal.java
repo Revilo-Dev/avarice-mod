@@ -22,10 +22,10 @@ import org.joml.Vector4f;
 public final class TowerPortal {
     private static final RenderPipeline PIPELINE = RenderPipeline.builder()
             .withLocation(id("pipeline/tower_portal")).withVertexShader(id("core/tower_portal"))
-            .withFragmentShader(id("core/abyss_mist")).withShaderDefine("TOWER_PORTAL")
+            .withFragmentShader(id("core/tower_portal"))
             .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(false).build();
     private record Strip(int start, int end, int y, int plane, Direction.Axis axis) { }
     private static final List<Strip> strips = new ArrayList<>();
@@ -34,7 +34,7 @@ public final class TowerPortal {
     private TowerPortal() { }
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("avarice", path); }
     @SubscribeEvent public static void register(RegisterRenderPipelinesEvent event) { event.registerPipeline(PIPELINE); }
-    @SubscribeEvent public static void render(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+    @SubscribeEvent public static void render(RenderLevelStageEvent.AfterLevel event) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
         if (level == null || !level.dimension().equals(AvariceDimensions.ABYSS)) { cachedLevel = null; strips.clear(); return; }
@@ -68,9 +68,12 @@ public final class TowerPortal {
                     .translate((float)(x - camera.pos.x), (float)(strip.y - camera.pos.y), (float)(z - camera.pos.z));
             if (strip.axis == Direction.Axis.Z) matrix.rotateY(-(float)Math.PI / 2);
             var parameters = new Vector4f(strip.start, strip.y, strip.end - strip.start, seconds);
-            transforms.add(RenderSystem.getDynamicUniforms().writeTransform(matrix, parameters));
+            float across = (float)(strip.axis == Direction.Axis.X ? camera.pos.x - center.getX() : camera.pos.z - center.getZ());
+            float distance = (float)Math.abs(strip.axis == Direction.Axis.X ? camera.pos.z - z : camera.pos.x - x);
+            var eye = new org.joml.Vector3f(across, (float)camera.pos.y, distance);
+            transforms.add(RenderSystem.getDynamicUniforms().writeTransform(matrix, parameters, eye, new Matrix4f()));
         }
-        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "White Abyss entrance",
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Black tower entrance",
                 target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
             pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
             RenderSystem.bindDefaultUniforms(pass);

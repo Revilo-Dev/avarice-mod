@@ -88,6 +88,8 @@ public final class LootCrateBlock extends Block {
         level.removeBlock(pos, false);
         if (level instanceof ServerLevel serverLevel) {
             RandomSource random = serverLevel.getRandom();
+            if (!player.isCreative() && serverLevel.dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON))
+                com.revilo.levelup.api.LevelUpApi.spawnLevelPointOrb(serverLevel, pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5, 1);
             boolean common = rarity == LootboxRarity.COMMON;
             boolean weapon = weaponDrop(random);
             var manager = com.revilodev.avarice.dungeon.DungeonRunManager.get(serverLevel.getServer());
@@ -101,8 +103,10 @@ public final class LootCrateBlock extends Block {
             double quality = Math.clamp(curve.quality(floor) + modifiers.rarityBonusModifier() + (treasure ? .1 : 0), -1, 1);
             if (random.nextDouble() < Math.abs(quality)) rarity = LootboxRarity.values()[Math.clamp(rarity.ordinal() + (quality > 0 ? 1 : -1), 0, LootboxRarity.values().length - 1)];
             int count = Math.clamp((int)Math.round(Math.max(1, rarity.itemCount(random) / 2) * curve.quantity(floor) * Math.max(0, 1 + modifiers.quantityBonusModifier()) * (treasure ? 1.5 : 1)), 1, 128);
+            if (run != null) count = Math.min(128, count + (int)Math.round(manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.EXTRA_DROPS) * 100));
+            double metalsBonus = run == null ? 0 : manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.METALS_CHANCE);
             for (int index = 0; index < count; index++) {
-                ItemStack item = com.revilodev.avarice.runic.Gear.loot(serverLevel, rarity.name().toLowerCase(java.util.Locale.ROOT), random, floor, (runeDrop(random, index) || index == 0 && run != null && random.nextDouble() < manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.RUNE_CHANCE)), weapon && index == 0);
+                ItemStack item = com.revilodev.avarice.runic.Gear.loot(serverLevel, rarity.name().toLowerCase(java.util.Locale.ROOT), random, floor, (runeDrop(random, index) || index == 0 && run != null && random.nextDouble() < manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.RUNE_CHANCE)), weapon && index == 0, metalsBonus);
                 if (!com.revilodev.avarice.knowledge.Research.allows(player, item)) item = new ItemStack(AvariceItems.RUSTY_COIN.get());
                 if (item.isEmpty()) continue;
                 serverLevel.addFreshEntity(new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, item));

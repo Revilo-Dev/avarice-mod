@@ -14,6 +14,7 @@ public abstract class MenuMixin {
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void equipmentClicks(
             int slot, int button, ContainerInput type, Player player, CallbackInfo result) {
+        com.revilodev.avarice.inventory.Stacks.prepare(player, (AbstractContainerMenu)(Object)this);
         if (SlotRules.click((AbstractContainerMenu) (Object) this, slot, button, type, player))
             result.cancel();
     }

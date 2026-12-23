@@ -4,25 +4,41 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class LevelBarTest {
-    @Test void levelUpCompletesTheOldBarThenFillsTheNewLevel() {
+    @Test void levelUpDrainsInPixelsAndTheBufferFollowsOneSecondLater() {
         var bar = new LevelBar();
-        assertEquals(.8F, bar.update(1, .8F, 0).fill());
-        float highest = 0;
-        boolean rolled = false;
-        for (int frame = 0; frame < 120; frame++) {
-            var value = bar.update(2, .2F, 1.0 / 60);
-            highest = Math.max(highest, value.fill());
-            if (highest == 1 && value.fill() < .1) rolled = true;
-            assertTrue(value.fill() >= 0 && value.fill() <= 1);
+        bar.update(1, .8F, 0);
+        var first = bar.update(2, .2F, 1.0 / 60);
+        assertEquals(83, LevelBar.pixels(first.fill(), 84));
+        assertEquals(84, LevelBar.pixels(first.buffer(), 84));
+        for (int i = 0; i < 30; i++) {
+            var frame = bar.update(2, .2F, 1.0 / 60);
+            assertEquals(84, LevelBar.pixels(frame.buffer(), 84));
         }
-        assertEquals(1, highest);
-        assertTrue(rolled);
-        assertEquals(.2F, bar.update(2, .2F, .1).fill(), .002);
+        boolean empty = false;
+        for (int i = 0; i < 180; i++) {
+            var frame = bar.update(2, .2F, 1.0 / 60);
+            if (frame.fill() == 0) empty = true;
+            assertTrue(frame.buffer() >= frame.fill());
+        }
+        assertTrue(empty);
+        assertEquals(17, LevelBar.pixels(bar.update(2, .2F, 0).fill(), 84));
+    }
+    @Test void soulLossMovesOnePixelAndDoesNotRestartTheDelayEveryFrame() {
+        var bar = new PixelBar();
+        bar.update(1, 0);
+        var first = bar.update(.5F, 1.0 / 60);
+        assertEquals(83, first.fill());
+        assertEquals(84, first.buffer());
+        for (int i = 0; i < 180; i++) bar.update(.5F, 1.0 / 60);
+        var settled = bar.update(.5F, 0);
+        assertEquals(42, settled.fill());
+        assertEquals(42, settled.buffer());
+        assertEquals(84, bar.update(1, 0).fill());
     }
     @Test void newPlayersAndLevelResetsDoNotAnimateFromAnOldLevel() {
         var bar = new LevelBar();
-        assertEquals(.6F, bar.update(40, .6F, 0).fill());
-        assertEquals(.1F, bar.update(1, .1F, 0).fill());
+        assertEquals(50, LevelBar.pixels(bar.update(40, .6F, 0).fill(), 84));
+        assertEquals(8, LevelBar.pixels(bar.update(1, .1F, 0).fill(), 84));
         assertEquals(0, bar.update(1, Float.NaN, .1).flash());
     }
     @Test void resourceBarsReachBothEndsAndClampTheirInputs() {

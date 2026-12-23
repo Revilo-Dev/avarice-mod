@@ -32,7 +32,7 @@ public final class RoomCombat {
         for (int roomIndex = 0; roomIndex < rooms.size(); roomIndex++) {
             RoomPlacement room = rooms.get(roomIndex);
             List<MobSpawn> spawns = room.room().definition().markers().stream()
-                    .filter(marker -> marker.type() == RoomMarkerType.MOB_SPAWN)
+                    .filter(marker -> marker.type() == RoomMarkerType.MOB_SPAWN && !marker.playerSpawn())
                     .map(marker -> new MobSpawn(room, marker))
                     .toList();
             if (spawns.isEmpty()) continue;
@@ -107,7 +107,8 @@ public final class RoomCombat {
         if (encounter.entered() && remaining > 0) encounter.closeDoors(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level() != encounter.level() || !encounter.room().contains(player.blockPosition())) continue;
-            if (remaining > 0 && !encounter.entered()) {
+            if (remaining > 0 && !encounter.entered() && inside(encounter.room(), player)
+                    && com.revilodev.avarice.dungeon.DungeonRunManager.get(server).participant(encounter.runId(), player.getUUID())) {
                 encounter.entered(true);
                 encounter.closeDoors(server);
             }
@@ -125,7 +126,7 @@ public final class RoomCombat {
             if (player.level() != encounter.level()) continue;
             if (!com.revilodev.avarice.dungeon.DungeonRunManager.get(server).participant(encounter.runId(), player.getUUID())) continue;
             if (encounter.room().room().definition().type() == RoomType.BOSS_ROOM) {
-                if (encounter.room().contains(player.blockPosition())) return true;
+                if (inside(encounter.room(), player)) return true;
                 continue;
             }
             BlockPos pos = player.blockPosition();
@@ -138,6 +139,13 @@ public final class RoomCombat {
             }
         }
         return false;
+    }
+
+    public static boolean inside(RoomPlacement room, ServerPlayer player) {
+        if (!room.contains(player.blockPosition())) return false;
+        return room.room().definition().markers().stream().filter(marker -> marker.type() == RoomMarkerType.CONNECTION)
+                .flatMap(marker -> RoomAssembler.doorwayPositions(room, marker).stream())
+                .noneMatch(pos -> new net.minecraft.world.phys.AABB(pos).inflate(.75).intersects(player.getBoundingBox()));
     }
 
     private record MobSpawn(RoomPlacement room, RoomMarker marker) { }
@@ -158,6 +166,8 @@ public final class RoomCombat {
             }
         }
         private void closeDoors(MinecraftServer server) {
+            if (server.getPlayerList().getPlayers().stream().anyMatch(player -> player.level() == level && doorways.stream()
+                    .anyMatch(pos -> new net.minecraft.world.phys.AABB(pos).inflate(.35).intersects(player.getBoundingBox())))) return;
             String group = room.room().definition().markers().stream().filter(marker -> marker.type() == RoomMarkerType.CONNECTION)
                     .map(RoomMarker::connectionId).findFirst().orElse("");
             var block = Doorways.get(server).block(Integer.toString(floor), Doorways.get(server).block(group, null));

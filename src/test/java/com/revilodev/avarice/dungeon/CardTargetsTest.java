@@ -8,6 +8,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static com.revilodev.avarice.dungeon.DungeonDeck.*;
 
 final class CardTargetsTest {
+    @Test void metalsCardsScaleWithRarityAndSurviveSaving() {
+        for (var rarity : Rarity.values()) {
+            var card = new Card(rarity, CardType.METALS_CHANCE, rarity == Rarity.LEGENDARY ? null : CardType.ENEMY_DAMAGE);
+            var encoded = Card.CODEC.encodeStart(JsonOps.INSTANCE, card).getOrThrow();
+            assertEquals(card, Card.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+            assertEquals("+" + (rarity.ordinal() + 1) * 5 + "% Metals chance", card.effectText(CardType.METALS_CHANCE));
+        }
+        var random = RandomSource.create(734);
+        assertTrue(java.util.stream.IntStream.range(0, 1000).anyMatch(i -> pullCard(random, Rarity.RARE).positive() == CardType.METALS_CHANCE));
+    }
     @Test void codecRetainsTargetsAndMigratesOldGenericCards() {
         var card = new Card(Rarity.RARE, CardType.SKILLS, CardType.ENEMY_DAMAGE, "AGILITY");
         var encoded = Card.CODEC.encodeStart(JsonOps.INSTANCE, card).getOrThrow();

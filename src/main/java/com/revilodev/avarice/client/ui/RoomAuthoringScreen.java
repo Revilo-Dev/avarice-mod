@@ -29,7 +29,7 @@ public final class RoomAuthoringScreen extends Screen {
     private static final int OPTION_HEIGHT = 18;
     private static final int VISIBLE_OPTIONS = 6;
     private static final List<String> MOB_GROUPS = List.of(
-            "pool:d1-random", "pool:d1-hoard", "pool:d1-mixed", "pool:d1-ranged", "pool:d1-hard", "pool:boss");
+            "pool:d1-random", RoomMarker.PLAYER, "pool:d1-hoard", "pool:d1-mixed", "pool:d1-ranged", "pool:d1-hard", "pool:boss");
     private final RoomAuthoringPayload target;
     private final List<Field> fields = new ArrayList<>();
     private final List<String> connections = new ArrayList<>();
@@ -137,7 +137,7 @@ public final class RoomAuthoringScreen extends Screen {
         }
         markerData = field(x, y + 43, "Reference / door closure block", marker.dataId(), 308);
         mobGroupButton = cycle(x, y + 43, 308, mobGroupLabel(), button -> {
-            dropdown(MOB_GROUPS, mobGroupButton, value -> { mobGroup = value; mobGroupButton.setMessage(Component.literal(mobGroupLabel())); });
+            dropdown(MOB_GROUPS, mobGroupButton, value -> { mobGroup = value; mobGroupButton.setMessage(Component.literal(mobGroupLabel())); connectionVisibility(); });
         });
         miniButton = cycle(x, y + 75, 184, "Mini structure selection", button -> {
             var choices = new java.util.ArrayList<String>();
@@ -192,7 +192,7 @@ public final class RoomAuthoringScreen extends Screen {
         markerFacing.setVisible(show);
         markerWidth.setVisible(show);
         markerHeight.setVisible(show);
-        markerRadius.setVisible(markerType == RoomMarkerType.MOB_SPAWN || markerType == RoomMarkerType.LOOT_SPAWN);
+        markerRadius.setVisible(markerType == RoomMarkerType.MOB_SPAWN && !mobGroup.equals(RoomMarker.PLAYER) || markerType == RoomMarkerType.LOOT_SPAWN);
         markerWeight.setVisible(markerType == RoomMarkerType.LOOT_SPAWN);
         markerChance.setVisible(markerType == RoomMarkerType.LOOT_SPAWN);
         lootTypeButton.visible = markerType == RoomMarkerType.LOOT_SPAWN;
@@ -219,7 +219,7 @@ public final class RoomAuthoringScreen extends Screen {
         int y = Math.min(anchor.getY() + 19, height - Math.min(6, values.size()) * 18 - 4);
         for (int index = dropdownOffset; index < Math.min(values.size(), dropdownOffset + 6); index++) {
             String value = values.get(index);
-            var row = cycle(anchor.getX(), Math.max(2, y) + (index - dropdownOffset) * 18, anchor.getWidth(), value, b -> {
+            var row = cycle(anchor.getX(), Math.max(2, y) + (index - dropdownOffset) * 18, anchor.getWidth(), value.equals(RoomMarker.PLAYER) ? "Player" : value, b -> {
                 selected.accept(value);
                 for (var option : dropdownRows) { option.visible = false; option.active = false; }
             });
@@ -233,7 +233,7 @@ public final class RoomAuthoringScreen extends Screen {
     }
 
     private String mobGroupLabel() {
-        return mobGroup.substring("pool:".length());
+        return mobGroup.equals(RoomMarker.PLAYER) ? "Player" : mobGroup.substring("pool:".length());
     }
 
     private EditBox field(int x, int y, String label, String value, int w) {

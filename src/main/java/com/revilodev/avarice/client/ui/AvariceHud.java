@@ -25,6 +25,11 @@ public final class AvariceHud {
     private static final Identifier OFFHAND = texture("hud-offhand");
     private static final Identifier SELECTED_SLOT = texture("hud-selected_slot");
     private static final Identifier HEALTH = texture("hud-bar_healtht");
+    private static final Identifier POISON = texture("hud-bar_health-poison");
+    private static final Identifier WITHER = texture("hud-bar_health-wither");
+    private static final Identifier LEVEL_BUFFER = texture("hud-bar_level-buffer");
+    private static final Identifier SOUL_BUFFER = texture("hud-bar_souls-buffer");
+    private static PixelBar soulBar = new PixelBar();
     private static final Identifier LEVEL = texture("hud-bar_level");
     private static final Identifier SOULS = texture("hud-bar_souls");
     private static final int HOTBAR_START_X = 2;
@@ -151,25 +156,23 @@ public final class AvariceHud {
     }
 
     private static void renderBars(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y, float heartScale) {
-        if (!player.getUUID().equals(barPlayer)) { barPlayer = player.getUUID(); levelBar = new LevelBar(); barFrame = System.nanoTime(); }
+        if (!player.getUUID().equals(barPlayer)) { barPlayer = player.getUUID(); levelBar = new LevelBar(); soulBar = new PixelBar(); barFrame = System.nanoTime(); }
         PlayerAbilities abilities = player.getData(AbilitiesAttachments.PLAYER_ABILITIES);
         int souls = Mth.clamp(abilities.souls(), 0, abilities.maxSouls());
         int maxSouls = Math.max(1, abilities.maxSouls());
         float soulProgress = souls / (float)maxSouls;
-        int soulsWidth = LevelBar.pixels(soulProgress, 79);
-        if (soulsWidth > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, SOULS, x + 3, y + 18, 0, 0, soulsWidth, 3, Math.max(1, LevelBar.pixels(soulProgress, 83)), 3, 84, 3);
-        }
         var levelDisplay = LevelUpClientApi.getLocalLevelProgressDisplay();
         float levelProgress = levelDisplay == null ? 0.0F : levelDisplay.progress();
         int level = levelDisplay == null ? 0 : levelDisplay.level();
         long now = System.nanoTime();
-        var animated = levelBar.update(level, levelProgress, (now - barFrame) * 1.0e-9);
+        double elapsed = (now - barFrame) * 1.0e-9;
+        var animated = levelBar.update(level, levelProgress, elapsed);
+        var soul = soulBar.update(soulProgress, elapsed);
         barFrame = now;
-        int levelWidth = LevelBar.pixels(animated.fill(), 78);
-        int levelSource = LevelBar.pixels(animated.fill(), 82);
-        if (levelWidth > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, LEVEL, x + 179 - levelWidth, y + 18, 83 - levelSource, 0, levelWidth, 3, levelSource, 3, 83, 3);
-        if (animated.flash() > 0 && levelWidth > 0) graphics.fill(x + 179 - levelWidth, y + 18, x + 179, y + 21, ((int)(animated.flash() * 90) << 24) | 0xB8DEFF);
+        bar(graphics, SOUL_BUFFER, x + 3, y + 18, soul.buffer(), false, 84);
+        bar(graphics, SOULS, x + 3, y + 18, soul.fill(), false, 84);
+        bar(graphics, LEVEL_BUFFER, x + 95, y + 18, LevelBar.pixels(animated.buffer(), 84), true, 84);
+        bar(graphics, LEVEL, x + 95, y + 18, LevelBar.pixels(animated.fill(), 84), true, 83);
         float healthRatio = player.getMaxHealth() <= 0 ? 0 : player.getHealth() / player.getMaxHealth();
         int healthHeight = Math.max(1, Math.round(18 * healthRatio));
         graphics.pose().pushMatrix();
@@ -177,11 +180,22 @@ public final class AvariceHud {
         graphics.pose().scale(heartScale);
         graphics.pose().translate(-x - 91.5F, -y - 12);
         graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x + 82, y + 3, 82, 3, 19, 18, 182, 44);
-        if (healthRatio > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, HEALTH, x + 82, y + 21 - healthHeight, 0, 18 - healthHeight, 19, healthHeight, 19, 18);
+        Identifier heart = player.hasEffect(net.minecraft.world.effect.MobEffects.WITHER) ? WITHER : player.hasEffect(net.minecraft.world.effect.MobEffects.POISON) ? POISON : HEALTH;
+        int textureHeight = heart == HEALTH ? 18 : 17;
+        int sourceHeight = Math.max(1, Math.round(textureHeight * healthRatio));
+        if (healthRatio > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, heart, x + 82, y + 21 - healthHeight, 0, textureHeight - sourceHeight, 19, healthHeight, 19, sourceHeight, 19, textureHeight);
         outlinedCentered(graphics, font, Integer.toString(Mth.ceil(player.getHealth())), x + 92, y + 6, 0xFFFFB8B8);
         graphics.pose().popMatrix();
         outlinedCenteredSmall(graphics, font, Integer.toString(level), x + 139, y + 14, 0xFFB8DEFF);
         outlinedCenteredSmall(graphics, font, souls + "/" + maxSouls, x + 43, y + 14, 0xFFE9B8FF);
+    }
+
+    private static void bar(GuiGraphicsExtractor g, Identifier texture, int x, int y, int width, boolean reverse, int sourceWidth) {
+        if (width <= 0) return;
+        int left = reverse ? x + 84 - width : x;
+        g.enableScissor(left, y, left + width, y + 3);
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, 84, 3, sourceWidth, 3, sourceWidth, 3);
+        g.disableScissor();
     }
 
     private static void renderHotbar(GuiGraphicsExtractor graphics, Font font, Player player, int x, int y) {

@@ -14,6 +14,23 @@ public final class Crafting {
         return !stack.isEmpty() && (AvariceInventorySlots.isWeapon(stack) || com.revilodev.avarice.combat.Ranged.weapon(stack) || stack.getItem() instanceof com.revilodev.avarice.item.PaxelItem
                 || stack.getItem() instanceof com.revilodev.avarice.item.MagnetItem || stack.has(net.minecraft.core.component.DataComponents.EQUIPPABLE));
     }
+    public static final List<String> BOMBS = List.of("arsenal:bomb", "arsenal:poison_bomb", "arsenal:golden_bomb", "arsenal:amethyst_bomb");
+    public static boolean bomb(ItemStack stack) { return !stack.isEmpty() && BOMBS.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()); }
+    public static List<ItemStack> upgrades(ItemStack source) {
+        String id = BuiltInRegistries.ITEM.getKey(source.getItem()).toString();
+        List<String> arrows = switch (id) {
+            case "minecraft:arrow" -> List.of("arsenal:copper_arrow");
+            case "arsenal:copper_arrow" -> List.of("arsenal:iron_arrow");
+            case "arsenal:iron_arrow" -> List.of("arsenal:golden_arrow");
+            case "arsenal:golden_arrow" -> List.of("arsenal:amethyst_arrow", "arsenal:diamond_arrow");
+            case "arsenal:diamond_arrow" -> List.of("arsenal:netherite_arrow");
+            default -> List.of();
+        };
+        if (bomb(source)) return BOMBS.stream().filter(target -> !target.equals(id)).map(Crafting::item).filter(target -> !target.isEmpty()).toList();
+        if (com.revilodev.avarice.combat.Quiver.isArrow(source)) return arrows.stream().map(Crafting::item).filter(target -> !target.isEmpty()).toList();
+        var next = next(source);
+        return next.isEmpty() ? List.of() : List.of(next);
+    }
     public static boolean inscription(ItemStack stack) {
         return List.of(net.revilodev.runic.item.ModItems.REPAIR_INSCRIPTION, net.revilodev.runic.item.ModItems.EXPANSION_INSCRIPTION,
                 net.revilodev.runic.item.ModItems.NULLIFICATION_INSCRIPTION, net.revilodev.runic.item.ModItems.UPGRADE_INSCRIPTION,

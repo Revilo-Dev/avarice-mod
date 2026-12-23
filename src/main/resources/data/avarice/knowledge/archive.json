@@ -523,6 +523,52 @@
                         "branch":  "",
                         "icon":  "minecraft:paper",
                         "dungeon_floor":  1
+                    },
+                    {
+                        "id": "avarice:inventory_space_1",
+                        "category": "items",
+                        "title": "Inventory Space 1",
+                        "text": "Increase normal item stack limits by 64 to 128 items",
+                        "cost": 1,
+                        "requires": [],
+                        "branch": "greed",
+                        "icon": "minecraft:chest"
+                    },
+                    {
+                        "id": "avarice:inventory_space_2",
+                        "category": "items",
+                        "title": "Inventory Space 2",
+                        "text": "Increase normal item stack limits by 64 to 192 items",
+                        "cost": 1,
+                        "requires": [
+                            "avarice:inventory_space_1"
+                        ],
+                        "branch": "greed",
+                        "icon": "minecraft:chest"
+                    },
+                    {
+                        "id": "avarice:inventory_space_3",
+                        "category": "items",
+                        "title": "Inventory Space 3",
+                        "text": "Increase normal item stack limits by 64 to 256 items",
+                        "cost": 1,
+                        "requires": [
+                            "avarice:inventory_space_2"
+                        ],
+                        "branch": "greed",
+                        "icon": "minecraft:chest"
+                    },
+                    {
+                        "id": "avarice:inventory_space_4",
+                        "category": "items",
+                        "title": "Inventory Space 4",
+                        "text": "Increase normal item stack limits by 64 to 320 items",
+                        "cost": 1,
+                        "requires": [
+                            "avarice:inventory_space_3"
+                        ],
+                        "branch": "greed",
+                        "icon": "minecraft:chest"
                     }
-                ]
+]
 }

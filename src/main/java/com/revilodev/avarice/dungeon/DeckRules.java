@@ -11,7 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 @EventBusSubscriber(modid = "avarice")
 public final class DeckRules extends SimplePreparableReloadListener<DeckRules.Capacity> {
     public record Capacity(int levelsPerBand, int slotsPerBand, java.util.List<Integer> rarityWeights, double rarityGrowthPerFloor) {
-        public Capacity(int levelsPerBand, int slotsPerBand) { this(levelsPerBand, slotsPerBand, java.util.List.of(49, 30, 15, 5, 1)); }
+        public Capacity(int levelsPerBand, int slotsPerBand) { this(levelsPerBand, slotsPerBand, java.util.List.of(490, 300, 150, 50, 1)); }
         public Capacity(int levelsPerBand, int slotsPerBand, java.util.List<Integer> weights) { this(levelsPerBand, slotsPerBand, weights, .25); }
         public Capacity {
             if (!Double.isFinite(rarityGrowthPerFloor) || rarityGrowthPerFloor < 0 || rarityGrowthPerFloor > 10) throw new IllegalArgumentException("invalid rarity growth");
@@ -23,7 +23,7 @@ public final class DeckRules extends SimplePreparableReloadListener<DeckRules.Ca
         public static final Codec<Capacity> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.intRange(1, 100).fieldOf("levels_per_band").forGetter(Capacity::levelsPerBand),
                 Codec.intRange(1, 24).fieldOf("slots_per_band").forGetter(Capacity::slotsPerBand),
-                Codec.intRange(0, 1000).listOf().optionalFieldOf("rarity_weights", java.util.List.of(49, 30, 15, 5, 1)).forGetter(Capacity::rarityWeights),
+                Codec.intRange(0, 1000).listOf().optionalFieldOf("rarity_weights", java.util.List.of(490, 300, 150, 50, 1)).forGetter(Capacity::rarityWeights),
                 Codec.doubleRange(0, 10).optionalFieldOf("rarity_growth_per_floor", .25).forGetter(Capacity::rarityGrowthPerFloor)).apply(i, Capacity::new));
         public int atLevel(int level) { return Math.min(512, slotsPerBand * (1 + (Math.clamp(level, 1, 100) - 1) / levelsPerBand)); }
     }
@@ -33,7 +33,7 @@ public final class DeckRules extends SimplePreparableReloadListener<DeckRules.Ca
         return rollRarity(random, 1);
     }
     public static double rarityWeight(int rarity, int floor) {
-        return capacity.rarityWeights().get(rarity) * (1 + (Math.clamp(floor, 1, 100) - 1) * rarity * capacity.rarityGrowthPerFloor());
+        return capacity.rarityWeights().get(rarity) * (rarity == 4 ? 1 : (1 + (Math.clamp(floor, 1, 100) - 1) * rarity * capacity.rarityGrowthPerFloor()));
     }
     public static DungeonDeck.Rarity rollRarity(net.minecraft.util.RandomSource random, int floor) {
         double total = 0;
