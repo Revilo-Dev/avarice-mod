@@ -33,6 +33,7 @@ public final class Network {
                 .playToClient(BoosterDrawPayload.TYPE, BoosterDrawPayload.CODEC, (payload, context) -> context.enqueueWork(() ->
                         invokeClient("com.revilodev.avarice.client.BoosterClient", "apply", BoosterDrawPayload.class, payload)))
                 .playBidirectional(CompletionStash.TYPE, CompletionStash.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (payload.count() == -2 && context.player() instanceof ServerPlayer player) com.revilodev.avarice.dungeon.RespawnLoadouts.open(player);
                     if (payload.count() == -1 && context.player() instanceof ServerPlayer player)
                         PacketDistributor.sendToPlayer(player, new CompletionStash(com.revilodev.avarice.stash.RunStash.collect(player)));
                 }))
@@ -138,7 +139,7 @@ public final class Network {
     }
 
     public static void sendPlayerData(ServerPlayer player, PlayerData data) {
-        PacketDistributor.sendToPlayer(player, new PlayerDataPayload(data.playerId(), data.revision(), data.coins()));
+        PacketDistributor.sendToPlayer(player, new PlayerDataPayload(data.playerId(), data.revision(), com.revilodev.avarice.currency.Coins.balance(player)));
     }
 
     public static void sendPartyHud(ServerPlayer player, PartyHudPayload payload) {

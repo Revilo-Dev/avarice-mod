@@ -188,7 +188,16 @@
     "avarice:elixrite_scrap": "elixrite",
     "avarice:elixrite_ingot": "elixrite",
     "avarice:astrite_scrap": "astrite",
-    "avarice:astrite_ingot": "astrite"
+    "avarice:astrite_ingot": "astrite",
+    "avarice:mana_steel_magnet": "mana_steel",
+    "avarice:elixrite_magnet": "elixrite",
+    "avarice:astrite_magnet": "astrite",
+    "avarice:lunarium_magnet": "lunarium",
+    "avarice:ignite_magnet": "ignium",
+    "avarice:iridium_magnet": "iridium",
+    "avarice:mythril_magnet": "mythril",
+    "avarice:arcanium_magnet": "arcanium",
+    "avarice:prismatic_steel_magnet": "prismatic_steel"
   },
   "minimum_floors": {
     "minecraft:gold_ingot": 1,

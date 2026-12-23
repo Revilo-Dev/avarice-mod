@@ -20,6 +20,7 @@ import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.revilodev.aura.abilities.AbilitiesAttachments;
 import net.revilodev.aura.abilities.PlayerAbilities;
 
+@net.neoforged.fml.common.EventBusSubscriber(modid = "avarice", value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class AvariceHud {
     private static final Identifier HUD = texture("hud");
     private static final Identifier OFFHAND = texture("hud-offhand");
@@ -69,8 +70,8 @@ public final class AvariceHud {
         renderHotbar(graphics, minecraft.font, player, x, y + 4);
         renderModifiers(graphics, minecraft.font, player);
         renderParty(graphics, minecraft.font);
-        renderEnemyCounter(graphics, minecraft.font);
-        renderKeys(graphics, minecraft.font, player);
+        renderCounters(graphics, minecraft.font, player);
+
         renderQuiver(graphics, minecraft.font, player, x, y);
         com.revilodev.avarice.client.SurveyClient.render(graphics);
         ScreenInspectorOverlay.renderCursorCoordinates(graphics);
@@ -93,65 +94,77 @@ public final class AvariceHud {
         outlinedCenteredSmall(graphics, font, value, left + 10 + (width - 10) / 2, y + 2, 0xFFFFFFFF);
     }
 
-    private static void renderEnemyCounter(GuiGraphicsExtractor graphics, Font font) {
-        if (!EnemyCounterClient.visible()) return;
-        String value = "Enemies remaining: " + EnemyCounterClient.remaining();
-        int x = graphics.guiWidth() - font.width(value) - 8;
-        int y = com.revilodev.avarice.client.KeysClient.active() ? 28 : 8;
-        graphics.fill(x - 5, y - 4, graphics.guiWidth() - 4, y + 11, 0xA0101010);
-        graphics.text(font, value, x, y, 0xFFFF7777, true);
+    private static void renderCounters(GuiGraphicsExtractor graphics, Font font, Player player) {
+        long coins = com.revilodev.avarice.network.ClientDevelopmentState.current()
+                .filter(state -> state.playerId().equals(player.getUUID()))
+                .map(com.revilodev.avarice.network.ClientDevelopmentState.Snapshot::coins).orElse(0L);
+        int row = 8;
+        if (coins > 0) { counter(graphics, font, "Coins: " + coins, row, 0xFFFFD56B); row += 18; }
+        int keys = com.revilodev.avarice.client.KeysClient.count();
+        if (keys > 0 && com.revilodev.avarice.client.KeysClient.active() && player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
+            int x = counter(graphics, font, "Keys: " + keys, row, 0xFFFFD56B);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse("avarice:textures/item/key.png"), x - 19, row - 4, 0, 0, 16, 16, 16, 16);
+            row += 18;
+        }
+        if (EnemyCounterClient.visible() && EnemyCounterClient.remaining() > 0)
+            counter(graphics, font, "Enemies: " + EnemyCounterClient.remaining(), row, 0xFFFF7777);
     }
-    private static void renderKeys(GuiGraphicsExtractor graphics, Font font, Player player) {
-        if (!player.level().dimension().equals(AvariceDimensions.DUNGEON) || !com.revilodev.avarice.client.KeysClient.active()) return;
-        String value = "Keys: " + com.revilodev.avarice.client.KeysClient.count();
-        int x = graphics.guiWidth() - font.width(value) - 8;
-        graphics.text(font, value, x, 8, 0xFFFFD56B, true);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse("minecraft:textures/item/trial_key.png"), x - 19, 4, 0, 0, 16, 16, 16, 16);
+    private static int counter(GuiGraphicsExtractor graphics, Font font, String text, int y, int color) {
+        int x = graphics.guiWidth() - font.width(text) - 8;
+        graphics.text(font, text, x, y, color, true);
+        return x;
     }
 
     private static void renderModifiers(GuiGraphicsExtractor graphics, Font font, Player player) {
         if (!DungeonModifiersClient.active() || !player.level().dimension().equals(AvariceDimensions.DUNGEON)
                 || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
-        var effects = DungeonModifiersClient.effects();
-        int entries = effects.size();
-        int rows = Math.max(1, (entries + 1) / 2);
-        int panelWidth = 360;
-        int panelHeight = 28 + rows * 16;
-        int panelX = Math.max(2, (graphics.guiWidth() - panelWidth) / 2);
-        int panelY = Math.max(4, (graphics.guiHeight() - panelHeight) / 2);
+        var cards = DungeonModifiersClient.cards();
+        int columns = Math.max(1, Math.min(12, (graphics.guiWidth() - 40) / 48));
+        int rows = Math.max(1, Math.min(3, (graphics.guiHeight() - 65) / 68));
+        int visible = columns * rows;
+        deckScroll = Math.clamp(deckScroll, 0, Math.max(0, cards.size() - visible));
+        int panelWidth = columns * 48 + 16;
+        int panelHeight = rows * 68 + 31;
+        int panelX = (graphics.guiWidth() - panelWidth) / 2;
+        int panelY = Math.max(5, (graphics.guiHeight() - panelHeight) / 2);
         UiTextures.panel(graphics, panelX, panelY, panelWidth, panelHeight);
-        graphics.text(font, "PARTY DECK " + DungeonModifiersClient.deckSize() + "/" + DungeonModifiersClient.capacity(), panelX + 8, panelY + 8, 0xFFF3D78A, true);
-        if (entries == 0) graphics.text(font, "No active cards", panelX + 8, panelY + 28, 0xFFAAAAAA, false);
-        int row = 0;
-        for (var effect : effects) {
-            var type = effect.type();
-            int x = panelX + 8 + row / rows * 178;
-            int y = panelY + 26 + row++ % rows * 16;
-            var icon = Identifier.parse("avarice:textures/gui/icons/" + type.icon() + ".png");
-            graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, 12, 12, 16, 16);
-            String value = effect.text();
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(x + 15, y + 2);
-            graphics.pose().scale(.7f);
-            graphics.text(font, value, 0, 0, type.negative() ? 0xFFFF9D9D : 0xFF9DFFB0, false);
-            graphics.pose().popMatrix();
-        }
+        graphics.text(font, "PARTY DECK " + cards.size() + "/" + DungeonModifiersClient.capacity() + "  Scroll to browse", panelX + 8, panelY + 8, 0xFFF3D78A, true);
+        for (int i = 0; i < visible && deckScroll + i < cards.size(); i++)
+            CardView.draw(graphics, font, cards.get(deckScroll + i), panelX + 8 + i % columns * 48, panelY + 25 + i / columns * 68, 44, 1);
     }
+    private static int deckScroll;
+    @net.neoforged.bus.api.SubscribeEvent public static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || ClientScreenAccess.current() != null || !mc.options.keyPlayerList.isDown() || !DungeonModifiersClient.active()) return;
+        deckScroll = Math.clamp(deckScroll + (event.getScrollDeltaY() < 0 ? 12 : -12), 0, Math.max(0, DungeonModifiersClient.cards().size() - 1));
+        event.setCanceled(true);
+    }
+
     private static void renderParty(GuiGraphicsExtractor graphics, Font font) {
-        if (PartyHudClient.members().isEmpty() || !Minecraft.getInstance().options.keyPlayerList.isDown()) return;
-        int x = 4;
-        int y = 40;
-        int width = 174;
-        int lineHeight = 11;
-        int height = 18 + lineHeight * PartyHudClient.members().size();
-        graphics.fill(x, y, x + width, y + height, 0xD0101010);
-        graphics.fill(x, y, x + width, y + 1, 0x806EC8E8);
-        graphics.text(font, "Party: " + PartyHudClient.partyName(), x + 6, y + 5, 0xFF8FE9FF, false);
-        for (int index = 0; index < PartyHudClient.members().size(); index++) {
-            String[] parts = PartyHudClient.members().get(index).split("\\|", -1);
-            if (parts.length < 3) continue;
-            int color = "OFFLINE".equals(parts[1]) ? 0xFF777777 : "IN TOWER".equals(parts[1]) ? 0xFF8DFF9D : 0xFFFFE28A;
-            graphics.text(font, parts[0] + "  " + parts[1] + "  ♥" + parts[2], x + 6, y + 18 + index * lineHeight, color, false);
+        var player = Minecraft.getInstance().player;
+        if (player == null || !player.level().dimension().equals(AvariceDimensions.DUNGEON) || PartyHudClient.members().isEmpty()) return;
+        int width = 94;
+        int rowHeight = 18;
+        int y = graphics.guiHeight() - 44 - rowHeight * PartyHudClient.members().size();
+        for (var member : PartyHudClient.members()) {
+            int x = 8;
+            graphics.fill(x, y, x + width, y + 16, 0xB010141C);
+            var connection = Minecraft.getInstance().getConnection();
+            var info = connection == null ? null : connection.getPlayerInfo(member.name());
+            if (info != null) net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(graphics, info.getSkin(), x + 2, y + 2, 12);
+            String health = (int)Math.ceil(member.health()) + "/" + (int)Math.ceil(member.maxHealth());
+            int healthWidth = font.width(health);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(x + 17, y + 2);
+            graphics.pose().scale(.7F, .7F);
+            graphics.text(font, font.plainSubstrByWidth(member.name(), (int)((width - 20) / .7F) - healthWidth - 5), 0, 0, 0xFFFFFFFF, true);
+            graphics.text(font, health, (int)((width - 20) / .7F) - healthWidth, 0, 0xFFE1E7EC, true);
+            graphics.pose().popMatrix();
+            graphics.fill(x + 17, y + 10, x + width - 3, y + 13, 0xFF292D35);
+            float progress = Mth.clamp(member.health() / Math.max(1, member.maxHealth()), 0, 1);
+            int color = progress <= .25F ? 0xFFEC5555 : progress <= .5F ? 0xFFF0B64A : 0xFF69CC7A;
+            graphics.fill(x + 17, y + 10, x + 17 + Math.round((width - 20) * progress), y + 13, color);
+            y += rowHeight;
         }
     }
 
@@ -169,10 +182,6 @@ public final class AvariceHud {
         var animated = levelBar.update(level, levelProgress, elapsed);
         var soul = soulBar.update(soulProgress, elapsed);
         barFrame = now;
-        bar(graphics, SOUL_BUFFER, x + 3, y + 18, soul.buffer(), false, 84);
-        bar(graphics, SOULS, x + 3, y + 18, soul.fill(), false, 84);
-        bar(graphics, LEVEL_BUFFER, x + 95, y + 18, LevelBar.pixels(animated.buffer(), 84), true, 84);
-        bar(graphics, LEVEL, x + 95, y + 18, LevelBar.pixels(animated.fill(), 84), true, 83);
         float healthRatio = player.getMaxHealth() <= 0 ? 0 : player.getHealth() / player.getMaxHealth();
         int healthHeight = Math.max(1, Math.round(18 * healthRatio));
         graphics.pose().pushMatrix();
@@ -181,11 +190,15 @@ public final class AvariceHud {
         graphics.pose().translate(-x - 91.5F, -y - 12);
         graphics.blit(RenderPipelines.GUI_TEXTURED, HUD, x + 82, y + 3, 82, 3, 19, 18, 182, 44);
         Identifier heart = player.hasEffect(net.minecraft.world.effect.MobEffects.WITHER) ? WITHER : player.hasEffect(net.minecraft.world.effect.MobEffects.POISON) ? POISON : HEALTH;
-        int textureHeight = heart == HEALTH ? 18 : 17;
+        int textureHeight = 17;
         int sourceHeight = Math.max(1, Math.round(textureHeight * healthRatio));
         if (healthRatio > 0) graphics.blit(RenderPipelines.GUI_TEXTURED, heart, x + 82, y + 21 - healthHeight, 0, textureHeight - sourceHeight, 19, healthHeight, 19, sourceHeight, 19, textureHeight);
         outlinedCentered(graphics, font, Integer.toString(Mth.ceil(player.getHealth())), x + 92, y + 6, 0xFFFFB8B8);
         graphics.pose().popMatrix();
+        bar(graphics, SOUL_BUFFER, x + 3, y + 18, soul.buffer(), false, 84);
+        bar(graphics, SOULS, x + 3, y + 18, soul.fill(), false, 84);
+        bar(graphics, LEVEL_BUFFER, x + 95, y + 18, LevelBar.pixels(animated.buffer(), 84), true, 84);
+        bar(graphics, LEVEL, x + 95, y + 18, LevelBar.pixels(animated.fill(), 84), true, 83);
         outlinedCenteredSmall(graphics, font, Integer.toString(level), x + 139, y + 14, 0xFFB8DEFF);
         outlinedCenteredSmall(graphics, font, souls + "/" + maxSouls, x + 43, y + 14, 0xFFE9B8FF);
     }

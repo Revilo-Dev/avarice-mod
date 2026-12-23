@@ -224,6 +224,69 @@
       "weight": 200,
       "min_count": 1,
       "max_count": 3
+    },
+    {
+      "type": "item",
+      "id": "avarice:mana_steel_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:elixrite_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:astrite_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:lunarium_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:ignite_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:iridium_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:mythril_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:arcanium_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
+    },
+    {
+      "type": "item",
+      "id": "avarice:prismatic_steel_magnet",
+      "weight": 3,
+      "min_count": 1,
+      "max_count": 1
     }
   ]
 }

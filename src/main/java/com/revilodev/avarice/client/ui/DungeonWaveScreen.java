@@ -172,8 +172,12 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
             centered(graphics, option.title(), CARD_WIDTH / 2, 7, 0xFFF3D78A);
             var gear = gear(option);
             for (int slot = 0; slot < gear.length; slot++) {
-                graphics.item(gear[slot], 3 + slot * 18, 25);
-                if (!gear[slot].isEmpty()) graphics.itemDecorations(font, gear[slot], 3 + slot * 18, 25);
+                int itemX = 3 + slot * 70 / gear.length + (70 / gear.length - 12) / 2;
+                int itemIndex = slot;
+                pose(graphics, itemX, 27, .75F, () -> {
+                    graphics.item(gear[itemIndex], 0, 0);
+                    graphics.itemDecorations(font, gear[itemIndex], 0, 0);
+                });
             }
             if (hovered(index) && this.mouseY < y + 50) {
                 String[] labels = {"Speed", "Damage", "Control", "Defence", "Atk Spd"};
@@ -368,21 +372,20 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
 
     private ItemStack hoveredGear(DungeonWaveMenu.WaveOptionView option, int index, int x, int y) {
         var gear = gear(option);
-        ItemStack[] stacks = {gear[0], gear[1], gear[2], gear[3], option.head(), option.chest(), option.legs(), option.feet()};
-        int[][] positions = {{3, 25}, {21, 25}, {39, 25}, {57, 25}, {6, 64}, {22, 64}, {38, 64}, {54, 64}};
-        for (int item = 0; item < stacks.length; item++) {
-            int itemX = x + positions[item][0];
-            int itemY = y + positions[item][1];
-            if (!stacks[item].isEmpty() && mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) return stacks[item];
+        for (int i = 0; i < gear.length; i++) {
+            int itemX = x + 3 + i * 70 / gear.length + (70 / gear.length - 12) / 2;
+            if (mouseX >= itemX && mouseX < itemX + 12 && mouseY >= y + 27 && mouseY < y + 39) return gear[i];
         }
+        ItemStack[] armor = {option.head(), option.chest(), option.legs(), option.feet()};
+        for (int i = 0; i < armor.length; i++) if (mouseX >= x + 6 + i * 16 && mouseX < x + 22 + i * 16 && mouseY >= y + 64 && mouseY < y + 80) return armor[i];
         return ItemStack.EMPTY;
     }
 
     private static ItemStack[] gear(DungeonWaveMenu.WaveOptionView option) {
         boolean secondaryShield = option.secondary().is(Items.SHIELD);
         boolean utilityShield = option.utility().is(Items.SHIELD) || com.revilodev.avarice.workshop.Crafting.bomb(option.utility());
-        return new ItemStack[]{option.primary(), secondaryShield ? ItemStack.EMPTY : option.secondary(), utilityShield ? ItemStack.EMPTY : option.utility(),
-                secondaryShield ? option.secondary() : utilityShield ? option.utility() : ItemStack.EMPTY};
+        return java.util.Arrays.stream(new ItemStack[]{option.primary(), secondaryShield ? ItemStack.EMPTY : option.secondary(), utilityShield ? ItemStack.EMPTY : option.utility(),
+                secondaryShield ? option.secondary() : utilityShield ? option.utility() : ItemStack.EMPTY}).filter(stack -> !stack.isEmpty()).toArray(ItemStack[]::new);
     }
 
     private int cardX(int index) {

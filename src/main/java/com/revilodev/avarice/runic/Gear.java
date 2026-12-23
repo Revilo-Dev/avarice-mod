@@ -376,7 +376,7 @@ public final class Gear {
                     default -> net.minecraft.world.item.Rarity.COMMON;
                 });
                 ensureCapacity(stack, random, data.weapons());
-                int count = entry.preapplied().roll(random);
+                int count = Math.max(1, entry.preapplied().roll(random));
                 var candidates = new ArrayList<>(data.pools().get(entry.pool()));
                 for (int i = 0;
                         i < count
@@ -400,6 +400,19 @@ public final class Gear {
                                     BuiltInRegistries.ITEM.getValue(Identifier.parse(entry.id())),
                                     entry.count().roll(random));
         }
+        if (!stack.isEmpty() && entry.type().equals("item") && (RunicItemTargets.armorSlot(stack) != null || stack.getItem() instanceof com.revilodev.avarice.item.MagnetItem || stack.getItem() instanceof com.revilodev.avarice.item.PaxelItem)) {
+            ensureCapacity(stack, random, RunicItemTargets.armorSlot(stack) == null ? data.weapons() : data.armor());
+            var candidates = new java.util.ArrayList<RuneStatType>();
+            for (var type : RuneStatType.values()) if (net.revilodev.runic.compat.RunicCompat.isStatAvailable(type)
+                    && !net.revilodev.runic.event.EnchantBlacklist.isStatBlacklisted(type)
+                    && (stack.getItem() instanceof com.revilodev.avarice.item.MagnetItem ? type == RuneStatType.MAGNET_RANGE || type == RuneStatType.MAGNET_PULL_SPEED : stack.getItem() instanceof com.revilodev.avarice.item.PaxelItem ? type == RuneStatType.MINING_SPEED || type == RuneStatType.DURABILITY : allowed(stack, type))) candidates.add(type);
+            int rolls = Math.min(rarity.equals("common") ? 1 : 2, RuneSlots.remaining(stack));
+            for (int i = 0; i < rolls && !candidates.isEmpty(); i++) {
+                var type = candidates.remove(random.nextInt(candidates.size()));
+                RunicGear.addStats(stack, RuneStats.singleUnrolled(type), random, false);
+            }
+        }
+        if (!stack.isEmpty() && stack.has(ModDataComponents.RUNE_SLOTS_CAPACITY.get())) RuneSlots.syncUsedToContents(stack);
         if (!entry.type().equals("item") && !stack.isEmpty()) {
             stack.setCount(1);
             stack.set(DataComponents.MAX_STACK_SIZE, 1);

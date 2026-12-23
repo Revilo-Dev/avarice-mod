@@ -71,23 +71,24 @@ public final class Survey extends SavedData {
                 if (data.sent.remove(player.getUUID())) PacketDistributor.sendToPlayer(player, new SurveyPayload("{}"));
                 continue;
             }
-            String key = run.runId() + "/" + run.currentFloor();
+            int floor = PlayerFloors.floor(player, run);
+            if (floor < 1) continue;
+            String key = run.runId() + "/" + floor;
             var old = data.players.get(player.getUUID());
             var rooms = new ArrayList<Room>();
-            for (var room : FloorBuilder.mapRooms(player.level(), run.runId(), run.currentFloor())) {
+            for (var room : FloorBuilder.mapRooms(player.level(), run.runId(), floor)) {
                 boolean known = old != null && old.floor().equals(key) && old.rooms().stream().anyMatch(previous -> previous.contains(new BlockPos((room.x() + room.endX()) / 2, (room.y() + room.endY()) / 2, (room.z() + room.endZ()) / 2)));
                 if (known || room.contains(player.blockPosition())) rooms.add(room);
             }
-            var links = visibleLinks(FloorBuilder.mapLinks(player.level(), run.runId(), run.currentFloor()), rooms);
+            var links = visibleLinks(FloorBuilder.mapLinks(player.level(), run.runId(), floor), rooms);
             var discovery = new Discovery(key, rooms, links, List.of());
             if (!discovery.equals(old)) { data.players.put(player.getUUID(), discovery); data.setDirty(); }
             data.sent.add(player.getUUID());
             var peers = new ArrayList<Peer>();
             var participants = run.participants().stream().sorted().toList();
-            for (UUID id : participants) {
-                var peer = event.getServer().getPlayerList().getPlayer(id);
-                if (peer != null && peer.level() == player.level() && rooms.stream().anyMatch(room -> room.contains(peer.blockPosition())))
-                    peers.add(new Peer(id, peer.getX(), peer.getZ(), peer.getYRot(), peerColor(participants.indexOf(id))));
+            for (var peer : DungeonRunManager.get(event.getServer()).towerPlayers(run.runId(), floor)) {
+                UUID id = peer.getUUID();
+                peers.add(new Peer(id, peer.getX(), peer.getZ(), peer.getYRot(), peerColor(participants.indexOf(id))));
             }
             var update = new Discovery(key, rooms, links, peers);
             PacketDistributor.sendToPlayer(player, new SurveyPayload(Discovery.CODEC.encodeStart(JsonOps.INSTANCE, update).getOrThrow().toString()));

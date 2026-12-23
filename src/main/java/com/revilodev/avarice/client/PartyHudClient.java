@@ -5,9 +5,11 @@ import java.util.List;
 
 public final class PartyHudClient {
     private static String partyName = "";
-    private static List<String> members = List.of();
+    private static List<PartyHudPayload.Member> members = List.of();
 
     private PartyHudClient() { }
+
+    public static void clear() { partyName = ""; members = List.of(); }
 
     public static void apply(PartyHudPayload payload) {
         partyName = payload.partyName();
@@ -15,5 +17,5 @@ public final class PartyHudClient {
     }
 
     public static String partyName() { return partyName; }
-    public static List<String> members() { return members; }
+    public static List<PartyHudPayload.Member> members() { return members; }
 }

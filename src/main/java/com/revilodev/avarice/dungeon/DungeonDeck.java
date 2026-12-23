@@ -267,7 +267,6 @@ public final class DungeonDeck {
             var cards = new java.util.ArrayList<Card>();
             for (int index = 0; index < tier.negativeCards() + positiveCards; index++) {
                 var rarity = DeckRules.rollRarity(random, floor);
-                if (rarity != Rarity.LEGENDARY) rarity = Rarity.values()[Math.max(rarity.ordinal(), tier.ordinal())];
                 var card = pullCard(random, rarity);
                 cards.add(card);
                 pulledCards[card.positive().ordinal()]++;
@@ -320,6 +319,12 @@ public final class DungeonDeck {
         public void setBonusBoosterCards(int amount) { bonusBoosterCards = Math.max(0, amount); }
         public void setParticipantLevel(UUID playerId, int level) { if (participants.contains(playerId)) participantLevels.put(playerId, Math.max(1, level)); }
         public void addParticipant(UUID playerId) { participants.add(playerId); }
+        public void setOwner(UUID playerId) { if (participants.contains(playerId)) ownerId = playerId; }
+        public void equipParticipant(UUID playerId, String loadoutId) {
+            if (!participants.contains(playerId)) return;
+            activeLoadouts.put(playerId, loadoutId);
+            loadoutSelections.add(playerId);
+        }
         public void removeParticipant(UUID playerId) {
             if (participants.size() <= 1) return;
             participants.remove(playerId); participantLevels.remove(playerId); loadoutSelections.remove(playerId); activeLoadouts.remove(playerId);

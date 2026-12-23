@@ -15,8 +15,8 @@ public final class DebugMenu {
     private static boolean enabled;
     private DebugMenu() { }
     public static boolean enabled() { return enabled; }
-    public static void apply(DebugPayload payload) { enabled = payload.enabled(); com.revilodev.avarice.devtools.Debug.logging(enabled); }
-    @SubscribeEvent public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) { enabled = false; com.revilodev.avarice.devtools.Debug.logging(false); }
+    public static void apply(DebugPayload payload) { enabled = payload.enabled(); com.revilodev.avarice.devtools.DevEnv.remote(enabled); com.revilodev.avarice.devtools.Debug.logging(enabled); }
+    @SubscribeEvent public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) { enabled = false; com.revilodev.avarice.devtools.DevEnv.remote(false); com.revilodev.avarice.devtools.Debug.logging(false); }
     @SubscribeEvent public static void init(ScreenEvent.Init.Post event) {
         if (!enabled || !(event.getScreen() instanceof PauseScreen screen)) return;
         String[] labels = {"Enter Abyss", "Enter Build World", "Enter Tower", "New Tower Run", "New Loadout"};

@@ -9,6 +9,10 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 @EventBusSubscriber(modid = "avarice", value = Dist.CLIENT)
 public final class DeckInput {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void scroll(ScreenEvent.MouseScrolled.Pre event) {
+        if (event.getScreen() instanceof DeckScreen screen && screen.mouseScrolled(event.getMouseX(), event.getMouseY(), event.getScrollDeltaX(), event.getScrollDeltaY())) event.setCanceled(true);
+    }
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void press(ScreenEvent.MouseButtonPressed.Pre event) {
         if (event.getScreen() instanceof DeckScreen screen && screen.cardInput(event.getMouseX(), event.getMouseY())
                 && screen.mouseClicked(event.getMouseButtonEvent(), event.isDoubleClick())) event.setCanceled(true);

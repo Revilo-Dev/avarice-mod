@@ -38,7 +38,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             int index = i;
             var label = menu.choices.get(i).text();
             addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(label, listWidth() - 8)), b -> send((menu.kind < 2 ? 4000 : 2000) + index))
-                    .bounds(leftPos + listX(), topPos + 32 + (i - listOffset) * 23, listWidth(), 22).build());
+                        .bounds(leftPos + listX(), topPos + 32 + (i - listOffset) * 23, listWidth(), 22).build())
+                    .setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(label)));
         }
         if (menu.kind == 2 && menu.choices.size() > 1) {
             for (int i = 0; i < menu.choices.size(); i++) {

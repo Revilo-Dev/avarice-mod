@@ -1,7 +1,6 @@
 package com.revilodev.avarice.party;
 
 import com.revilodev.avarice.dungeon.DungeonRunManager;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -127,11 +126,18 @@ public final class PartyManager {
     }
 
     public static PartyHudData hudData(ServerPlayer viewer) {
-        Party party = partyOf(viewer);
-        if (party == null) return new PartyHudData("", List.of());
-        List<String> members = party.members.stream().sorted(Comparator.comparing(UUID::toString))
-                .map(id -> memberHudLine(viewer, id)).toList();
-        return new PartyHudData(party.name, members);
+        var manager = DungeonRunManager.get(viewer.level().getServer());
+        var run = manager.findActiveRun(viewer.getUUID()).orElse(null);
+        if (run == null) return new PartyHudData("", List.of());
+        var players = manager.towerPlayers(run.runId());
+        if (players.size() < 2 || !players.contains(viewer)) return new PartyHudData("", List.of());
+        var ids = run.participants().stream().sorted().toList();
+        var members = players.stream().filter(player -> player != viewer)
+                .map(player -> new com.revilodev.avarice.network.PartyHudPayload.Member(player.getName().getString(),
+                        player.getHealth(), player.getMaxHealth(), com.revilodev.avarice.knowledge.Survey.peerColor(ids.indexOf(player.getUUID()))))
+                .toList();
+        var party = partyOf(viewer);
+        return new PartyHudData(party == null ? "Party" : party.name, members);
     }
 
     public static void refreshHud(ServerPlayer player) {
@@ -160,13 +166,6 @@ public final class PartyManager {
         return leader == null ? null : state(player.level().getServer()).partiesByLeader.get(leader);
     }
 
-    private static String memberHudLine(ServerPlayer viewer, UUID id) {
-        ServerPlayer member = viewer.level().getServer().getPlayerList().getPlayer(id);
-        if (member == null) return "Offline|OFFLINE|0";
-        String state = member.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON) ? "IN TOWER" : "OUTSIDE";
-        return member.getName().getString() + "|" + state + "|" + Math.max(0, (int) Math.ceil(member.getHealth()));
-    }
-
     private static void broadcast(MinecraftServer server, Party party, Component message) {
         for (UUID member : party.members) {
             ServerPlayer online = server.getPlayerList().getPlayer(member);
@@ -178,7 +177,7 @@ public final class PartyManager {
         return STATES.computeIfAbsent(server, ignored -> new State());
     }
 
-    public record PartyHudData(String name, List<String> members) {
+    public record PartyHudData(String name, List<com.revilodev.avarice.network.PartyHudPayload.Member> members) {
         public PartyHudData {
             members = List.copyOf(members);
         }

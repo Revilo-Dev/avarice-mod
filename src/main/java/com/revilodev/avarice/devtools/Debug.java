@@ -87,7 +87,7 @@ public final class Debug {
             var leave = manager.enterAbyss(player); if (!leave.success()) return result(source, leave);
             if (!StructureWorld.returnToSpawn(player, target)) return 0;
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-            try { StructureWorld.refresh(target, player, false); } catch (Exception error) { source.sendFailure(Component.literal(error.getMessage())); return 0; }
+            try { StructureWorld.refresh(target, player, true); } catch (Exception error) { source.sendFailure(Component.literal(error.getMessage())); return 0; }
             return 1;
         }
         if (!action.equals("new") && !action.equals("loadout") && player.level().dimension().equals(AvariceDimensions.DUNGEON)) { manager.openSelectionMenu(player); return 1; }

@@ -9,16 +9,20 @@ import org.junit.jupiter.api.Test;
 final class KnowledgeTest {
     @Test void trashUpgradesRequireEachPreviousTier() throws Exception {
         var definitions = definitions();
-        var progress = new KnowledgeData.Progress(7, Set.of(Knowledge.TRASH));
-        assertNull(KnowledgeData.research(progress, definitions.find("avarice:salvage_7")));
-        for (int tier = 1; tier <= 7; tier++) {
-            var entry = definitions.find("avarice:salvage_" + tier);
+        var progress = new KnowledgeData.Progress(5, Set.of());
+        assertNull(KnowledgeData.research(progress, definitions.find("avarice:salvage_4")));
+        for (int tier = 0; tier < 5; tier++) {
+            var entry = definitions.find(tier == 0 ? Knowledge.TRASH : "avarice:salvage_" + tier);
+            assertNotNull(entry);
             assertEquals("greed", entry.branch());
             progress = KnowledgeData.research(progress, entry);
             assertNotNull(progress);
+            assertNull(KnowledgeData.research(progress, entry));
         }
         assertEquals(0, progress.points());
-        assertTrue(progress.unlocked().contains("avarice:salvage_7"));
+        assertTrue(progress.unlocked().contains("avarice:salvage_4"));
+        assertNull(definitions.find("avarice:salvage_5"));
+        assertNull(KnowledgeData.research(progress, definitions.find("avarice:salvage_7")));
     }
     private Knowledge definitions() throws Exception {
         return Knowledge.candidate(Files.readString(Path.of(System.getProperty("avarice.projectDir"), "src/main/resources/data/avarice/knowledge/archive.json")), null);
@@ -100,7 +104,7 @@ final class KnowledgeTest {
         assertEquals("", definitions.find("avarice:margin_note").visible(false).text());
         assertFalse(definitions.find(Knowledge.POUCHES).visible(false).text().isEmpty());
         assertNull(KnowledgeData.redeem(new KnowledgeData.Progress(Integer.MAX_VALUE, Set.of()), Knowledge.POINT, definitions));
-        assertEquals(17, definitions.entries().stream().filter(Knowledge.Entry::researchable).filter(e -> e.category() != Knowledge.Category.BLUEPRINTS).count());
+        assertEquals(18, definitions.entries().stream().filter(Knowledge.Entry::researchable).filter(e -> e.category() != Knowledge.Category.BLUEPRINTS).count());
     }
     @Test void blueprintsAreFoundAndRedeemedInsteadOfResearched() throws Exception {
         var definitions = definitions();

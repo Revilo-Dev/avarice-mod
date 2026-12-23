@@ -11,6 +11,7 @@ public final class RunStats {
     private RunStats() { }
     private static long stat(ServerPlayer player, Identifier id) { return player.getStats().getValue(Stats.CUSTOM.get(id)); }
     public static void begin(ServerPlayer player, UUID run) {
+        com.revilodev.avarice.currency.Coins.begin(player, run);
         Bailout.begin(player, run);
         var old = player.getPersistentData().getCompoundOrEmpty(KEY);
         if (old.getStringOr("run", "").equals(run.toString())) return;

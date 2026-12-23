@@ -88,6 +88,7 @@ public final class RoomLibrary {
         // publish only a fully validated catalogue
         RoomAssembler.validate(server.overworld(), catalogue.values());
         CATALOGUES.put(server, Map.copyOf(catalogue));
+        Avarice.LOGGER.info("Loaded {} structures from packaged resources and server overrides at {}", catalogue.size(), writable.toAbsolutePath());
     }
 
     private static Map<String, RoomSnapshot> candidate(MinecraftServer server, RoomSnapshot room) throws IOException {

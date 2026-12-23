@@ -20,6 +20,7 @@ public final class AvariceHudEvents {
         com.revilodev.avarice.network.QuiverState.clear();
         com.revilodev.avarice.client.KnowledgeClient.clear();
         com.revilodev.avarice.client.SurveyClient.clear();
+        com.revilodev.avarice.client.PartyHudClient.clear();
     }
 
     @SubscribeEvent

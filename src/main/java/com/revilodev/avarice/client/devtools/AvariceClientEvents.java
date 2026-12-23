@@ -35,12 +35,26 @@ public final class AvariceClientEvents {
     static final KeyMapping INVENTORY = new KeyMapping("key.avarice.inventory", InputConstants.KEY_E, CATEGORY);
     static final KeyMapping TOGGLE_MAGNET = new KeyMapping("key.avarice.toggle_magnet", InputConstants.KEY_F6, CATEGORY);
     static final KeyMapping MARKERS = new KeyMapping("key.avarice.marker_outlines", InputConstants.KEY_F7, CATEGORY);
+    static final KeyMapping UTILITY = new KeyMapping("key.avarice.utility", InputConstants.KEY_GRAVE, CATEGORY);
     static final KeyMapping MAP = new KeyMapping("key.avarice.map", InputConstants.KEY_M, CATEGORY);
     private static boolean inspectKeyDown;
     private AvariceClientEvents() { }
-    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(MAP); event.register(MARKERS); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
+    @SubscribeEvent public static void registerKeys(RegisterKeyMappingsEvent event) { event.registerCategory(CATEGORY); event.register(UTILITY); event.register(MAP); event.register(MARKERS); event.register(INSPECT); event.register(RELOAD_UI); event.register(INVENTORY); event.register(TOGGLE_MAGNET); }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        while (UTILITY.consumeClick()) {
+            if (ClientScreenAccess.current() == null && minecraft.player != null && minecraft.gameMode != null) {
+                int previous = minecraft.player.getInventory().getSelectedSlot();
+                int utility = com.revilodev.avarice.inventory.AvariceInventoryMenu.UTILITY_SLOT;
+                if (!minecraft.player.getInventory().getItem(utility).isEmpty()) {
+                    minecraft.player.getInventory().setSelectedSlot(utility);
+                    minecraft.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(utility));
+                    minecraft.gameMode.useItem(minecraft.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    minecraft.player.getInventory().setSelectedSlot(previous);
+                    minecraft.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(previous));
+                }
+            }
+        }
         while (MAP.consumeClick()) if (ClientScreenAccess.current() == null) com.revilodev.avarice.client.SurveyClient.toggle();
         while (ClientScreenAccess.current() == null && INVENTORY.consumeClick()) {
             if (minecraft.gameMode != null && minecraft.gameMode.getPlayerMode().isCreative()) ClientScreenAccess.open(new InventoryScreen(minecraft.player));
@@ -75,6 +89,6 @@ public final class AvariceClientEvents {
     private static void reloadChanged(java.util.Set<java.nio.file.Path> paths) { AvariceReloads.reloadChanged(paths).forEach(result -> { if (result.id().equals(AvariceReloads.UI)) applyUiReload(result); else notify(result.message()); }); }
     private static void applyUiReload(ReloadManager.ReloadDiagnostic result) { if (ClientScreenAccess.current() instanceof AvariceUiScreen screen) screen.applyReload(result); else notify(result.message()); }
     private static void toggleInspector() { ScreenInspectorOverlay.toggle(); if (ClientScreenAccess.current() instanceof AvariceUiScreen screen) screen.toggleInspector(); }
-    private static boolean developmentEnabled() { return com.revilodev.avarice.devtools.DevEnv.enabled() || com.revilodev.avarice.client.DebugMenu.enabled(); }
+    private static boolean developmentEnabled() { return com.revilodev.avarice.devtools.DevEnv.clientEnabled(); }
     private static void notify(String message) { Avarice.LOGGER.info("[Avarice] {}", message); }
 }

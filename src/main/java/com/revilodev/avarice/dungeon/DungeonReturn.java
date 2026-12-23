@@ -53,6 +53,7 @@ public final class DungeonReturn {
             return DungeonOperationResult.failure("message.avarice.run.invalid_transition", run);
         }
         for (ServerPlayer participant : moved) {
+            com.revilodev.avarice.currency.Coins.finish(participant, outcome == DungeonRunStatus.COMPLETED);
             participant.setHealth(participant.getMaxHealth());
             com.revilodev.avarice.stash.Stash.get(participant).overflow(participant);
             participant.closeContainer();

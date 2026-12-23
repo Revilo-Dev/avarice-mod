@@ -46,8 +46,8 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
             @Override public void setByPlayer(ItemStack itemStack, ItemStack previous) { player.onEquipItem(EquipmentSlot.OFFHAND, previous, itemStack); super.setByPlayer(itemStack, previous); }
         });
         addSlot(new Slot(trash, 0, TRASH_X, TRASH_Y) {
-            @Override public boolean isActive() { return com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.TRASH); }
-            @Override public boolean mayPlace(ItemStack stack) { return canTrash(stack) && com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.TRASH); }
+            @Override public boolean isActive() { return true; }
+            @Override public boolean mayPlace(ItemStack stack) { return canTrash(stack); }
             @Override public boolean mayPickup(Player player) { return false; }
             @Override public void set(ItemStack itemStack) {
                 super.set(itemStack);
@@ -128,7 +128,6 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     }
 
     public ItemStack sellAll(ServerPlayer serverPlayer, int slotIndex) {
-        if (!com.revilodev.avarice.knowledge.Research.knows(serverPlayer, com.revilodev.avarice.knowledge.Knowledge.TRASH)) return ItemStack.EMPTY;
         if (slotIndex < 0 || slotIndex >= trashIndex()) return ItemStack.EMPTY;
         Slot sourceSlot = slots.get(slotIndex);
         if (SlotRules.locked(sourceSlot, serverPlayer) || sourceSlot.container != serverPlayer.getInventory()) return ItemStack.EMPTY;
@@ -151,10 +150,6 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         ItemStack stack = trash.removeItemNoUpdate(0);
         if (stack.isEmpty()) return;
-        if (!com.revilodev.avarice.knowledge.Research.knows(serverPlayer, com.revilodev.avarice.knowledge.Knowledge.TRASH)) {
-            serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
-            return;
-        }
         if (!canSell(stack)) serverPlayer.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
         else {
             finishSale(serverPlayer, payout(serverPlayer, stack));
@@ -191,9 +186,9 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
     }
 
     private static long payout(ServerPlayer player, ItemStack stack) {
-        int upgrades = 0;
-        for (int tier = 7; tier >= 1; tier--) {
-            if (com.revilodev.avarice.knowledge.Research.knows(player, "avarice:salvage_" + tier)) { upgrades = tier; break; }
+        int upgrades = com.revilodev.avarice.knowledge.Research.knows(player, com.revilodev.avarice.knowledge.Knowledge.TRASH) ? 1 : 0;
+        for (int tier = 1; tier <= 4; tier++) {
+            if (com.revilodev.avarice.knowledge.Research.knows(player, "avarice:salvage_" + tier)) upgrades = tier + 1;
         }
         return TrashValue.payout(LootValue.value(stack), upgrades);
     }

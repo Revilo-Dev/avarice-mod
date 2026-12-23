@@ -25,8 +25,8 @@ final class MiniStructuresTest {
         assertThrows(IllegalArgumentException.class, () -> RoomAssembler.expand(new FloorLayout(List.of(placement), List.of()),
                 List.of(snapshot), new Selection(BlockPos.ZERO, new BlockPos(10, 10, 10))));
     }
-    @Test void bundledBookRoomParsesWithCurrentMarkerConstructor() throws Exception {
-        var file = java.nio.file.Path.of(System.getProperty("avarice.projectDir"), "src/main/resources/data/avarice/structures/common/archive-room-03.json");
+    @Test void savedBookRoomParsesWithCurrentMarkerConstructor() throws Exception {
+        var file = java.nio.file.Path.of(System.getProperty("avarice.projectDir"), "src/test/resources/structures/prototype/common/archive-room-03.json");
         try (var reader = java.nio.file.Files.newBufferedReader(file)) {
             var room = RoomStore.readJson(reader);
             assertTrue(room.definition().markers().stream().anyMatch(marker -> marker.lootType().equals(LootSpawn.BOOKS)));

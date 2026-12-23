@@ -64,6 +64,24 @@ public final class PortalChecks {
         require(com.revilo.levelup.api.LevelUpApi.getXp(player) == xp && skills.level(SkillId.STRENGTH) == 1, "death retained dungeon xp or purchased skills");
         require(beforeAbilities.equals(player.getData(net.revilodev.aura.abilities.AbilitiesAttachments.PLAYER_ABILITIES).serializeNBT()), "death retained dungeon ability purchases");
         require(player.getInventory().getItem(1).is(Items.DIAMOND), "progress rollback unexpectedly restored starting gear");
+        var pouches = java.util.List.of(com.revilodev.avarice.registry.AvariceItems.POUCH, com.revilodev.avarice.registry.AvariceItems.POUCH_8,
+                com.revilodev.avarice.registry.AvariceItems.POUCH_16, com.revilodev.avarice.registry.AvariceItems.POUCH_32);
+        var packed = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < pouches.size(); i++) {
+            var pouch = new ItemStack(pouches.get(i).get());
+            com.revilodev.avarice.item.Pouch.setContents(pouch, java.util.List.of(new ItemStack(Items.COBBLESTONE, i + 3)));
+            packed.add(pouch.copy());
+            player.getInventory().setItem(9 + i, pouch);
+        }
+        LoadoutPresetRegistry.grant(player, LoadoutPresetRegistry.buildOption(LoadoutPresetRegistry.byId("knight").orElseThrow(), player.getRandom()));
+        for (int i = 0; i < packed.size(); i++) require(ItemStack.matches(packed.get(i), player.getInventory().getItem(9 + i)), "loadout selection removed a pouch or changed its contents");
+        var magnet = new ItemStack(com.revilodev.avarice.registry.AvariceItems.MANA_STEEL_MAGNET.get());
+        require(!LoadoutPresetRegistry.extractionAllowed(magnet, 41) && LoadoutPresetRegistry.extracted(magnet, 41).isEmpty(), "magnet can be extracted");
+        var filledPouch = new ItemStack(com.revilodev.avarice.registry.AvariceItems.POUCH.get());
+        com.revilodev.avarice.item.Pouch.setContents(filledPouch, List.of(magnet, new ItemStack(Items.DIAMOND)));
+        var extractedPouch = LoadoutPresetRegistry.extracted(filledPouch, 9);
+        require(com.revilodev.avarice.item.Pouch.contentsCopy(extractedPouch).size() == 1 && com.revilodev.avarice.item.Pouch.contentsCopy(extractedPouch).getFirst().is(Items.DIAMOND), "pouch bypassed magnet extraction or lost ordinary loot");
+        require(!RespawnLoadouts.select(player, 0), "unsolicited respawn selection granted gear");
         channel.finishAndReleaseAll();
     }
 }

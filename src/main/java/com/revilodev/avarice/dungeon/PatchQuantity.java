@@ -9,10 +9,14 @@ public final class PatchQuantity {
     private PatchQuantity() { }
 
     public static int roll(RandomSource random, int floor, double modifierMultiplier) {
+        return roll(random, floor, modifierMultiplier, 1);
+    }
+
+    public static int roll(RandomSource random, int floor, double modifierMultiplier, int players) {
         if (floor < 1 || !Double.isFinite(modifierMultiplier) || modifierMultiplier < 0.0D) {
             throw new IllegalArgumentException("Invalid patch scaling");
         }
         int base = BASE_MIN + random.nextInt(BASE_MAX - BASE_MIN + 1);
-        return Math.clamp((int) Math.round(base * Math.pow(1.08D, floor - 1) * modifierMultiplier), 1, 256);
+        return Math.clamp((int) Math.round(base * Math.pow(1.08D, floor - 1) * modifierMultiplier * Math.max(1, players)), 1, 256);
     }
 }

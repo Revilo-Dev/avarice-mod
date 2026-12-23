@@ -72,6 +72,7 @@ public final class MagnetItem extends TierItem {
         lines.accept(Component.literal("Shift + right-click").withStyle(ChatFormatting.YELLOW)
                 .append(Component.literal("  Toggle junk pickup").withStyle(ChatFormatting.GRAY)));
         lines.accept(Component.literal("Equip in the magnet slot and enable pickup").withStyle(ChatFormatting.DARK_GRAY));
+        lines.accept(Component.literal("Cannot be extracted from the tower").withStyle(ChatFormatting.RED));
     }
 
     private static ChatFormatting rarityColor(MagnetFilter filter) {

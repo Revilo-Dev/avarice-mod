@@ -48,6 +48,7 @@ public final class AvariceItems {
     public static final DeferredItem<BlockItem> ARCHIVE = ITEMS.registerSimpleBlockItem(AvariceBlocks.ARCHIVE);
     public static final DeferredItem<BlockItem> DAYLIGHT = ITEMS.registerSimpleBlockItem(AvariceBlocks.DAYLIGHT);
     public static final DeferredItem<BlockItem> SACRIFICE = ITEMS.registerSimpleBlockItem(AvariceBlocks.SACRIFICE);
+    public static final DeferredItem<BlockItem> SUMMONING_ALTAR = ITEMS.registerSimpleBlockItem(AvariceBlocks.SUMMONING_ALTAR);
     public static final DeferredItem<Item> HUNTERS_COMPASS = ITEMS.registerSimpleItem("hunters_compass", properties -> properties.stacksTo(1)
             .component(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER, new net.minecraft.world.item.component.LodestoneTracker(java.util.Optional.empty(), false)));
     public static final DeferredItem<BlockItem> MINI_CONTROLLER = ITEMS.registerSimpleBlockItem(AvariceBlocks.MINI_CONTROLLER);

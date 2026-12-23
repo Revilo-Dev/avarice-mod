@@ -32,6 +32,7 @@ public final class StationChecks {
                 net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
             @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { }
         };
+        com.revilodev.avarice.currency.Coins.set(player, 100000000);
         var pos = helper.absolutePos(net.minecraft.core.BlockPos.ZERO).offset(1, 1, 1);
         player.setPos(pos.getX() + 1, pos.getY(), pos.getZ() + 1);
         try {
@@ -63,7 +64,12 @@ public final class StationChecks {
             var namedMaterial = new ItemStack(AvariceItems.ELIXRITE_INGOT.get());
             namedMaterial.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Found Elixrite"));
             stash.deposit(player, namedMaterial);
+            com.revilodev.avarice.currency.Coins.set(player, 9999);
+            require(!click(menu, player, 1), "upgrade accepted insufficient coins");
+            require(Supplies.materials(player, new ItemStack(AvariceItems.ELIXRITE_INGOT.get())) == 400, "coin rejection consumed materials");
+            com.revilodev.avarice.currency.Coins.set(player, 100000000);
             require(click(menu, player, 1), "mixed inventory stash payment failed");
+            require(com.revilodev.avarice.currency.Coins.balance(player) == 99990000, "first tier upgrade did not cost ten thousand coins");
             require(player.containerMenu == originalMenu && player.containerMenu.containerId == originalId, "upgrade reopened the screen");
             require(player.getInventory().getItem(3).is(AvariceItems.ELIXRITE_SWORD.get()), "upgrade did not replace equipment");
             require(RuneStats.get(player.getInventory().getItem(3)).get(RuneStatType.ATTACK_DAMAGE) == 3, "upgrade lost runic stats");
@@ -77,9 +83,43 @@ public final class StationChecks {
             stash.deposit(player, rune.copyWithCount(2));
             menu = select(player, pos, 0, AvariceItems.ELIXRITE_SWORD.get());
             require(!menu.after.isEmpty(), "rune preview was rejected " + menu.message);
+            require(!click(menu, player, 1), "enchanter accepted missing lapis");
+            require(Supplies.count(player, rune) == 2, "rejected enchant consumed a rune");
+            stash.deposit(player, new ItemStack(Items.LAPIS_LAZULI, 150));
+            stash.deposit(player, Crafting.item("avarice:dark_essence").copyWithCount(200));
+            long lapisBefore = Supplies.materials(player, new ItemStack(Items.LAPIS_LAZULI));
+            long essenceBefore = Supplies.materials(player, Crafting.item("avarice:dark_essence"));
             require(click(menu, player, 1), "single click rune application failed");
+            require(Supplies.materials(player, new ItemStack(Items.LAPIS_LAZULI)) == lapisBefore - 50
+                    && Supplies.materials(player, Crafting.item("avarice:dark_essence")) == essenceBefore - 25, "enchanter charged wrong stat ingredients");
             require(Supplies.count(player, rune) == 1, "rune application did not consume exactly one stash rune");
             require(RuneStats.get(player.getInventory().getItem(3)).get(RuneStatType.ATTACK_DAMAGE) > 3, "rune did not improve stats");
+
+            var enchantments = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            var looting = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.LOOTING);
+            var infinity = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.INFINITY);
+            var effectRune = net.revilodev.runic.item.custom.RuneItem.createEffectRune(looting);
+            var wrongEffect = net.revilodev.runic.item.custom.RuneItem.createEffectRune(infinity);
+            var wrongStat = net.revilodev.runic.item.custom.RuneItem.createStatRune(player.getRandom(), RuneStatType.MOVEMENT_SPEED);
+            stash.deposit(player, effectRune.copy()); stash.deposit(player, wrongEffect.copy()); stash.deposit(player, wrongStat.copy());
+            var savedSecondary = player.getInventory().getItem(4).copy();
+            var testSword = new ItemStack(Items.DIAMOND_SWORD);
+            testSword.set(net.revilodev.runic.registry.ModDataComponents.RUNE_SLOTS_CAPACITY.get(), 20);
+            player.getInventory().setItem(4, testSword);
+            menu = select(player, pos, 0, Items.DIAMOND_SWORD);
+            require(menu.choices.stream().noneMatch(choice -> ItemStack.isSameItemSameComponents(choice.item(), wrongEffect)
+                    || ItemStack.isSameItemSameComponents(choice.item(), wrongStat)), "incompatible enchantments appeared for sword");
+            int effectIndex = -1;
+            for (int i = 0; i < menu.choices.size(); i++) if (ItemStack.isSameItemSameComponents(menu.choices.get(i).item(), effectRune)) effectIndex = i;
+            require(effectIndex >= 0 && click(menu, player, 2000 + effectIndex), "compatible effect was not offered");
+            require(!click(menu, player, 1) && Supplies.count(player, effectRune) == 1, "effect applied without echo shard or consumed rune on failure");
+            stash.deposit(player, new ItemStack(Items.ECHO_SHARD, 2));
+            long effectLapis = Supplies.materials(player, new ItemStack(Items.LAPIS_LAZULI));
+            require(click(menu, player, 1), "effect enchant failed with echo shard");
+            require(Supplies.materials(player, new ItemStack(Items.ECHO_SHARD)) == 1 && Supplies.count(player, effectRune) == 0,
+                    "effect enchant charged wrong echo or rune count");
+            require(Supplies.materials(player, new ItemStack(Items.LAPIS_LAZULI)) == effectLapis, "effect charged stat-rune lapis cost");
+            player.getInventory().setItem(4, savedSecondary);
 
             level.setBlock(pos, AvariceBlocks.STATIONS.get("inscription_table").get().defaultBlockState(), 3);
             var inscription = new ItemStack(net.revilodev.runic.item.ModItems.TEMPERING_INSCRIPTION.get());
@@ -195,6 +235,15 @@ public final class StationChecks {
             require(attendants.size() == 1, "station attendant was missing or duplicated");
             require(attendants.getFirst().isNoAi() && attendants.getFirst().isPermanentlyInvulnerable(), "station attendant was not protected");
             attendants.forEach(net.minecraft.world.entity.Entity::discard);
+            var lootRandom = net.minecraft.util.RandomSource.create(8842);
+            for (int i = 0; i < 100; i++) {
+                var found = com.revilodev.avarice.runic.Gear.loot(level, "common", lootRandom, 1, false, true);
+                require(net.revilodev.runic.runes.RuneSlots.used(found) >= 1, "dungeon weapon has no preapplied rune");
+                require(net.revilodev.runic.runes.RuneSlots.used(found) == net.revilodev.runic.runes.RuneSlots.countAppliedEnhancements(found)
+                        && net.revilodev.runic.runes.RuneSlots.used(found) <= net.revilodev.runic.runes.RuneSlots.capacity(found), "dungeon rune slot usage is wrong");
+            }
+            var basic = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.buildOption(com.revilodev.avarice.dungeon.LoadoutPresetRegistry.byId("knight").orElseThrow(), player.getRandom());
+            require(basic.supplies().stream().noneMatch(item -> item.is(Items.GOLDEN_APPLE)), "starting supplies still contain golden apples");
         } finally { player.closeContainer(); level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3); channel.finishAndReleaseAll(); }
         helper.succeed();
     }

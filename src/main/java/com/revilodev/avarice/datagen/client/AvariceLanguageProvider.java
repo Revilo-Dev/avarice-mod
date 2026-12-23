@@ -10,6 +10,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
     public AvariceLanguageProvider(PackOutput output) { super(output, Avarice.MODID, "en_us"); }
 
     @Override protected void addTranslations() {
+        add("key.avarice.utility", "Use Utility Slot");
         add(AvariceBlocks.DUNGEON_GATEWAY.get(), "Tower Entry Portal");
         add(AvariceBlocks.DUNGEON_EXIT.get(), "Tower Exit Portal");
         add(AvariceBlocks.NEXT_FLOOR.get(), "Next Floor Portal");
@@ -20,6 +21,7 @@ public final class AvariceLanguageProvider extends LanguageProvider {
         add(AvariceBlocks.ARCHIVE.get(), "Archive Keeper");
         add(AvariceBlocks.DAYLIGHT.get(), "Daylight Generator");
         add(AvariceBlocks.SACRIFICE.get(), "Sacrifice Altar");
+        add(AvariceBlocks.SUMMONING_ALTAR.get(), "Summoning Altar");
         add(AvariceItems.HUNTERS_COMPASS.get(), "Hunter's Compass");
         AvariceItems.BATTLEAXES.forEach((material, item) -> add(item.get(), java.util.Arrays.stream(material.split("_")).map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1)).collect(java.util.stream.Collectors.joining(" ")) + " Battleaxe"));
         add("itemGroup.avarice.blocks", "Avarice Blocks");

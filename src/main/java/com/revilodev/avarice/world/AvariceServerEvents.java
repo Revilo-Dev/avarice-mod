@@ -177,8 +177,10 @@ public final class AvariceServerEvents {
     @SubscribeEvent
     public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            if (event.getFrom().equals(AvariceDimensions.DUNGEON))
+            if (event.getFrom().equals(AvariceDimensions.DUNGEON)) {
                 com.revilodev.avarice.dungeon.LoadoutPresetRegistry.discardUnsecuredWeapons(player);
+                com.revilodev.avarice.persistence.PlayerDataStore.get(player.level().getServer()).setMagnetSlot(player.getUUID(), net.minecraft.world.item.ItemStack.EMPTY);
+            }
             RoomAuthoring.forget(player);
             PartyManager.refreshHud(player);
             if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
@@ -194,7 +196,8 @@ public final class AvariceServerEvents {
     public static void playerRespawned(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         var manager = DungeonRunManager.get(player.level().getServer());
-        if (manager.findActiveRun(player.getUUID()).isPresent()) manager.failAfterDeath(player);
+        var run = manager.findActiveRun(player.getUUID()).orElse(null);
+        if (run != null && !com.revilodev.avarice.dungeon.PlayerFloors.returning(player, run)) manager.failAfterDeath(player);
         manager.flushCompletion(player);
         com.revilodev.avarice.dungeon.LoadoutPresetRegistry.clearDungeonEquipment(player);
     }
@@ -247,7 +250,9 @@ public final class AvariceServerEvents {
         AvariceInventorySlots.updateWeaponModifiers(player, player.getInventory().getSelectedSlot());
         player.getFoodData().setFoodLevel(20);
         event.getEntity().getFoodData().setSaturation(20.0F);
-        if (player instanceof ServerPlayer serverPlayer && player.tickCount % 10 == 0 && PartyManager.isInParty(serverPlayer)) PartyManager.refreshHud(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer && player.tickCount % 10 == 0
+                && (PartyManager.isInParty(serverPlayer) || serverPlayer.level().dimension().equals(AvariceDimensions.DUNGEON)))
+            DungeonRunManager.get(serverPlayer.level().getServer()).refreshPartyHud(serverPlayer);
         if (player instanceof ServerPlayer serverPlayer && player.tickCount % 10 == 0) {
             DungeonRunManager.get(serverPlayer.level().getServer()).reconcileOutsideRun(serverPlayer);
         }
@@ -332,7 +337,8 @@ public final class AvariceServerEvents {
         var manager = DungeonRunManager.get(level.getServer());
         var run = event.getSource().getEntity() instanceof ServerPlayer player ? manager.findActiveRun(player.getUUID()).orElse(null) : null;
         double metals = run == null ? 0 : manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.METALS_CHANCE);
-        var loot = com.revilodev.avarice.runic.Gear.loot(level, "common", mob.getRandom(), run == null ? 1 : run.currentFloor(), false, false, metals);
+        int floor = run == null ? 1 : com.revilodev.avarice.dungeon.PlayerFloors.floor((ServerPlayer)event.getSource().getEntity(), run);
+        var loot = com.revilodev.avarice.runic.Gear.loot(level, "common", mob.getRandom(), floor, false, false, metals);
         if (!loot.isEmpty()) mob.spawnAtLocation((ServerLevel) mob.level(), loot);
     }
 
@@ -441,7 +447,7 @@ public final class AvariceServerEvents {
                                      net.minecraft.world.item.ItemStack stack, net.minecraft.core.BlockPos pos, boolean first) {
         if (!stack.is(Items.COPPER_AXE)) return false;
         if (player instanceof ServerPlayer serverPlayer) return RoomAuthoring.select(serverPlayer, pos, first);
-        return DevEnv.enabled() && (player.isCreative() || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+        return DevEnv.clientEnabled() && (player.isCreative() || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 && com.revilodev.avarice.world.block.RoomEditData.nearestEditing(player.level(), pos, RoomAuthoring.AXE_RANGE) != null;
     }
 }

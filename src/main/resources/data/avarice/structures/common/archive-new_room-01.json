@@ -1,0 +1,390 @@
+{
+    "formatVersion": 1,
+    "id": "archive-new_room-01",
+    "type": "ROOM",
+    "width": 5,
+    "height": 6,
+    "depth": 3,
+    "originX": 0,
+    "originY": 0,
+    "originZ": 0,
+    "palette": [
+        "minecraft:air",
+        "avarice:grimstone_bricks",
+        "avarice:timber_planks",
+        "avarice:polished_grimstone"
+    ],
+    "markers": [
+        {
+            "type": "CONNECTION",
+            "x": 2,
+            "y": 1,
+            "z": 0,
+            "facing": "north",
+            "dataId": "avarice:grimstone_bricks",
+            "connectionId": "floor_one",
+            "openingWidth": 3,
+            "openingHeight": 4,
+            "radius": 0,
+            "lootWeight": 0,
+            "lootType": "any",
+            "spawnPercent": 25,
+            "locked": false
+        },
+        {
+            "type": "CONNECTION",
+            "x": 2,
+            "y": 1,
+            "z": 2,
+            "facing": "south",
+            "dataId": "avarice:grimstone_bricks",
+            "connectionId": "floor_one",
+            "openingWidth": 3,
+            "openingHeight": 4,
+            "radius": 0,
+            "lootWeight": 0,
+            "lootType": "any",
+            "spawnPercent": 25,
+            "locked": false
+        }
+    ],
+    "allowedRotations": [
+        "NONE",
+        "CLOCKWISE_90",
+        "CLOCKWISE_180",
+        "COUNTERCLOCKWISE_90"
+    ],
+    "tags": [
+        
+    ],
+    "selectionWeight": 1,
+    "theme": "archive",
+    "name": "new_room",
+    "variant": "01",
+    "blocks": [
+        {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 1,
+            "y": 0,
+            "z": 0,
+            "palette": 2
+        },
+        {
+            "x": 2,
+            "y": 0,
+            "z": 0,
+            "palette": 2
+        },
+        {
+            "x": 3,
+            "y": 0,
+            "z": 0,
+            "palette": 2
+        },
+        {
+            "x": 4,
+            "y": 0,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 1,
+            "y": 0,
+            "z": 1,
+            "palette": 2
+        },
+        {
+            "x": 2,
+            "y": 0,
+            "z": 1,
+            "palette": 2
+        },
+        {
+            "x": 3,
+            "y": 0,
+            "z": 1,
+            "palette": 2
+        },
+        {
+            "x": 4,
+            "y": 0,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 0,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 1,
+            "y": 0,
+            "z": 2,
+            "palette": 2
+        },
+        {
+            "x": 2,
+            "y": 0,
+            "z": 2,
+            "palette": 2
+        },
+        {
+            "x": 3,
+            "y": 0,
+            "z": 2,
+            "palette": 2
+        },
+        {
+            "x": 4,
+            "y": 0,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 1,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 1,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 1,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 1,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 1,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 1,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 2,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 2,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 2,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 2,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 2,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 2,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 3,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 3,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 3,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 3,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 3,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 3,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 4,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 4,
+            "z": 0,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 4,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 4,
+            "z": 1,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 4,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 4,
+            "y": 4,
+            "z": 2,
+            "palette": 1
+        },
+        {
+            "x": 0,
+            "y": 5,
+            "z": 0,
+            "palette": 3
+        },
+        {
+            "x": 1,
+            "y": 5,
+            "z": 0,
+            "palette": 3
+        },
+        {
+            "x": 2,
+            "y": 5,
+            "z": 0,
+            "palette": 3
+        },
+        {
+            "x": 3,
+            "y": 5,
+            "z": 0,
+            "palette": 3
+        },
+        {
+            "x": 4,
+            "y": 5,
+            "z": 0,
+            "palette": 3
+        },
+        {
+            "x": 0,
+            "y": 5,
+            "z": 1,
+            "palette": 3
+        },
+        {
+            "x": 1,
+            "y": 5,
+            "z": 1,
+            "palette": 3
+        },
+        {
+            "x": 2,
+            "y": 5,
+            "z": 1,
+            "palette": 3
+        },
+        {
+            "x": 3,
+            "y": 5,
+            "z": 1,
+            "palette": 3
+        },
+        {
+            "x": 4,
+            "y": 5,
+            "z": 1,
+            "palette": 3
+        },
+        {
+            "x": 0,
+            "y": 5,
+            "z": 2,
+            "palette": 3
+        },
+        {
+            "x": 1,
+            "y": 5,
+            "z": 2,
+            "palette": 3
+        },
+        {
+            "x": 2,
+            "y": 5,
+            "z": 2,
+            "palette": 3
+        },
+        {
+            "x": 3,
+            "y": 5,
+            "z": 2,
+            "palette": 3
+        },
+        {
+            "x": 4,
+            "y": 5,
+            "z": 2,
+            "palette": 3
+        }
+    ]
+}

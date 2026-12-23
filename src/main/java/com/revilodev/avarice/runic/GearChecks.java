@@ -50,6 +50,7 @@ public final class GearChecks {
         });
         functions.register("deck_checks", () -> helper -> {
             com.revilodev.avarice.dungeon.DeckChecks.check(helper);
+            com.revilodev.avarice.dungeon.PartyChecks.check(helper);
             helper.succeed();
         });
         functions.register(bus);

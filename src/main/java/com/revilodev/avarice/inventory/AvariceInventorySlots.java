@@ -49,7 +49,7 @@ public final class AvariceInventorySlots {
                 || stack.is(com.revilodev.avarice.registry.AvariceItems.HUNTERS_COMPASS.get()));
     }
     public static boolean isConsumableUtility(Item item) {
-        return item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE
+        return item instanceof com.revilodev.avarice.item.HeartStone || item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE
                 || item instanceof PotionItem || item instanceof ThrowablePotionItem;
     }
 

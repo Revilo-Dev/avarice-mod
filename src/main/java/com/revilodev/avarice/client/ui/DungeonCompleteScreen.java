@@ -41,6 +41,10 @@ public final class DungeonCompleteScreen extends Screen {
         this.payload = payload;
     }
 
+    @Override public void onClose() {
+        super.onClose();
+        if (!payload.survived()) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new com.revilodev.avarice.network.CompletionStash(-2));
+    }
     @Override protected void init() {
         draggingLoot = false;
         int left = (width - GUI_WIDTH) / 2;

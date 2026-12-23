@@ -67,6 +67,7 @@ public final class Bailout {
         PlayerDataStore.get(player.level().getServer()).setMagnetSlot(player.getUUID(), magnet);
         Quiver.get(player).setArrows(player.getUUID(), arrows);
         restoreProgress(player, tag);
+        if (!player.level().dimension().equals(com.revilodev.avarice.world.AvariceDimensions.DUNGEON)) PlayerDataStore.get(player.level().getServer()).setMagnetSlot(player.getUUID(), ItemStack.EMPTY);
         Quiver.sync(player);
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
@@ -101,6 +102,7 @@ public final class Bailout {
         var tag = player.getPersistentData().getCompoundOrEmpty(KEY);
         if (!tag.getBooleanOr("death", false)) return;
         restoreProgress(player, tag);
+        player.getPersistentData().putBoolean("avarice_choose_loadout", true);
         player.getPersistentData().remove(KEY);
     }
 }

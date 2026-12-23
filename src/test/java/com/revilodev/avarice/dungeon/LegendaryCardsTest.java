@@ -18,15 +18,21 @@ final class LegendaryCardsTest {
         }
         assertEquals(7, found.size());
     }
-    @Test void betterPacksGiveStrongerNonLegendaryCards() {
+    @Test void everyPackCanRollLowerRarities() {
         var random = RandomSource.create(17);
-        for (var tier : DungeonDeck.BoosterTier.values()) for (int i = 0; i < 50; i++) {
-            var pack = DungeonDeck.BoosterOption.random(random, tier, 0, 1);
-            for (var card : pack.cards()) if (card.rarity() != DungeonDeck.Rarity.LEGENDARY) {
-                assertTrue(card.rarity().ordinal() >= tier.ordinal());
-                assertNotNull(card.negative());
-                assertFalse(card.positive().legendaryOnly());
+        for (var tier : DungeonDeck.BoosterTier.values()) {
+            var rarities = new HashSet<DungeonDeck.Rarity>();
+            for (int i = 0; i < 200; i++) {
+                var pack = DungeonDeck.BoosterOption.random(random, tier, 0, 1);
+                for (var card : pack.cards()) {
+                    rarities.add(card.rarity());
+                    if (card.rarity() != DungeonDeck.Rarity.LEGENDARY) {
+                        assertNotNull(card.negative());
+                        assertFalse(card.positive().legendaryOnly());
+                    }
+                }
             }
+            assertTrue(rarities.containsAll(List.of(DungeonDeck.Rarity.COMMON, DungeonDeck.Rarity.UNCOMMON, DungeonDeck.Rarity.RARE, DungeonDeck.Rarity.EPIC)), tier.name());
         }
     }
     @Test void legendaryDrawsAreVeryRareAndDoNotGainFloorWeight() {

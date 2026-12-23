@@ -136,6 +136,77 @@ tasks.named('test', Test).configure {
     useJUnitPlatform()
 }
 
+tasks.register('structurePack', Zip) {
+    group = 'avarice'
+    description = 'packages saved structures for a dedicated server library'
+    archiveFileName = 'avarice-structures.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(layout.projectDirectory.dir('run/avarice/structures')) {
+        include '**/*.room.gz', '**/*.deleted'
+        into 'avarice/structures'
+    }
+}
+
+tasks.register('exportStructures') {
+    group = 'avarice'
+    description = 'exports saved development structures into distributable resources'
+    doLast {
+        def capturedRoot = layout.projectDirectory.dir('run/avarice/structures').asFile.toPath()
+        def resourceRoot = layout.projectDirectory.dir('src/main/resources/data/avarice/structures').asFile.toPath()
+        if (!java.nio.file.Files.isDirectory(capturedRoot)) throw new GradleException("No captured structures at ${capturedRoot}")
+        def exports = [:]
+        def deleted = []
+        java.nio.file.Files.walk(capturedRoot).withCloseable { files ->
+            files.filter { java.nio.file.Files.isRegularFile(it) }.sorted().forEach { path ->
+                def relative = capturedRoot.relativize(path).toString().replace('\\', '/')
+                if (relative.endsWith('.deleted')) {
+                    deleted.add(relative.substring(0, relative.length() - '.deleted'.length()))
+                } else if (relative.endsWith('.room.gz')) {
+                    new DataInputStream(new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(path))).withCloseable { input ->
+                        if (input.readUTF() != 'AVARICE_STRUCTURE' || input.readInt() != 1) throw new GradleException("Unsupported capture ${path}")
+                        def readText = {
+                            int length = input.readInt()
+                            if (length < 0 || length > 16777216) throw new GradleException("Invalid text length in ${path}")
+                            byte[] bytes = input.readNBytes(length)
+                            if (bytes.length != length) throw new GradleException("Truncated capture ${path}")
+                            return new String(bytes, java.nio.charset.StandardCharsets.UTF_8)
+                        }
+                        def definition = new groovy.json.JsonSlurper().parseText(readText())
+                        if (!relative.endsWith('/' + definition.id + '.room.gz')) throw new GradleException("Capture identity mismatch ${path}")
+                        int count = input.readInt()
+                        if (count < 0 || count > 4000000) throw new GradleException("Invalid block count in ${path}")
+                        def blocks = []
+                        count.times {
+                            def block = [x: input.readInt(), y: input.readInt(), z: input.readInt(), palette: input.readInt()]
+                            def nbt = readText()
+                            if (!nbt.isEmpty()) block.blockEntityData = nbt
+                            blocks.add(block)
+                        }
+                        if (input.read() != -1) throw new GradleException("Trailing data in ${path}")
+                        definition.blocks = blocks
+                        exports[relative.substring(0, relative.length() - '.room.gz'.length())] = definition
+                    }
+                }
+            }
+        }
+        exports.each { key, definition ->
+            if (!deleted.contains(key)) {
+                def target = resourceRoot.resolve(key + '.json').normalize()
+                if (!target.startsWith(resourceRoot)) throw new GradleException("Export escapes structure resources: ${key}")
+                java.nio.file.Files.createDirectories(target.parent)
+                java.nio.file.Files.writeString(target, groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(definition)) + '\n')
+                logger.lifecycle("Exported ${key}: ${definition.blocks.size()} blocks")
+            }
+        }
+        deleted.each { key ->
+            def target = resourceRoot.resolve(key + '.json').normalize()
+            if (!target.startsWith(resourceRoot)) throw new GradleException("Deletion escapes structure resources: ${key}")
+            java.nio.file.Files.deleteIfExists(target)
+        }
+        logger.lifecycle("Exported ${exports.size()} captured structures and applied ${deleted.size()} saved deletions")
+    }
+}
+
 idea {
     module {
         downloadSources = true

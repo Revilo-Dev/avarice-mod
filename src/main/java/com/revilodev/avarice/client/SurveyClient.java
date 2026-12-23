@@ -58,6 +58,10 @@ public final class SurveyClient {
             double maxX = Math.max(camera.x, discovery.rooms().stream().mapToInt(Survey.Room::endX).max().orElse(0) + 1);
             double minZ = Math.min(camera.z, discovery.rooms().stream().mapToInt(Survey.Room::z).min().orElse(0));
             double maxZ = Math.max(camera.z, discovery.rooms().stream().mapToInt(Survey.Room::endZ).max().orElse(0) + 1);
+            for (var peer : discovery.peers()) {
+                minX = Math.min(minX, peer.x()); maxX = Math.max(maxX, peer.x());
+                minZ = Math.min(minZ, peer.z()); maxZ = Math.max(maxZ, peer.z());
+            }
             centerX = (minX + maxX) / 2; centerZ = (minZ + maxZ) / 2;
             scale = (float)Math.min(4, Math.min((graphics.guiWidth() * .65 - 40) / Math.max(1, maxX - minX), (graphics.guiHeight() * .65 - 40) / Math.max(1, maxZ - minZ)));
         }
@@ -113,7 +117,21 @@ public final class SurveyClient {
                 var old = previous.stream().filter(value -> value.id().equals(peer.id())).findFirst().orElse(peer);
                 x = old.x() + (peer.x() - old.x()) * blend; z = old.z() + (peer.z() - old.z()) * blend;
             }
-            cursor(graphics, screenX + (x - centerX) * scale, screenZ + (z - centerZ) * scale, yaw, peer.color());
+            double markerX = screenX + (x - centerX) * scale;
+            double markerZ = screenZ + (z - centerZ) * scale;
+            if (!full) {
+                double dx = markerX - screenX, dz = markerZ - screenZ;
+                double limit = Math.max(Math.abs(dx), Math.abs(dz));
+                if (limit > 26) { markerX = screenX + dx * 26 / limit; markerZ = screenZ + dz * 26 / limit; }
+            }
+            int savedAlpha = alpha;
+            alpha = 255;
+            cursor(graphics, markerX, markerZ, yaw, peer.color());
+            if (full) {
+                var info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(peer.id());
+                if (info != null) graphics.text(minecraft.font, info.getProfile().name(), (int)markerX + 5, (int)markerZ - 4, peer.color(), true);
+            }
+            alpha = savedAlpha;
         }
         if (discovery.peers().stream().noneMatch(peer -> peer.id().equals(player.getUUID())))
             cursor(graphics, screenX + (camera.x - centerX) * scale, screenZ + (camera.z - centerZ) * scale, player.getViewYRot(partial), playerColor(player.getUUID()));

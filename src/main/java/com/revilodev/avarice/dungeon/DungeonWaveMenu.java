@@ -103,7 +103,8 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
                     if (!stillValid(serverPlayer) || !serverState.loadoutSelections().isEmpty()) return;
                     DungeonDeck.rollLoadoutOptions(serverState, serverPlayer.getRandom());
                     manager.closeSelectionMenus(serverState);
-                    manager.openSelectionMenus(manager.findActiveRun(serverPlayer.getUUID()).orElseThrow(), serverState);
+                    var active = manager.findActiveRun(serverPlayer.getUUID()).orElse(null);
+                    if (active != null) manager.openSelectionMenus(active, serverState); else RespawnLoadouts.open(serverPlayer);
                 }));
                 return true;
             }
@@ -144,6 +145,7 @@ public final class DungeonWaveMenu extends AbstractContainerMenu {
     public boolean stillValid(Player player) {
         if (serverState == null || !(player instanceof ServerPlayer serverPlayer)) return true;
         DungeonRun run = DungeonRunManager.get(serverPlayer.level().getServer()).findActiveRun(player.getUUID()).orElse(null);
+        if (RespawnLoadouts.valid(serverPlayer, serverState)) return true;
         return run != null && serverState.participants().contains(player.getUUID())
                 && ((stage == STAGE_LOADOUT && serverState.phase() == DungeonDeck.Phase.SELECTING_LOADOUT)
                 || (stage == STAGE_BOOSTER && (serverState.phase() == DungeonDeck.Phase.SELECTING_BOOSTER || purchased && serverState.phase() == DungeonDeck.Phase.EDITING_DECK)));

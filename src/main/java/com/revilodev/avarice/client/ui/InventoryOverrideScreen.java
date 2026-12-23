@@ -103,8 +103,12 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         super.extractTooltip(graphics, mouseX, mouseY);
         Slot slot = getSlotAt(mouseX, mouseY);
         if (slot == null || slot.hasItem() || !menu.getCarried().isEmpty()) return;
-        if (slot.index == menu.trashIndex() && !com.revilodev.avarice.knowledge.Research.knows(minecraft.player, com.revilodev.avarice.knowledge.Knowledge.TRASH)) {
-            graphics.setTooltipForNextFrame(font, List.of(Component.literal("Research Trash Slot in the knowledge tree")), Optional.empty(), mouseX, mouseY);
+        if (slot.index == menu.trashIndex()) {
+            int rank = com.revilodev.avarice.knowledge.Research.knows(minecraft.player, com.revilodev.avarice.knowledge.Knowledge.TRASH) ? 1 : 0;
+            for (int tier = 1; tier <= 4; tier++) if (com.revilodev.avarice.knowledge.Research.knows(minecraft.player, "avarice:salvage_" + tier)) rank = tier + 1;
+            int percent = com.revilodev.avarice.inventory.TrashValue.percent(rank);
+            String text = percent == 0 ? "Trash items for no payout. Research Greed upgrades to earn coins." : "Trash items for " + percent + "% of their value";
+            graphics.setTooltipForNextFrame(font, List.of(Component.literal(text)), Optional.empty(), mouseX, mouseY);
             return;
         }
         String message = switch (slot.index) {

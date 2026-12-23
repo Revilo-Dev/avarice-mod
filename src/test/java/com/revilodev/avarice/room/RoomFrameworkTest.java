@@ -162,8 +162,8 @@ class RoomFrameworkTest {
     }
 
     @Test
-    void bundledDefinitionsAssembleDeterministicallyThroughSavedConnections() throws Exception {
-        var root = java.nio.file.Path.of("src/main/resources/data/avarice/structures");
+    void prototypeDefinitionsAssembleDeterministicallyThroughSavedConnections() throws Exception {
+        var root = java.nio.file.Path.of(System.getProperty("avarice.projectDir"), "src/test/resources/structures/prototype");
         while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
         while (!Files.isDirectory(root) && root.getNameCount() < 12) root = java.nio.file.Path.of("..").resolve(root);
         var rooms = new java.util.ArrayList<RoomSnapshot>();
@@ -178,7 +178,7 @@ class RoomFrameworkTest {
         }
         var rules = new RoomRules("archive", List.of(RoomType.ENTRY_ROOM, RoomType.HALLWAY, RoomType.ROOM,
                 RoomType.CORRIDOR, RoomType.ROOM, RoomType.SPECIAL_ROOM, RoomType.TREASURE_ROOM, RoomType.EXIT_ROOM), 4000);
-        var limits = new Selection(new BlockPos(-120, -8, -120), new BlockPos(120, 96, 120));
+        var limits = new Selection(new BlockPos(-96, -8, -96), new BlockPos(96, 96, 96));
         for (long seed = 0; seed < 32; seed++) {
             var floor = RoomAssembler.plan(rooms, rules, BlockPos.ZERO, seed, limits);
             assertEquals(floor, RoomAssembler.plan(rooms, rules, BlockPos.ZERO, seed, limits));
@@ -197,19 +197,23 @@ class RoomFrameworkTest {
         }
 
         var branching = new RoomRules("archive", rules.sequence(), 10000, 20, 1.65D, 3, 2);
-        int alternateLayouts = 0;
+        var layouts = new java.util.HashSet<FloorLayout>();
+        var branchingLimits = new Selection(new BlockPos(-120, -8, -120), new BlockPos(120, 96, 120));
         for (long seed = 0; seed < 32; seed++) {
-            var generated = RoomAssembler.plan(rooms, branching, BlockPos.ZERO, seed, limits, 1);
+            var generated = RoomAssembler.plan(rooms, branching, BlockPos.ZERO, seed, branchingLimits, 1);
             assertEquals(20, generated.rooms().size());
             assertTrue(generated.links().size() >= 19);
-            if (generated.links().size() > 19) alternateLayouts++;
+            layouts.add(generated);
             assertEquals(2, generated.rooms().stream().filter(room ->
                     room.room().definition().type() == RoomType.TREASURE_ROOM).count());
+            for (var treasure : generated.rooms().stream().filter(room -> room.room().definition().type() == RoomType.TREASURE_ROOM).toList()) {
+                assertEquals(1, generated.links().stream().filter(link -> link.from().equals(treasure) || link.to().equals(treasure)).count());
+            }
             assertEquals(RoomType.EXIT_ROOM, generated.rooms().getLast().room().definition().type());
             assertEquals(RoomType.BOSS_ROOM, generated.rooms().get(generated.rooms().size() - 2).room().definition().type());
             assertTrue(generated.links().stream().anyMatch(link -> link.to().equals(generated.rooms().getLast()) && link.from().room().definition().type() == RoomType.BOSS_ROOM));
         }
-        assertTrue(alternateLayouts > 0);
+        assertTrue(layouts.size() > 1);
     }
 
     @Test

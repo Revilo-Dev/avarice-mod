@@ -1,574 +1,530 @@
 {
-    "version":  1,
-    "entries":  [
-                    {
-                        "id":  "avarice:margin_note",
-                        "category":  "lore",
-                        "title":  "A Note in the Margin",
-                        "text":  "Sample gospel fragment: The last reader left a lantern by the door.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blank_index",
-                        "category":  "lore",
-                        "title":  "The Blank Index",
-                        "text":  "Sample gospel fragment: Someone numbered every page except the first.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:quill",
-                        "category":  "lore",
-                        "title":  "The Broken Quill",
-                        "text":  "Sample gospel fragment: Ink still stains the last feather.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:borrower",
-                        "category":  "lore",
-                        "title":  "The Borrower\u0027s Slip",
-                        "text":  "Sample gospel fragment: The return date was crossed out twice.",
-                        "dungeon_floor":  2
-                    },
-                    {
-                        "id":  "avarice:dust",
-                        "category":  "lore",
-                        "title":  "Dust on the Shelves",
-                        "text":  "Sample gospel fragment: One shelf is clean enough to read its label.",
-                        "dungeon_floor":  2
-                    },
-                    {
-                        "id":  "avarice:seal",
-                        "category":  "lore",
-                        "title":  "A Split Seal",
-                        "text":  "Sample gospel fragment: The wax crack runs through the centre of the mark.",
-                        "dungeon_floor":  2
-                    },
-                    {
-                        "id":  "avarice:ledger",
-                        "category":  "lore",
-                        "title":  "The Empty Ledger",
-                        "text":  "Sample gospel fragment: A blank column is headed \u0027Returned\u0027.",
-                        "dungeon_floor":  3
-                    },
-                    {
-                        "id":  "avarice:loose_page",
-                        "category":  "lore",
-                        "title":  "A Loose Page",
-                        "text":  "Sample gospel fragment: The handwriting changes halfway down.",
-                        "dungeon_floor":  3
-                    },
-                    {
-                        "id":  "avarice:weapon_balance",
-                        "category":  "weapons",
-                        "title":  "A Balanced Grip",
-                        "text":  "Sample knowledge: a steady grip gives a weapon a familiar balance.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:sealed_cupboard",
-                        "category":  "secrets",
-                        "title":  "Behind the Cupboard",
-                        "text":  "Sample knowledge: a narrow gap hides behind a disused cupboard.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:labelled_vial",
-                        "category":  "items",
-                        "title":  "A Labelled Vial",
-                        "text":  "Sample knowledge: a faded label asks the reader to keep the vial sealed.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:field_notes",
-                        "category":  "enemy_and_item_info",
-                        "title":  "Notes from the Field",
-                        "text":  "Sample knowledge: observe an unfamiliar creature before approaching.",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:pouches",
-                        "category":  "items",
-                        "title":  "Pouches I",
-                        "text":  "Use four-stack pouches",
-                        "cost":  1,
-                        "requires":  [
-
-                                     ],
-                        "branch":  "storage",
-                        "icon":  "avarice:pouch",
-                        "reward":  "avarice:pouch",
-                        "unlock_items":  [
-                                             "avarice:pouch"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:pouches_ii",
-                        "category":  "items",
-                        "title":  "Pouches II",
-                        "text":  "Use eight-stack pouches",
-                        "cost":  2,
-                        "requires":  [
-                                         "avarice:pouches"
-                                     ],
-                        "branch":  "storage",
-                        "icon":  "avarice:pouch_8",
-                        "reward":  "avarice:pouch_8",
-                        "unlock_items":  [
-                                             "avarice:pouch_8"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:pouches_iii",
-                        "category":  "items",
-                        "title":  "Pouches III",
-                        "text":  "Use sixteen-stack pouches",
-                        "cost":  3,
-                        "requires":  [
-                                         "avarice:pouches_ii"
-                                     ],
-                        "branch":  "storage",
-                        "icon":  "avarice:pouch_16",
-                        "reward":  "avarice:pouch_16",
-                        "unlock_items":  [
-                                             "avarice:pouch_16"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:pouches_iv",
-                        "category":  "items",
-                        "title":  "Pouches IV",
-                        "text":  "Use thirty-two-stack pouches",
-                        "cost":  4,
-                        "requires":  [
-                                         "avarice:pouches_iii"
-                                     ],
-                        "branch":  "storage",
-                        "icon":  "avarice:pouch_32",
-                        "reward":  "avarice:pouch_32",
-                        "unlock_items":  [
-                                             "avarice:pouch_32"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:daylight",
-                        "category":  "items",
-                        "title":  "Daylight Generator",
-                        "text":  "Operate the daylight generator in The Abyss",
-                        "cost":  1,
-                        "requires":  [
-
-                                     ],
-                        "branch":  "world",
-                        "icon":  "avarice:daylight_generator",
-                        "reward":  "avarice:daylight_generator",
-                        "unlock_items":  [
-                                             "avarice:daylight_generator"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:hunters_compass",
-                        "category":  "items",
-                        "title":  "Hunter\u0027s Compass",
-                        "text":  "Unlock the compass recipe and track the nearest living mob",
-                        "cost":  1,
-                        "requires":  [
-
-                                     ],
-                        "branch":  "exploration",
-                        "icon":  "minecraft:compass",
-                        "unlock_items":  [
-                                             "avarice:hunters_compass"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:dungeon_map",
-                        "category":  "items",
-                        "title":  "Tower Map",
-                        "text":  "Reveal visited tower rooms on a minimap",
-                        "cost":  2,
-                        "requires":  [
-                                         "avarice:hunters_compass"
-                                     ],
-                        "branch":  "exploration",
-                        "icon":  "minecraft:map"
-                    },
-                    {
-                        "id":  "avarice:full_map",
-                        "category":  "items",
-                        "title":  "Map",
-                        "text":  "Press M to toggle the full discovered tower map while moving",
-                        "cost":  3,
-                        "requires":  [
-                                         "avarice:dungeon_map"
-                                     ],
-                        "branch":  "exploration",
-                        "icon":  "minecraft:filled_map"
-                    },
-                    {
-                        "id":  "avarice:salvage",
-                        "category":  "items",
-                        "title":  "Trash Slot",
-                        "text":  "Sell eligible loot for one tenth of its value",
-                        "cost":  1,
-                        "requires":  [
-
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_1",
-                        "category":  "items",
-                        "title":  "Salvage 1",
-                        "text":  "Increase trash sell value to 15% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_2",
-                        "category":  "items",
-                        "title":  "Salvage 2",
-                        "text":  "Increase trash sell value to 20% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage_1"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_3",
-                        "category":  "items",
-                        "title":  "Salvage 3",
-                        "text":  "Increase trash sell value to 25% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage_2"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_4",
-                        "category":  "items",
-                        "title":  "Salvage 4",
-                        "text":  "Increase trash sell value to 30% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage_3"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_5",
-                        "category":  "items",
-                        "title":  "Salvage 5",
-                        "text":  "Increase trash sell value to 35% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage_4"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_6",
-                        "category":  "items",
-                        "title":  "Salvage 6",
-                        "text":  "Increase trash sell value to 40% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage_5"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:salvage_7",
-                        "category":  "items",
-                        "title":  "Salvage 7",
-                        "text":  "Increase trash sell value to 45% of full value",
-                        "cost":  1,
-                        "requires":  [
-                                         "avarice:salvage_6"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:hopper"
-                    },
-                    {
-                        "id":  "avarice:sacrifices",
-                        "category":  "items",
-                        "title":  "Sacrifices",
-                        "text":  "Use the sacrifice altar to sell eligible loot at full value",
-                        "cost":  2,
-                        "requires":  [
-                                         "avarice:salvage"
-                                     ],
-                        "branch":  "greed",
-                        "icon":  "minecraft:gold_ingot",
-                        "reward":  "avarice:sacrifice_altar",
-                        "unlock_items":  [
-                                             "avarice:sacrifice_altar"
-                                         ]
-                    },
-                    {
-                        "id":  "avarice:archive_access",
-                        "category":  "progression",
-                        "title":  "The Keeper\u0027s Instructions",
-                        "text":  "A progression manuscript teaching pouch making directly.",
-                        "dungeon_floor":  2,
-                        "teaches":  "avarice:pouches"
-                    },
-                    {
-                        "id":  "avarice:blueprint_sword",
-                        "category":  "blueprints",
-                        "title":  "Sword Blueprint",
-                        "text":  "Allows reforging a weapon into a Sword at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_dagger",
-                        "category":  "blueprints",
-                        "title":  "Dagger Blueprint",
-                        "text":  "Allows reforging a weapon into a Dagger at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_broadsword",
-                        "category":  "blueprints",
-                        "title":  "Broadsword Blueprint",
-                        "text":  "Allows reforging a weapon into a Broadsword at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_longsword",
-                        "category":  "blueprints",
-                        "title":  "Longsword Blueprint",
-                        "text":  "Allows reforging a weapon into a Longsword at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_battleaxe",
-                        "category":  "blueprints",
-                        "title":  "Battleaxe Blueprint",
-                        "text":  "Allows reforging a weapon into a Battleaxe at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_cleaver",
-                        "category":  "blueprints",
-                        "title":  "Cleaver Blueprint",
-                        "text":  "Allows reforging a weapon into a Cleaver at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_rapier",
-                        "category":  "blueprints",
-                        "title":  "Rapier Blueprint",
-                        "text":  "Allows reforging a weapon into a Rapier at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_sickle",
-                        "category":  "blueprints",
-                        "title":  "Sickle Blueprint",
-                        "text":  "Allows reforging a weapon into a Sickle at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_glaive",
-                        "category":  "blueprints",
-                        "title":  "Glaive Blueprint",
-                        "text":  "Allows reforging a weapon into a Glaive at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_gaundao",
-                        "category":  "blueprints",
-                        "title":  "Gaundao Blueprint",
-                        "text":  "Allows reforging a weapon into a Gaundao at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_hammer",
-                        "category":  "blueprints",
-                        "title":  "Hammer Blueprint",
-                        "text":  "Allows reforging a weapon into a Hammer at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_machete",
-                        "category":  "blueprints",
-                        "title":  "Machete Blueprint",
-                        "text":  "Allows reforging a weapon into a Machete at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_spear",
-                        "category":  "blueprints",
-                        "title":  "Spear Blueprint",
-                        "text":  "Allows reforging a weapon into a Spear at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_javelin",
-                        "category":  "blueprints",
-                        "title":  "Javelin Blueprint",
-                        "text":  "Allows reforging a weapon into a Javelin at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_pitchfork",
-                        "category":  "blueprints",
-                        "title":  "Pitchfork Blueprint",
-                        "text":  "Allows reforging a weapon into a Pitchfork at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_short_bow",
-                        "category":  "blueprints",
-                        "title":  "Short Bow Blueprint",
-                        "text":  "Allows reforging a weapon into a Short Bow at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_long_bow",
-                        "category":  "blueprints",
-                        "title":  "Long Bow Blueprint",
-                        "text":  "Allows reforging a weapon into a Long Bow at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_heavy_crossbow",
-                        "category":  "blueprints",
-                        "title":  "Heavy Crossbow Blueprint",
-                        "text":  "Allows reforging a weapon into a Heavy Crossbow at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_scatter_crossbow",
-                        "category":  "blueprints",
-                        "title":  "Scatter Crossbow Blueprint",
-                        "text":  "Allows reforging a weapon into a Scatter Crossbow at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id":  "avarice:blueprint_dual_crossbow",
-                        "category":  "blueprints",
-                        "title":  "Dual Crossbow Blueprint",
-                        "text":  "Allows reforging a weapon into a Dual Crossbow at the Forge",
-                        "cost":  0,
-                        "branch":  "",
-                        "icon":  "minecraft:paper",
-                        "dungeon_floor":  1
-                    },
-                    {
-                        "id": "avarice:inventory_space_1",
-                        "category": "items",
-                        "title": "Inventory Space 1",
-                        "text": "Increase normal item stack limits by 64 to 128 items",
-                        "cost": 1,
-                        "requires": [],
-                        "branch": "greed",
-                        "icon": "minecraft:chest"
-                    },
-                    {
-                        "id": "avarice:inventory_space_2",
-                        "category": "items",
-                        "title": "Inventory Space 2",
-                        "text": "Increase normal item stack limits by 64 to 192 items",
-                        "cost": 1,
-                        "requires": [
-                            "avarice:inventory_space_1"
-                        ],
-                        "branch": "greed",
-                        "icon": "minecraft:chest"
-                    },
-                    {
-                        "id": "avarice:inventory_space_3",
-                        "category": "items",
-                        "title": "Inventory Space 3",
-                        "text": "Increase normal item stack limits by 64 to 256 items",
-                        "cost": 1,
-                        "requires": [
-                            "avarice:inventory_space_2"
-                        ],
-                        "branch": "greed",
-                        "icon": "minecraft:chest"
-                    },
-                    {
-                        "id": "avarice:inventory_space_4",
-                        "category": "items",
-                        "title": "Inventory Space 4",
-                        "text": "Increase normal item stack limits by 64 to 320 items",
-                        "cost": 1,
-                        "requires": [
-                            "avarice:inventory_space_3"
-                        ],
-                        "branch": "greed",
-                        "icon": "minecraft:chest"
-                    }
-]
+  "version": 1,
+  "entries": [
+    {
+      "id": "avarice:margin_note",
+      "category": "lore",
+      "title": "A Note in the Margin",
+      "text": "Sample gospel fragment: The last reader left a lantern by the door.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blank_index",
+      "category": "lore",
+      "title": "The Blank Index",
+      "text": "Sample gospel fragment: Someone numbered every page except the first.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:quill",
+      "category": "lore",
+      "title": "The Broken Quill",
+      "text": "Sample gospel fragment: Ink still stains the last feather.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:borrower",
+      "category": "lore",
+      "title": "The Borrower's Slip",
+      "text": "Sample gospel fragment: The return date was crossed out twice.",
+      "dungeon_floor": 2
+    },
+    {
+      "id": "avarice:dust",
+      "category": "lore",
+      "title": "Dust on the Shelves",
+      "text": "Sample gospel fragment: One shelf is clean enough to read its label.",
+      "dungeon_floor": 2
+    },
+    {
+      "id": "avarice:seal",
+      "category": "lore",
+      "title": "A Split Seal",
+      "text": "Sample gospel fragment: The wax crack runs through the centre of the mark.",
+      "dungeon_floor": 2
+    },
+    {
+      "id": "avarice:ledger",
+      "category": "lore",
+      "title": "The Empty Ledger",
+      "text": "Sample gospel fragment: A blank column is headed 'Returned'.",
+      "dungeon_floor": 3
+    },
+    {
+      "id": "avarice:loose_page",
+      "category": "lore",
+      "title": "A Loose Page",
+      "text": "Sample gospel fragment: The handwriting changes halfway down.",
+      "dungeon_floor": 3
+    },
+    {
+      "id": "avarice:weapon_balance",
+      "category": "weapons",
+      "title": "A Balanced Grip",
+      "text": "Sample knowledge: a steady grip gives a weapon a familiar balance.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:sealed_cupboard",
+      "category": "secrets",
+      "title": "Behind the Cupboard",
+      "text": "Sample knowledge: a narrow gap hides behind a disused cupboard.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:labelled_vial",
+      "category": "items",
+      "title": "A Labelled Vial",
+      "text": "Sample knowledge: a faded label asks the reader to keep the vial sealed.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:field_notes",
+      "category": "enemy_and_item_info",
+      "title": "Notes from the Field",
+      "text": "Sample knowledge: observe an unfamiliar creature before approaching.",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:pouches",
+      "category": "items",
+      "title": "Pouches I",
+      "text": "Use four-stack pouches",
+      "cost": 1,
+      "requires": [],
+      "branch": "storage",
+      "icon": "avarice:pouch",
+      "reward": "avarice:pouch",
+      "unlock_items": [
+        "avarice:pouch"
+      ]
+    },
+    {
+      "id": "avarice:pouches_ii",
+      "category": "items",
+      "title": "Pouches II",
+      "text": "Use eight-stack pouches",
+      "cost": 2,
+      "requires": [
+        "avarice:pouches"
+      ],
+      "branch": "storage",
+      "icon": "avarice:pouch_8",
+      "reward": "avarice:pouch_8",
+      "unlock_items": [
+        "avarice:pouch_8"
+      ]
+    },
+    {
+      "id": "avarice:pouches_iii",
+      "category": "items",
+      "title": "Pouches III",
+      "text": "Use sixteen-stack pouches",
+      "cost": 3,
+      "requires": [
+        "avarice:pouches_ii"
+      ],
+      "branch": "storage",
+      "icon": "avarice:pouch_16",
+      "reward": "avarice:pouch_16",
+      "unlock_items": [
+        "avarice:pouch_16"
+      ]
+    },
+    {
+      "id": "avarice:pouches_iv",
+      "category": "items",
+      "title": "Pouches IV",
+      "text": "Use thirty-two-stack pouches",
+      "cost": 4,
+      "requires": [
+        "avarice:pouches_iii"
+      ],
+      "branch": "storage",
+      "icon": "avarice:pouch_32",
+      "reward": "avarice:pouch_32",
+      "unlock_items": [
+        "avarice:pouch_32"
+      ]
+    },
+    {
+      "id": "avarice:daylight",
+      "category": "items",
+      "title": "Daylight Generator",
+      "text": "Operate the daylight generator in The Abyss",
+      "cost": 1,
+      "requires": [],
+      "branch": "world",
+      "icon": "avarice:daylight_generator",
+      "reward": "avarice:daylight_generator",
+      "unlock_items": [
+        "avarice:daylight_generator"
+      ]
+    },
+    {
+      "id": "avarice:hunters_compass",
+      "category": "items",
+      "title": "Hunter's Compass",
+      "text": "Unlock the compass recipe and track the nearest living mob",
+      "cost": 1,
+      "requires": [],
+      "branch": "exploration",
+      "icon": "minecraft:compass",
+      "unlock_items": [
+        "avarice:hunters_compass"
+      ]
+    },
+    {
+      "id": "avarice:dungeon_map",
+      "category": "items",
+      "title": "Tower Map",
+      "text": "Reveal visited tower rooms on a minimap",
+      "cost": 2,
+      "requires": [
+        "avarice:hunters_compass"
+      ],
+      "branch": "exploration",
+      "icon": "minecraft:map"
+    },
+    {
+      "id": "avarice:full_map",
+      "category": "items",
+      "title": "Map",
+      "text": "Press M to toggle the full discovered tower map while moving",
+      "cost": 3,
+      "requires": [
+        "avarice:dungeon_map"
+      ],
+      "branch": "exploration",
+      "icon": "minecraft:filled_map"
+    },
+    {
+      "id": "avarice:salvage",
+      "category": "items",
+      "title": "Trash Value 1",
+      "text": "Receive 10% of item value when trashing",
+      "cost": 1,
+      "requires": [],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_1",
+      "category": "items",
+      "title": "Trash Value 2",
+      "text": "Receive 20% of item value when trashing",
+      "cost": 1,
+      "requires": [
+        "avarice:salvage"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_2",
+      "category": "items",
+      "title": "Trash Value 3",
+      "text": "Receive 30% of item value when trashing",
+      "cost": 1,
+      "requires": [
+        "avarice:salvage_1"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_3",
+      "category": "items",
+      "title": "Trash Value 4",
+      "text": "Receive 40% of item value when trashing",
+      "cost": 1,
+      "requires": [
+        "avarice:salvage_2"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:salvage_4",
+      "category": "items",
+      "title": "Trash Value 5",
+      "text": "Receive 50% of item value when trashing",
+      "cost": 1,
+      "requires": [
+        "avarice:salvage_3"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:hopper"
+    },
+    {
+      "id": "avarice:sacrifices",
+      "category": "items",
+      "title": "Sacrifices",
+      "text": "Use the sacrifice altar to sell eligible loot at full value",
+      "cost": 2,
+      "requires": [
+        "avarice:salvage"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:gold_ingot",
+      "reward": "avarice:sacrifice_altar",
+      "unlock_items": [
+        "avarice:sacrifice_altar"
+      ]
+    },
+    {
+      "id": "avarice:archive_access",
+      "category": "progression",
+      "title": "The Keeper's Instructions",
+      "text": "A progression manuscript teaching pouch making directly.",
+      "dungeon_floor": 2,
+      "teaches": "avarice:pouches"
+    },
+    {
+      "id": "avarice:blueprint_sword",
+      "category": "blueprints",
+      "title": "Sword Blueprint",
+      "text": "Allows reforging a weapon into a Sword at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_dagger",
+      "category": "blueprints",
+      "title": "Dagger Blueprint",
+      "text": "Allows reforging a weapon into a Dagger at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_broadsword",
+      "category": "blueprints",
+      "title": "Broadsword Blueprint",
+      "text": "Allows reforging a weapon into a Broadsword at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_longsword",
+      "category": "blueprints",
+      "title": "Longsword Blueprint",
+      "text": "Allows reforging a weapon into a Longsword at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_battleaxe",
+      "category": "blueprints",
+      "title": "Battleaxe Blueprint",
+      "text": "Allows reforging a weapon into a Battleaxe at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_cleaver",
+      "category": "blueprints",
+      "title": "Cleaver Blueprint",
+      "text": "Allows reforging a weapon into a Cleaver at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_rapier",
+      "category": "blueprints",
+      "title": "Rapier Blueprint",
+      "text": "Allows reforging a weapon into a Rapier at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_sickle",
+      "category": "blueprints",
+      "title": "Sickle Blueprint",
+      "text": "Allows reforging a weapon into a Sickle at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_glaive",
+      "category": "blueprints",
+      "title": "Glaive Blueprint",
+      "text": "Allows reforging a weapon into a Glaive at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_gaundao",
+      "category": "blueprints",
+      "title": "Gaundao Blueprint",
+      "text": "Allows reforging a weapon into a Gaundao at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_hammer",
+      "category": "blueprints",
+      "title": "Hammer Blueprint",
+      "text": "Allows reforging a weapon into a Hammer at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_machete",
+      "category": "blueprints",
+      "title": "Machete Blueprint",
+      "text": "Allows reforging a weapon into a Machete at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_spear",
+      "category": "blueprints",
+      "title": "Spear Blueprint",
+      "text": "Allows reforging a weapon into a Spear at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_javelin",
+      "category": "blueprints",
+      "title": "Javelin Blueprint",
+      "text": "Allows reforging a weapon into a Javelin at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_pitchfork",
+      "category": "blueprints",
+      "title": "Pitchfork Blueprint",
+      "text": "Allows reforging a weapon into a Pitchfork at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_short_bow",
+      "category": "blueprints",
+      "title": "Short Bow Blueprint",
+      "text": "Allows reforging a weapon into a Short Bow at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_long_bow",
+      "category": "blueprints",
+      "title": "Long Bow Blueprint",
+      "text": "Allows reforging a weapon into a Long Bow at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_heavy_crossbow",
+      "category": "blueprints",
+      "title": "Heavy Crossbow Blueprint",
+      "text": "Allows reforging a weapon into a Heavy Crossbow at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_scatter_crossbow",
+      "category": "blueprints",
+      "title": "Scatter Crossbow Blueprint",
+      "text": "Allows reforging a weapon into a Scatter Crossbow at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:blueprint_dual_crossbow",
+      "category": "blueprints",
+      "title": "Dual Crossbow Blueprint",
+      "text": "Allows reforging a weapon into a Dual Crossbow at the Forge",
+      "cost": 0,
+      "branch": "",
+      "icon": "minecraft:paper",
+      "dungeon_floor": 1
+    },
+    {
+      "id": "avarice:inventory_space_1",
+      "category": "items",
+      "title": "Inventory Space 1",
+      "text": "Increase normal item stack limits by 64 to 128 items",
+      "cost": 1,
+      "requires": [],
+      "branch": "greed",
+      "icon": "minecraft:chest"
+    },
+    {
+      "id": "avarice:inventory_space_2",
+      "category": "items",
+      "title": "Inventory Space 2",
+      "text": "Increase normal item stack limits by 64 to 192 items",
+      "cost": 1,
+      "requires": [
+        "avarice:inventory_space_1"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:chest"
+    },
+    {
+      "id": "avarice:inventory_space_3",
+      "category": "items",
+      "title": "Inventory Space 3",
+      "text": "Increase normal item stack limits by 64 to 256 items",
+      "cost": 1,
+      "requires": [
+        "avarice:inventory_space_2"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:chest"
+    },
+    {
+      "id": "avarice:inventory_space_4",
+      "category": "items",
+      "title": "Inventory Space 4",
+      "text": "Increase normal item stack limits by 64 to 320 items",
+      "cost": 1,
+      "requires": [
+        "avarice:inventory_space_3"
+      ],
+      "branch": "greed",
+      "icon": "minecraft:chest"
+    }
+  ]
 }

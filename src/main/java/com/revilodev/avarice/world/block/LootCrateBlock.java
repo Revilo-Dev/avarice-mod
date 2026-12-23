@@ -94,7 +94,7 @@ public final class LootCrateBlock extends Block {
             boolean weapon = weaponDrop(random);
             var manager = com.revilodev.avarice.dungeon.DungeonRunManager.get(serverLevel.getServer());
             var run = manager.findActiveRun(player.getUUID()).orElse(null);
-            int floor = run == null ? 1 : run.currentFloor();
+            int floor = run == null ? 1 : com.revilodev.avarice.dungeon.PlayerFloors.floor(player, run);
             var modifiers = run == null ? com.revilodev.avarice.dungeon.DungeonDeck.Modifiers.empty() : manager.lootModifiers(run.runId());
             if (!weapon && run != null) weapon = random.nextDouble() < manager.cardBonus(run.runId(), com.revilodev.avarice.dungeon.DungeonDeck.CardType.WEAPON_CHANCE);
             var curve = com.revilodev.avarice.runic.GearData.current().progression();
@@ -125,7 +125,7 @@ public final class LootCrateBlock extends Block {
     public static boolean weaponDrop(RandomSource random) { return random.nextInt(20) == 0; }
 
     private static ItemStack loot(ServerLevel level, LootboxRarity rarity, RandomSource random, ServerPlayer player) {
-        ItemStack stack = com.revilodev.avarice.runic.Gear.loot(level, rarity.name().toLowerCase(java.util.Locale.ROOT), random, com.revilodev.avarice.dungeon.DungeonRunManager.get(level.getServer()).findActiveRun(player.getUUID()).map(run -> run.currentFloor()).orElse(1));
+        ItemStack stack = com.revilodev.avarice.runic.Gear.loot(level, rarity.name().toLowerCase(java.util.Locale.ROOT), random, com.revilodev.avarice.dungeon.DungeonRunManager.get(level.getServer()).findActiveRun(player.getUUID()).map(run -> com.revilodev.avarice.dungeon.PlayerFloors.floor(player, run)).orElse(1));
         return stack.isEmpty() ? new ItemStack(AvariceItems.RUSTY_COIN.get()) : stack;
     }
 }

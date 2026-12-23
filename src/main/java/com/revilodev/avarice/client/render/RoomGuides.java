@@ -37,7 +37,7 @@ public final class RoomGuides {
     public static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
         var level = client.level;
-        if (client.player == null || level == null || !DevEnv.enabled() || !enabled) {
+        if (client.player == null || level == null || !DevEnv.clientEnabled() || !enabled) {
             snapshot = new Snapshot(null, List.of(), List.of());
             return;
         }

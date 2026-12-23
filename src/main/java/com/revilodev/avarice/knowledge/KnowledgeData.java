@@ -68,7 +68,7 @@ public final class KnowledgeData extends SavedData {
     }
 
     public static Progress research(Progress current, Knowledge.Entry entry) {
-        if (!entry.researchable() || current.points() < entry.cost() || !canUnlock(current, entry)) return null;
+        if (entry == null || !entry.researchable() || current.points() < entry.cost() || !canUnlock(current, entry)) return null;
         var unlocked = new HashSet<>(current.unlocked());
         unlocked.add(entry.id());
         return new Progress(current.points() - entry.cost(), unlocked);

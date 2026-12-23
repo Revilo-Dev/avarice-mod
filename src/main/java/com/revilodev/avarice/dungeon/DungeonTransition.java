@@ -53,14 +53,22 @@ public final class DungeonTransition {
     }
 
     public boolean restorePlayer(ServerPlayer player, DungeonRun run) {
+        return restorePlayer(player, run, Math.max(1, PlayerFloors.floor(player, run)));
+    }
+
+    public boolean restorePlayer(ServerPlayer player, DungeonRun run, int floor) {
         if (run.status() != DungeonRunStatus.ACTIVE || !floors.supports(run.currentFloor()) || !allocator.isValidSlot(run.allocationSlot())) {
             return false;
         }
         ServerLevel level = server.getLevel(AvariceDimensions.DUNGEON);
         if (level == null) return false;
         DungeonArea area = allocator.area(run.allocationSlot());
-        if (!floors.ready(level, area, run.currentFloor(), run.runId())) return false;
-        return AvariceTeleporter.teleport(player, level, floorLocation(area, run.currentFloor()));
+        if (floor < 1 || floor > run.currentFloor() || !floors.ready(level, area, floor, run.runId())) return false;
+        int previous = PlayerFloors.floor(player, run);
+        PlayerFloors.set(player, run, floor);
+        if (AvariceTeleporter.teleport(player, level, floorLocation(area, floor))) return true;
+        PlayerFloors.set(player, run, previous);
+        return false;
     }
 
     private DungeonOperationResult finishTransition(DungeonRun transitioning) {
@@ -103,7 +111,9 @@ public final class DungeonTransition {
         try {
             DungeonLocation destination = floorLocation(area, transitioning.transitionTargetFloor());
             for (ServerPlayer participant : participants) {
+                PlayerFloors.set(participant, transitioning, transitioning.transitionTargetFloor());
                 if (!AvariceTeleporter.teleport(participant, targetLevel, destination)) {
+                    PlayerFloors.set(participant, transitioning, transitioning.currentFloor());
                     rollbackPlayers(moved, transitioning, area);
                     return recover(transitioning, "message.avarice.run.teleport_failed");
                 }
@@ -130,7 +140,10 @@ public final class DungeonTransition {
         ServerLevel level = server.getLevel(location.dimension());
         if (level == null) return;
         if (run.currentFloor() > 0 && !floors.ready(level, area, run.currentFloor(), run.runId())) return;
-        for (ServerPlayer player : moved) AvariceTeleporter.teleport(player, level, location);
+        for (ServerPlayer player : moved) {
+            PlayerFloors.set(player, run, run.currentFloor());
+            AvariceTeleporter.teleport(player, level, location);
+        }
     }
 
     private DungeonOperationResult recover(DungeonRun run, String messageKey) {
@@ -158,7 +171,12 @@ public final class DungeonTransition {
     }
 
     private List<ServerPlayer> onlineParticipants(DungeonRun run) {
-        return run.participants().stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull).toList();
+        return run.participants().stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull)
+                .filter(ServerPlayer::isAlive)
+                .filter(player -> !player.getPersistentData().getBooleanOr("avarice_choose_loadout", false)
+                        && DungeonRunManager.get(server).hasLoadout(run.runId(), player.getUUID()))
+                .filter(player -> run.currentFloor() == 0 || player.level().dimension().equals(AvariceDimensions.DUNGEON)
+                        && PlayerFloors.floor(player, run) == run.currentFloor()).toList();
     }
 
     private static DungeonLocation floorLocation(DungeonArea area, int floor) {

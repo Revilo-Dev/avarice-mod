@@ -26,6 +26,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private net.revilodev.runic.screen.custom.ArtisansWorkbenchMenu bench;
     private final Map<String, Integer> costs = new LinkedHashMap<>();
     private final List<ItemStack> inputs = new ArrayList<>();
+    private long coins;
 
     public StationMenu(int id, Inventory inventory, RegistryFriendlyByteBuf data) {
         super(AvariceMenus.STATION.get(), id);
@@ -46,6 +47,9 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         if (target < 0 || target >= targets.size()) return;
         before = targets.get(target).item().copy();
+        long basePrice;
+        try { basePrice = Prices.base(player, kind); }
+        catch (RuntimeException error) { message = "Invalid workstation coin prices: " + error.getMessage(); return; }
         if (kind < 2) {
             var all = new ArrayList<ItemStack>();
             for (int i = 0; i < 41; i++) all.add(player.getInventory().getItem(i));
@@ -54,8 +58,10 @@ public final class StationMenu extends AbstractContainerMenu {
                 var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem());
                 boolean inscription = Crafting.inscription(item);
                 if (item.isEmpty() || (kind == 1 ? !inscription : inscription || !(item.getItem() instanceof net.revilodev.runic.item.custom.RuneItem))) continue;
+                if (kind == 0 && !canEnchant(player, pos, before, item)) continue;
                 if (inputs.stream().anyMatch(old -> ItemStack.isSameItemSameComponents(old, item))) continue;
-                inputs.add(item.copyWithCount(1)); choices.add(new Choice(item.copyWithCount(1), (kind == 0 ? runeName(item) : item.getHoverName().getString()) + " x" + Supplies.count(player, item)));
+                inputs.add(item.copyWithCount(1)); choices.add(new Choice(item.copyWithCount(1), (kind == 0 ? runeName(item) : item.getHoverName().getString()) + " x" + Supplies.count(player, item)
+                        + " | " + Prices.coins(basePrice, kind, before, item) + " Coins"));
                 if (inputs.size() == 512) break;
             }
         } else if (kind == 2) {
@@ -76,6 +82,11 @@ public final class StationMenu extends AbstractContainerMenu {
             var delta = after.get(net.revilodev.runic.registry.ModDataComponents.RUNIC_PREVIEW.get());
             message = after.isEmpty() ? "This upgrade has no effect" : delta != null && delta.contains("failure_key") ? Component.translatable(delta.getStringOr("failure_key", "")).getString() : "Consumes one selected rune or inscription";
             if (delta != null && delta.contains("failure_key")) after = ItemStack.EMPTY;
+            if (kind == 0 && !after.isEmpty()) {
+                if (net.revilodev.runic.item.custom.RuneItem.getRuneStats(inputs.get(selected)).isEmpty()) costs.put("minecraft:echo_shard", 1);
+                else { costs.put("minecraft:lapis_lazuli", 50); costs.put("avarice:dark_essence", 25); }
+                message += "\n" + costs.entrySet().stream().map(e -> e.getValue() + " " + Crafting.item(e.getKey()).getHoverName().getString() + " (have " + Supplies.materials(player, Crafting.item(e.getKey())) + ")").collect(java.util.stream.Collectors.joining("\n"));
+            }
         } else {
             after = kind == 2 && (Crafting.bomb(before) || com.revilodev.avarice.combat.Quiver.isArrow(before)) ? inputs.get(selected).copyWithCount(before.getCount()) : Crafting.transfer(before, inputs.get(selected));
             if (Crafting.bomb(before) && before.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA))
@@ -85,6 +96,25 @@ public final class StationMenu extends AbstractContainerMenu {
             message = costs.entrySet().stream().map(e -> e.getValue() + " " + Crafting.item(e.getKey()).getHoverName().getString() + " (have " + Supplies.materials(player, Crafting.item(e.getKey())) + ")").collect(java.util.stream.Collectors.joining("\n"));
             if (kind == 3 && !Research.knows(player, "avarice:blueprint_" + blueprint(inputs.get(selected)))) { message = "Find this blueprint in the tower and claim it as knowledge"; after = ItemStack.EMPTY; }
         }
+        coinPrice();
+    }
+    private void coinPrice() {
+        if (after.isEmpty() || selected < 0 || selected >= inputs.size()) return;
+        try { coins = Prices.coins(owner, kind, before, inputs.get(selected)); }
+        catch (RuntimeException error) { after = ItemStack.EMPTY; message = "Invalid workstation coin prices: " + error.getMessage(); return; }
+        message += "\n" + coins + " Coins (have " + com.revilodev.avarice.currency.Coins.balance(owner) + ")";
+    }
+    private static boolean canEnchant(ServerPlayer player, BlockPos pos, ItemStack gear, ItemStack rune) {
+        var enchantment = net.revilodev.runic.item.custom.RuneItem.getPrimaryEffectEnchantment(rune);
+        if (enchantment != null && !enchantment.value().isSupportedItem(gear)
+                && !(enchantment.unwrapKey().orElseThrow().identifier().toString().equals("minecraft:power") && net.revilodev.runic.runes.RunicItemTargets.isRangedWeapon(gear))) return false;
+        var preview = net.revilodev.runic.screen.custom.ArtisansWorkbenchMenu.server(-1, player.getInventory(), player.level(), pos);
+        preview.getSlot(16).set(gear.copy());
+        preview.getSlot(0).set(rune.copyWithCount(1));
+        preview.slotsChanged(null);
+        var result = preview.getPreviewStack();
+        var state = result.get(net.revilodev.runic.registry.ModDataComponents.RUNIC_PREVIEW.get());
+        return !result.isEmpty() && (state == null || !state.contains("failure_key"));
     }
     private static String blueprint(ItemStack item) {
         var path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).getPath();
@@ -129,7 +159,12 @@ public final class StationMenu extends AbstractContainerMenu {
         if (owner == null || !stillValid(player)) return false;
         if (kind < 2 && button >= 4000 && button < 4000 + choices.size() && target >= 0) {
             if (target >= indices.size() || !ItemStack.matches(before, equipped(indices.get(target)))) { refresh(target, -1); return false; }
-            var attempt = new StationMenu(containerId, owner, pos, kind, target, button - 4000);
+            var requested = inputs.get(button - 4000);
+            var available = new StationMenu(containerId, owner, pos, kind, target, -1);
+            int choice = -1;
+            for (int i = 0; i < available.inputs.size(); i++) if (ItemStack.isSameItemSameComponents(requested, available.inputs.get(i))) { choice = i; break; }
+            if (choice < 0) { refresh(target, -1); return false; }
+            var attempt = new StationMenu(containerId, owner, pos, kind, target, choice);
             boolean applied = attempt.commitInto(this, player);
             if (!applied) owner.sendOverlayMessage(Component.literal(attempt.message));
             return applied;
@@ -137,14 +172,26 @@ public final class StationMenu extends AbstractContainerMenu {
         if (button >= 100 && button < 100 + targets.size()) { refresh(button - 100, -1); return true; }
         if (button >= 2000 && button < 2000 + choices.size()) { refresh(target, button - 2000); return true; }
         if (button != 1 || after.isEmpty() || target < 0 || !ItemStack.matches(before, equipped(indices.get(target)))) return false;
+        try { coins = Prices.coins(owner, kind, before, inputs.get(selected)); }
+        catch (RuntimeException error) { owner.sendOverlayMessage(Component.literal("Invalid workstation coin prices")); return false; }
+        if (com.revilodev.avarice.currency.Coins.balance(owner) < coins) {
+            owner.sendOverlayMessage(Component.literal("Not enough coins: need " + coins)); return false;
+        }
         if (kind < 2) {
+            if (kind == 0 && !canEnchant(owner, pos, before, inputs.get(selected))) return false;
+            for (var entry : costs.entrySet()) if (Supplies.materials(owner, Crafting.item(entry.getKey())) < entry.getValue()) {
+                owner.sendOverlayMessage(Component.literal("Not enough " + Crafting.item(entry.getKey()).getHoverName().getString())); return false;
+            }
             if (Supplies.count(owner, inputs.get(selected)) < 1 || !bench.clickMenuButton(owner, 0)) return false;
+            com.revilodev.avarice.currency.Coins.trySpend(owner, coins);
+            for (var entry : costs.entrySet()) Supplies.takeMaterials(owner, Crafting.item(entry.getKey()), entry.getValue());
             Supplies.take(owner, inputs.get(selected), 1); after = bench.getGearStack().copy();
         } else {
             for (var entry : costs.entrySet()) if (Supplies.materials(owner, Crafting.item(entry.getKey())) < entry.getValue()) {
                 owner.sendOverlayMessage(Component.literal("Not enough " + Crafting.item(entry.getKey()).getHoverName().getString())); return false;
             }
             if (kind == 3 && !Research.knows(owner, "avarice:blueprint_" + blueprint(inputs.get(selected)))) return false;
+            com.revilodev.avarice.currency.Coins.trySpend(owner, coins);
             for (var entry : costs.entrySet()) Supplies.takeMaterials(owner, Crafting.item(entry.getKey()), entry.getValue());
         }
         int slot = indices.get(target);
@@ -174,7 +221,7 @@ public final class StationMenu extends AbstractContainerMenu {
         this.target = next.target; this.selected = next.selected;
         targets.clear(); targets.addAll(next.targets); choices.clear(); choices.addAll(next.choices);
         indices.clear(); indices.addAll(next.indices); inputs.clear(); inputs.addAll(next.inputs);
-        costs.clear(); costs.putAll(next.costs); bench = next.bench; before = next.before; after = next.after; message = next.message;
+        costs.clear(); costs.putAll(next.costs); coins = next.coins; bench = next.bench; before = next.before; after = next.after; message = next.message;
         revision = (revision + 1) % 65536;
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(owner, snapshot());
     }

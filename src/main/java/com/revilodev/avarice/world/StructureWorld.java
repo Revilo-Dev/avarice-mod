@@ -56,7 +56,7 @@ public final class StructureWorld {
         // patch the spawn only when an older gallery preset generated void terrain
         if (level.getBlockState(SPAWN.below()).isAir()) level.setBlock(SPAWN.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         try {
-            refresh(level, null, false);
+            refresh(level, null, true);
             removeLegacyLabels(level);
         } catch (IOException | RuntimeException e) {
             Avarice.LOGGER.error("Could not open the structure gallery", e);
@@ -76,6 +76,7 @@ public final class StructureWorld {
         int depth = 0;
         String type = "";
         int retained = 0;
+        BlockPos firstNew = null;
         var queue = new ArrayList<Runnable>();
         for (var room : catalogue) {
             var def = room.definition();
@@ -93,6 +94,7 @@ public final class StructureWorld {
                 type = def.type().id();
             }
             var origin = new BlockPos(x, SPAWN.getY(), z);
+            if (firstNew == null) firstNew = origin;
             x = Math.addExact(x, def.width() + GUTTER);
             depth = Math.max(depth, def.depth());
             var placement = new RoomPlacement(room, origin, RoomRotation.NONE);
@@ -103,7 +105,7 @@ public final class StructureWorld {
             queue.add(() -> queuePlot(level, player, data, placement, controller, instance));
         }
         if (player != null) RoomAuthoring.message(player, "Gallery: " + queue.size() + " new structures, " + retained
-                + " existing plots kept. Rebuild places changed or interrupted copies on fresh plots.");
+                + " existing plots kept." + (firstNew == null ? " All structures are current." : " Latest copies start at " + firstNew.toShortString()));
         queue.forEach(Runnable::run);
     }
 

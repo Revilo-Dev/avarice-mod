@@ -58,7 +58,10 @@ public final class RoomCombat {
     @SubscribeEvent public static void bossDied(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level) || !event.getEntity().entityTags().contains("avarice_boss")) return;
         for (var encounter : ENCOUNTERS.getOrDefault(level.getServer(), List.of()))
-            if (event.getEntity().entityTags().contains(encounter.mobTag())) encounter.bossDefeated = true;
+            if (event.getEntity().entityTags().contains(encounter.mobTag())) {
+                encounter.bossDefeated = true;
+                com.revilodev.avarice.dungeon.Summons.get(level.getServer()).bossDefeated(encounter.runId(), encounter.floor());
+            }
     }
 
     public static boolean locked(ServerLevel level, BlockPos pos) {

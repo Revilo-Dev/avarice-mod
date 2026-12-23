@@ -4,6 +4,22 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class DevEnvTest {
+    @Test void serverPermissionEnablesClientHelpersWithoutEnablingServerTools() {
+        var previous = System.getProperty("avarice.devtools");
+        try {
+            System.setProperty("avarice.devtools", "false");
+            DevEnv.remote(false);
+            assertFalse(DevEnv.clientEnabled());
+            DevEnv.remote(true);
+            assertTrue(DevEnv.clientEnabled());
+            assertFalse(DevEnv.enabled());
+            DevEnv.remote(false);
+            assertFalse(DevEnv.clientEnabled());
+        } finally {
+            DevEnv.remote(false);
+            if (previous == null) System.clearProperty("avarice.devtools"); else System.setProperty("avarice.devtools", previous);
+        }
+    }
     @Test void dungeonToolsKeepBothCommandPaths() {
         var previous = System.getProperty("avarice.devtools");
         try {

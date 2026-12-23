@@ -11,6 +11,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 
 public final class AvariceMenus {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Avarice.MODID);
+    public static final DeferredHolder<MenuType<?>, MenuType<com.revilodev.avarice.dungeon.SummonMenu>> SUMMON = MENUS.register("summon", () -> IMenuTypeExtension.create(com.revilodev.avarice.dungeon.SummonMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<com.revilodev.avarice.workshop.StationMenu>> STATION = MENUS.register("station", () -> IMenuTypeExtension.create(com.revilodev.avarice.workshop.StationMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<AvariceInventoryMenu>> INVENTORY = MENUS.register("inventory", () -> new MenuType<>(AvariceInventoryMenu::new, FeatureFlags.DEFAULT_FLAGS));
 

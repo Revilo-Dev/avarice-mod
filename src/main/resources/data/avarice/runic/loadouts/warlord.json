@@ -90,8 +90,8 @@
   ],
   "supplies": [
     {
-      "item": "minecraft:golden_apple",
-      "fallback": "minecraft:golden_apple",
+      "item": "avarice:heart",
+      "fallback": "avarice:heart",
       "count": 1
     }
   ],

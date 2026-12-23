@@ -84,6 +84,9 @@ public final class AvariceBlocks {
     public static final DeferredBlock<com.revilodev.avarice.world.block.SacrificeAltar> SACRIFICE = BLOCKS.registerBlock(
             "sacrifice_altar", com.revilodev.avarice.world.block.SacrificeAltar::new,
             properties -> properties.strength(3.5F).sound(SoundType.STONE));
+    public static final DeferredBlock<com.revilodev.avarice.world.block.SummoningAltar> SUMMONING_ALTAR = BLOCKS.registerBlock(
+            "summoning_altar", com.revilodev.avarice.world.block.SummoningAltar::new,
+            properties -> properties.strength(-1F, 3600000F).sound(SoundType.AMETHYST).lightLevel(state -> 8).noLootTable());
 
 
     public static final DeferredBlock<com.revilodev.avarice.world.block.RoomControllerBlock> MINI_CONTROLLER = BLOCKS.registerBlock("mini_controller", com.revilodev.avarice.world.block.RoomControllerBlock::new, properties -> properties.strength(2.0F).sound(SoundType.METAL));

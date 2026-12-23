@@ -75,6 +75,8 @@ public final class DungeonRunManager {
             return DungeonOperationResult.failure("message.avarice.run.requires_abyss", null);
         }
         UUID ownerId = PartyManager.dungeonOwner(player, null);
+        var existing = findActiveRun(player.getUUID()).orElse(null);
+        if (existing != null && existing.status() == DungeonRunStatus.ACTIVE) return joinRun(player, existing);
         if (!ownerId.equals(player.getUUID())) {
             DungeonRun partyRun = data.activeRunOwnedBy(ownerId).orElse(null);
             clearRunsForPlayer(player.getUUID(), partyRun == null ? null : partyRun.runId());
@@ -91,14 +93,16 @@ public final class DungeonRunManager {
         floors.reset(dungeon, allocator.area(allocation.getAsInt()));
         DungeonRun created = DungeonRun.create(player.getUUID(), allocation.getAsInt(), DungeonLocation.fromPlayer(player), abyss.returnLocation(), tick());
         data.put(created);
+        RespawnLoadouts.forget(player);
         DungeonRun preparing = created.changeStatus(DungeonRunStatus.PREPARING, tick());
         data.put(preparing);
         fillSouls(player);
         DungeonDeck.RunState state = createDeckState(player).orElseThrow();
         String retainedLoadout = PlayerDataStore.get(server).retainedLoadout(player.getUUID());
         if (!retainedLoadout.isEmpty() && DungeonDeck.selectRetainedLoadout(state, player.getUUID(), retainedLoadout, player.getRandom())) {
-            LoadoutPresetRegistry.byId(retainedLoadout).ifPresent(definition ->
+            if (!player.getPersistentData().getBooleanOr("avarice_prepared_loadout", false)) LoadoutPresetRegistry.byId(retainedLoadout).ifPresent(definition ->
                     LoadoutPresetRegistry.grant(player, LoadoutPresetRegistry.buildOption(definition, player.getRandom())));
+            player.getPersistentData().remove("avarice_prepared_loadout");
             saveDeck(state);
             openSelectionMenus(preparing, state);
             return DungeonOperationResult.success("message.avarice.run.selection_required", preparing);
@@ -111,6 +115,15 @@ public final class DungeonRunManager {
     public DungeonOperationResult advanceFloor(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
+        int personalFloor = PlayerFloors.floor(player, run);
+        if (personalFloor > 0 && personalFloor < run.currentFloor()) {
+            if (!transitions.restorePlayer(player, run, personalFloor + 1)) return reject(run, "message.avarice.run.teleport_failed");
+            fillSouls(player);
+            player.setHealth(player.getMaxHealth());
+            DeckEffects.refill(player);
+            syncDungeonModifiers(player);
+            return DungeonOperationResult.success("message.avarice.run.floor_entered", run);
+        }
         if (!isRunOwner(player, run)) return reject(run, "message.avarice.run.owner_required");
         if (run.status() == DungeonRunStatus.TRANSITIONING) return reject(run, "message.avarice.run.transitioning");
         if (run.status() != DungeonRunStatus.ACTIVE) return reject(run, "message.avarice.run.invalid_transition");
@@ -197,6 +210,7 @@ public final class DungeonRunManager {
             return DungeonOperationResult.failure("message.avarice.run.none", run);
         if (!Bailout.ready(player, run.runId())) return DungeonOperationResult.failure("message.avarice.run.bail_snapshot_missing", run);
         if (!leaveDungeon(player)) return DungeonOperationResult.failure("message.avarice.run.teleport_failed", run);
+        Coins.finish(player, false);
         if (run.participants().size() == 1) terminateAndReset(run, DungeonRunStatus.ABANDONED);
         else {
             DungeonRun updated = run.removeParticipant(player.getUUID(), tick());
@@ -224,6 +238,19 @@ public final class DungeonRunManager {
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
         PlayerDataStore store = PlayerDataStore.get(server);
         pendingCompletion.put(player.getUUID(), completion(run, false, player));
+        Coins.finish(player, false);
+        if (run.participants().size() > 1) {
+            Summons.get(server).died(player, run);
+            store.setRetainedLoadout(player.getUUID(), "");
+            clearInventory(player);
+            PlayerFloors.set(player, run, 0);
+            var state = deckStates.get(run.runId());
+            if (state != null && state.ownerId().equals(player.getUUID())) {
+                towerPlayers(run.runId(), run.currentFloor()).stream().findFirst().ifPresent(member -> state.setOwner(member.getUUID()));
+                saveDeck(state);
+            }
+            return DungeonOperationResult.success("message.avarice.run.failed", run);
+        }
         for (UUID participant : run.participants()) {
             store.setRetainedLoadout(participant, "");
             ServerPlayer online = server.getPlayerList().getPlayer(participant);
@@ -270,6 +297,7 @@ public final class DungeonRunManager {
         if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) return;
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return;
+        if (PlayerFloors.returning(player, run) || player.getPersistentData().getBooleanOr("avarice_choose_loadout", false)) return;
         if (run.status() == DungeonRunStatus.ACTIVE
                 || run.status() == DungeonRunStatus.TRANSITIONING && run.currentFloor() > 0) {
             if (isRunOwner(player, run)) terminateAndReset(run, DungeonRunStatus.FAILED);
@@ -282,6 +310,7 @@ public final class DungeonRunManager {
         if (result.success()) {
             player.closeContainer();
             leaveDungeon(player);
+            Coins.finish(player, true);
         }
         return result;
     }
@@ -320,7 +349,7 @@ public final class DungeonRunManager {
         }
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return DungeonOperationResult.failure("message.avarice.run.none", null);
-        return run.currentFloor() == FloorBuilder.MAX_FLOOR ? completeRun(player) : advanceFloor(player);
+        return PlayerFloors.floor(player, run) == FloorBuilder.MAX_FLOOR ? completeRun(player) : advanceFloor(player);
     }
 
     public boolean combatReady(UUID runId) {
@@ -331,6 +360,71 @@ public final class DungeonRunManager {
     public boolean participant(UUID runId, UUID playerId) {
         var state = deckStates.get(runId);
         return state != null && state.participants().contains(playerId);
+    }
+
+    public boolean hasLoadout(UUID runId, UUID playerId) {
+        var state = deckStates.get(runId);
+        return state != null && state.activeLoadouts().containsKey(playerId);
+    }
+
+    public List<ServerPlayer> towerPlayers(UUID runId) {
+        var run = data.get(runId).orElse(null);
+        if (run == null || run.status() != DungeonRunStatus.ACTIVE) return List.of();
+        return run.participants().stream().sorted().map(server.getPlayerList()::getPlayer)
+                .filter(java.util.Objects::nonNull)
+                .filter(player -> player.isAlive() && !player.isSpectator()
+                        && !PlayerFloors.returning(player, run)
+                        && player.level().dimension().equals(AvariceDimensions.DUNGEON))
+                .toList();
+    }
+
+    public List<ServerPlayer> towerPlayers(UUID runId, int floor) {
+        var run = data.get(runId).orElse(null);
+        return run == null ? List.of() : towerPlayers(runId).stream().filter(player -> PlayerFloors.floor(player, run) == floor).toList();
+    }
+
+    public void readyLoadout(ServerPlayer player, String loadout) {
+        var run = findActiveRun(player.getUUID()).orElse(null);
+        if (run == null) return;
+        var state = deckStates.get(run.runId());
+        if (state == null) return;
+        state.equipParticipant(player.getUUID(), loadout);
+        saveDeck(state);
+        RunStats.begin(player, run.runId());
+        if (run.status() == DungeonRunStatus.ACTIVE) {
+            int floor = PlayerFloors.returning(player, run) ? FloorBuilder.MIN_FLOOR : run.currentFloor();
+            if (!transitions.restorePlayer(player, run, floor)) {
+                player.sendSystemMessage(Component.translatable("message.avarice.run.teleport_failed"));
+                return;
+            }
+            player.getPersistentData().remove("avarice_prepared_loadout");
+            fillSouls(player);
+            player.setHealth(player.getMaxHealth());
+            syncDungeonModifiers(player);
+            PartyManager.refreshHud(player);
+        }
+    }
+
+    public boolean summonPlayer(ServerPlayer caller, ServerPlayer player) {
+        var run = findActiveRun(caller.getUUID()).orElse(null);
+        if (run == null || player == null || !player.isAlive() || !run.participants().contains(player.getUUID())) return false;
+        boolean equip = PlayerFloors.returning(player, run);
+        int previous = PlayerFloors.floor(player, run);
+        PlayerFloors.set(player, run, PlayerFloors.floor(caller, run));
+        if (!com.revilodev.avarice.world.AvariceTeleporter.teleport(player, caller.level(), DungeonLocation.fromPlayer(caller))) {
+            PlayerFloors.set(player, run, previous); return false;
+        }
+        RunStats.begin(player, run.runId());
+        RespawnLoadouts.forget(player);
+        player.getPersistentData().remove("avarice_prepared_loadout");
+        var state = deckStates.get(run.runId());
+        if (equip && state != null) LoadoutPresetRegistry.byId(state.activeLoadouts().getOrDefault(player.getUUID(), ""))
+                .ifPresent(loadout -> LoadoutPresetRegistry.grant(player, LoadoutPresetRegistry.buildOption(loadout, player.getRandom())));
+        player.closeContainer();
+        fillSouls(player); player.setHealth(player.getMaxHealth());
+        syncDungeonModifiers(player);
+        PartyManager.refreshHud(player);
+        return true;
     }
 
     public double cardBonus(UUID runId, DungeonDeck.CardType type) {
@@ -416,6 +510,7 @@ public final class DungeonRunManager {
     }
 
     public boolean selectLoadout(ServerPlayer player, int optionId) {
+        if (RespawnLoadouts.select(player, optionId)) return true;
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null || run.status() != DungeonRunStatus.PREPARING) return false;
         DungeonDeck.RunState state = deckStates.get(run.runId());
@@ -482,8 +577,10 @@ public final class DungeonRunManager {
     public void openSelectionMenu(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) return;
+        if (PlayerFloors.returning(player, run)) return;
         DungeonDeck.RunState state = deckStates.get(run.runId());
         if (state == null || state.phase() == DungeonDeck.Phase.ACTIVE) return;
+        if (!state.activeLoadouts().containsKey(player.getUUID()) && state.phase() != DungeonDeck.Phase.SELECTING_LOADOUT) return;
         refreshDeckLevels(state);
         saveDeck(state);
         if (player.containerMenu instanceof DeckMenu && state.phase() == DungeonDeck.Phase.SELECTING_BOOSTER) return;
@@ -529,7 +626,8 @@ public final class DungeonRunManager {
         refreshDeckLevels(state);
         for (UUID id : state.participants()) {
             var player = server.getPlayerList().getPlayer(id);
-            if (player != null) player.openMenu(DeckMenu.provider(state));
+            if (player != null && !player.getPersistentData().getBooleanOr("avarice_choose_loadout", false)
+                    && state.activeLoadouts().containsKey(id)) player.openMenu(DeckMenu.provider(state));
         }
     }
 
@@ -563,11 +661,16 @@ public final class DungeonRunManager {
     public void reconcile(ServerPlayer player) {
         DungeonRun run = findActiveRun(player.getUUID()).orElse(null);
         if (run == null) {
+            Coins.finish(player, false);
             Network.clearDungeonModifiers(player);
             if (player.level().dimension().equals(AvariceDimensions.DUNGEON)) leaveDungeon(player);
             return;
         }
         createDeckState(player);
+        if (PlayerFloors.returning(player, run)) {
+            if (!player.level().dimension().equals(AvariceDimensions.ABYSS)) abyss.teleport(player);
+            return;
+        }
         DungeonOperationResult result;
         if (run.status() == DungeonRunStatus.PREPARING) {
             openSelectionMenu(player);
@@ -637,22 +740,34 @@ public final class DungeonRunManager {
             if (state.phase() == DungeonDeck.Phase.SELECTING_LOADOUT && state.loadoutOptions().isEmpty()) DungeonDeck.startRun(state, player.getRandom());
             deckStates.put(run.runId(), state);
         }
-        if (state.phase() != DungeonDeck.Phase.SELECTING_LOADOUT) {
-            return DungeonOperationResult.failure("message.avarice.run.selection_required", run);
-        }
         DungeonRun updated = run.addParticipant(player.getUUID(), tick());
         data.put(updated);
         RunStats.begin(player, run.runId());
         state.addParticipant(player.getUUID());
         state.setParticipantLevel(player.getUUID(), Math.max(1, com.revilo.levelup.api.LevelUpApi.getLevel(player)));
+        if (PlayerFloors.returning(player, updated) || !state.activeLoadouts().containsKey(player.getUUID()) && state.phase() != DungeonDeck.Phase.SELECTING_LOADOUT) {
+            player.getPersistentData().putBoolean("avarice_choose_loadout", true);
+            saveDeck(state);
+            RespawnLoadouts.open(player);
+            return DungeonOperationResult.success("message.avarice.run.loadout_required", updated);
+        }
         if (run.status() == DungeonRunStatus.ACTIVE && !transitions.restorePlayer(player, updated)) {
             return DungeonOperationResult.failure("message.avarice.run.recovery_failed", updated);
         }
         openSelectionMenu(player);
+        saveDeck(state);
+        PartyManager.refreshHud(player);
         return DungeonOperationResult.success("message.avarice.run.recovered", updated);
     }
 
     private boolean isRunOwner(ServerPlayer player, DungeonRun run) {
+        var state = deckStates.get(run.runId());
+        if (state != null && !state.ownerId().equals(player.getUUID()) && run.status() == DungeonRunStatus.ACTIVE
+                && player.level().dimension().equals(AvariceDimensions.DUNGEON) && PlayerFloors.floor(player, run) == run.currentFloor()) {
+            var owner = server.getPlayerList().getPlayer(state.ownerId());
+            if (owner == null || !owner.isAlive() || !owner.level().dimension().equals(AvariceDimensions.DUNGEON)
+                    || PlayerFloors.floor(owner, run) < run.currentFloor()) state.setOwner(player.getUUID());
+        }
         return isRunOwner(player.getUUID(), run);
     }
 
@@ -729,6 +844,8 @@ public final class DungeonRunManager {
         if (dungeon != null && allocator.isValidSlot(run.allocationSlot())) floors.reset(dungeon, allocator.area(run.allocationSlot()));
         for (UUID participant : run.participants()) {
             ServerPlayer online = server.getPlayerList().getPlayer(participant);
+            PlayerDataStore.get(server).finishCoins(participant, false);
+            if (online != null) Network.sendPlayerData(online, PlayerDataStore.get(server).getOrCreate(participant));
             if (online != null && online.level().dimension().equals(AvariceDimensions.DUNGEON)
                     && !participant.equals(deathPlayerId)) leaveDungeon(online);
         }

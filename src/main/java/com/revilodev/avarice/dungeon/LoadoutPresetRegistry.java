@@ -176,6 +176,10 @@ public final class LoadoutPresetRegistry {
                         loadout.secondaryDetails());
         loadout = prepared;
         stashNonLoadoutItems(player);
+        if (player.getOffhandItem().getItem() instanceof com.revilodev.avarice.item.Pouch) {
+            var carriedPouch = player.getOffhandItem().copy();
+            if (player.getInventory().add(carriedPouch)) player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
         clearDungeonEquipment(player);
         boolean secondaryShield = loadout.secondary().is(Items.SHIELD);
         boolean utilityShield = loadout.utility().is(Items.SHIELD);
@@ -199,7 +203,8 @@ public final class LoadoutPresetRegistry {
                 .setItem(
                         AvariceInventoryMenu.UTILITY_SLOT,
                         utilityShield || utilityBomb ? ItemStack.EMPTY : bound(loadout.utility()));
-        player.setItemSlot(EquipmentSlot.OFFHAND, bound(utilityBomb ? bomb : shield));
+        if (!(player.getOffhandItem().getItem() instanceof com.revilodev.avarice.item.Pouch))
+            player.setItemSlot(EquipmentSlot.OFFHAND, bound(utilityBomb ? bomb : shield));
         player.getInventory().setSelectedSlot(AvariceInventoryMenu.PRIMARY_SLOT);
         placeSupplies(player, loadout.supplies());
         var tool = player.getInventory().getItem(AvariceInventoryMenu.PAXEL_SLOT);
@@ -276,7 +281,7 @@ public final class LoadoutPresetRegistry {
                     || index == AvariceInventoryMenu.SECONDARY_SLOT
                     || index == AvariceInventoryMenu.UTILITY_SLOT) continue;
             ItemStack stack = inventory.getItem(index);
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty() || stack.getItem() instanceof com.revilodev.avarice.item.Pouch) continue;
             int moved = Stash.get(player).deposit(player, stack.copy());
             if (moved > 0) inventory.setItem(index, ItemStack.EMPTY);
         }
@@ -428,7 +433,7 @@ public final class LoadoutPresetRegistry {
     public static void clearDungeonEquipment(ServerPlayer player) {
         com.revilodev.avarice.combat.DualWield.restore(player);
         for (int index = 0; index < player.getInventory().getNonEquipmentItems().size(); index++)
-            if (isBound(player.getInventory().getNonEquipmentItems().get(index)))
+            if (isBound(player.getInventory().getNonEquipmentItems().get(index)) && !(player.getInventory().getNonEquipmentItems().get(index).getItem() instanceof com.revilodev.avarice.item.Pouch))
                 player.getInventory().setItem(index, ItemStack.EMPTY);
         for (EquipmentSlot slot :
                 List.of(
@@ -438,7 +443,7 @@ public final class LoadoutPresetRegistry {
                         EquipmentSlot.FEET,
                         EquipmentSlot.MAINHAND,
                         EquipmentSlot.OFFHAND))
-            if (isBound(player.getItemBySlot(slot))) player.setItemSlot(slot, ItemStack.EMPTY);
+            if (isBound(player.getItemBySlot(slot)) && !(player.getItemBySlot(slot).getItem() instanceof com.revilodev.avarice.item.Pouch)) player.setItemSlot(slot, ItemStack.EMPTY);
     }
 
     private static ItemStack bound(ItemStack stack) {
@@ -494,6 +499,7 @@ public final class LoadoutPresetRegistry {
     }
 
     public static boolean extractionAllowed(ItemStack stack, int slot) {
+        if (stack.getItem() instanceof com.revilodev.avarice.item.MagnetItem) return false;
         if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(stack)
                 && !com.revilodev.avarice.inventory.AvariceInventorySlots.isWeaponSlot(slot)) return false;
         var container = stack.get(DataComponents.CONTAINER);
@@ -504,6 +510,7 @@ public final class LoadoutPresetRegistry {
     }
 
     public static ItemStack extracted(ItemStack stack, int slot) {
+        if (stack.getItem() instanceof com.revilodev.avarice.item.MagnetItem) return ItemStack.EMPTY;
         if (com.revilodev.avarice.inventory.AvariceInventorySlots.isWeapon(stack)
                 && !com.revilodev.avarice.inventory.AvariceInventorySlots.isWeaponSlot(slot)) return ItemStack.EMPTY;
         var copy = stack.copy();

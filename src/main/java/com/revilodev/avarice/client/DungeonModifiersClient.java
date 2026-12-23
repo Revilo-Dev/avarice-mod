@@ -10,6 +10,7 @@ public final class DungeonModifiersClient {
     private static int deckSize;
     private static List<Integer> cardCounts = List.of();
     private static List<com.revilodev.avarice.dungeon.DungeonDeck.Card> cards = List.of();
+    public static List<com.revilodev.avarice.dungeon.DungeonDeck.Card> cards() { return cards; }
     public static List<com.revilodev.avarice.dungeon.DungeonDeck.Effect> effects() { return com.revilodev.avarice.dungeon.DungeonDeck.effects(cards); }
 
     private DungeonModifiersClient() { }

@@ -137,7 +137,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
             int handCard = hit(true, mx, my);
             int deckCard = hit(false, mx, my);
             if (sy < 0 && handCard >= 0) { if (menu.deck().size() < menu.capacity()) send(4096 + 512 * 513 + handCard * 513 + menu.deck().size()); return true; }
-            if (sy > 0 && deckCard >= 0) { send(512 + deckCard); return true; }
+            if (sy > 0 && deckCard >= 0 && (com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT))) { send(512 + deckCard); return true; }
         }
         int delta = sy > 0 ? -1 : 1;
         if (modifications && mx > width - overlayWidth()) effectsOffset = Math.clamp(effectsOffset + delta, 0, Math.max(0, DungeonDeck.CardType.values().length - 1));

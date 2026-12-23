@@ -827,7 +827,8 @@ public final class RoomAssembler {
         var modifiers = runId == null ? com.revilodev.avarice.dungeon.DungeonDeck.Modifiers.empty() : manager.lootModifiers(runId);
         var mobTypes = MobPool.resolve(marker.dataId());
         var random = level.getRandom();
-        int count = marker.dataId().equals("pool:boss") ? 1 : com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor, modifiers.enemyCountMultiplier());
+        int count = marker.dataId().equals("pool:boss") ? 1 : com.revilodev.avarice.dungeon.PatchQuantity.roll(random, floor,
+                modifiers.enemyCountMultiplier(), runId == null ? 1 : manager.towerPlayers(runId, floor).size());
         int spawned = 0;
         var candidates = new ArrayList<BlockPos>();
         var center = placement.at(marker);
