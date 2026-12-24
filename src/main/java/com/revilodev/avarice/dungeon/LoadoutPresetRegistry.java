@@ -449,6 +449,10 @@ public final class LoadoutPresetRegistry {
     private static ItemStack bound(ItemStack stack) {
         ItemStack copy = stack.copy();
         if (copy.isEmpty()) return copy;
+        if (copy.getItem() instanceof com.revilodev.avarice.item.HeartStone) {
+            com.revilodev.avarice.item.HeartStone.normalize(copy);
+            return copy;
+        }
         CustomData.update(
                 DataComponents.CUSTOM_DATA,
                 copy,

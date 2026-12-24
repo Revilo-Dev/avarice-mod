@@ -233,8 +233,39 @@ public final class StationChecks {
             Attendants.ensure(level, pos, 2);
             var attendants = level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(pos).inflate(12), entity -> entity.getPersistentData().contains("avarice_station") && entity.getPersistentData().getLongOr("avarice_station", 0) == pos.asLong());
             require(attendants.size() == 1, "station attendant was missing or duplicated");
-            require(attendants.getFirst().isNoAi() && attendants.getFirst().isPermanentlyInvulnerable(), "station attendant was not protected");
-            attendants.forEach(net.minecraft.world.entity.Entity::discard);
+            var attendant = attendants.getFirst();
+            require(!com.revilodev.avarice.world.AvariceServerEvents.blockMob(attendant, com.revilodev.avarice.world.AvariceDimensions.ABYSS), "abyss rejected its workstation attendant");
+            var ordinary = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+            require(com.revilodev.avarice.world.AvariceServerEvents.blockMob(ordinary, com.revilodev.avarice.world.AvariceDimensions.ABYSS), "abyss allowed an ordinary villager");
+            require(!com.revilodev.avarice.world.AvariceServerEvents.blockMob(ordinary, net.minecraft.world.level.Level.OVERWORLD), "ordinary villager was blocked outside the abyss");
+            require(!attendant.isNoAi() && attendant.isPermanentlyInvulnerable() && attendant.getHomeRadius() == Attendants.RADIUS, "wandering station attendant was not protected or tethered");
+            StationMenu.open(player, pos, 2, -1, -1);
+            menu = (StationMenu)player.containerMenu;
+            require(menu.npcStatus() == StationBlock.Mode.WANDER, "new station did not default to wandering");
+            require(click(menu, player, 6000) && menu.npcStatus() == StationBlock.Mode.STATIONARY && attendant.isNoAi(), "stationary mode did not stop the villager");
+            double anchorX = attendant.getX(), anchorZ = attendant.getZ();
+            attendant.setPos(anchorX + .5, attendant.getY(), anchorZ);
+            Attendants.manage(attendant);
+            require(Math.abs(attendant.getX() - anchorX) < .001 && Math.abs(attendant.getZ() - anchorZ) < .001, "stationary villager could be pushed away");
+            require(click(menu, player, 6000) && menu.npcStatus() == StationBlock.Mode.OFF && attendant.isRemoved(), "off mode did not remove the villager");
+            Attendants.ensure(level, pos, 2);
+            require(level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(pos).inflate(12), entity -> !entity.isRemoved() && entity.getPersistentData().getLongOr("avarice_station", Long.MIN_VALUE) == pos.asLong()).isEmpty(), "off mode respawned its villager");
+            require(click(menu, player, 6000) && menu.npcStatus() == StationBlock.Mode.WANDER, "wander mode did not reenable the villager");
+            var respawned = level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(pos).inflate(12), entity -> !entity.isRemoved() && entity.getPersistentData().getLongOr("avarice_station", Long.MIN_VALUE) == pos.asLong());
+            require(respawned.size() == 1 && !respawned.getFirst().isNoAi(), "reenabling created a missing or duplicated villager");
+            attendant = respawned.getFirst();
+            attendant.setPos(pos.getX() + 20, pos.getY(), pos.getZ());
+            Attendants.manage(attendant);
+            require(Attendants.inside(pos, attendant.getX(), attendant.getY(), attendant.getZ()), "escaped villager did not return to its workstation");
+            for (var mode : StationBlock.Mode.values()) {
+                var state = level.getBlockState(pos).setValue(StationBlock.NPC_STATUS, mode);
+                var encoded = net.minecraft.world.level.block.state.BlockState.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, state).getOrThrow();
+                var decoded = net.minecraft.world.level.block.state.BlockState.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow();
+                require(decoded.getValue(StationBlock.NPC_STATUS) == mode, "npc mode was lost while saving block state");
+            }
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            Attendants.manage(attendant);
+            require(attendant.isRemoved(), "villager survived removal of its workstation");
             var lootRandom = net.minecraft.util.RandomSource.create(8842);
             for (int i = 0; i < 100; i++) {
                 var found = com.revilodev.avarice.runic.Gear.loot(level, "common", lootRandom, 1, false, true);
@@ -245,6 +276,49 @@ public final class StationChecks {
             var basic = com.revilodev.avarice.dungeon.LoadoutPresetRegistry.buildOption(com.revilodev.avarice.dungeon.LoadoutPresetRegistry.byId("knight").orElseThrow(), player.getRandom());
             require(basic.supplies().stream().noneMatch(item -> item.is(Items.GOLDEN_APPLE)), "starting supplies still contain golden apples");
         } finally { player.closeContainer(); level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3); channel.finishAndReleaseAll(); }
-        helper.succeed();
+        wandering(helper);
+    }
+    private static void wandering(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var home = helper.absolutePos(net.minecraft.core.BlockPos.ZERO).offset(2, 1, 2);
+        for (var floor : java.util.List.of(net.minecraft.world.level.block.Blocks.STONE_SLAB, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("minecraft:white_carpet")))) {
+            for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+                level.setBlock(home.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(home.offset(x, 0, z), floor.defaultBlockState(), 3);
+                level.setBlock(home.offset(x, 1, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(home.offset(x, 2, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            level.setBlock(home, AvariceBlocks.STATIONS.get("upgrade_station").get().defaultBlockState().setValue(StationBlock.NPC_STATUS, StationBlock.Mode.STATIONARY), 3);
+            Attendants.ensure(level, home, 2);
+            var spawned = level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(home).inflate(8),
+                    entity -> !entity.isRemoved() && entity.getPersistentData().getLongOr("avarice_station", Long.MIN_VALUE) == home.asLong());
+            require(spawned.size() == 1, "attendant could not spawn on " + floor);
+            var standing = spawned.getFirst();
+            double height = standing.getY();
+            require(height > home.getY() && height < home.getY() + 1, "attendant ignored partial floor height " + floor);
+            Attendants.manage(standing);
+            require(Math.abs(standing.getY() - height) < .001, "stationary attendant moved vertically on " + floor);
+            standing.discard();
+            level.setBlock(home, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        }
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            level.setBlock(home.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(home.offset(x, 0, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(home.offset(x, 1, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        }
+        level.setBlock(home, AvariceBlocks.STATIONS.get("upgrade_station").get().defaultBlockState(), 3);
+        Attendants.ensure(level, home, 2);
+        var npc = level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(home).inflate(8),
+                entity -> !entity.isRemoved() && entity.getPersistentData().getLongOr("avarice_station", Long.MIN_VALUE) == home.asLong()).getFirst();
+        double startX = npc.getX(), startZ = npc.getZ();
+        npc.setOnGround(true);
+        require(npc.getNavigation().moveTo(home.getX() + 3.5, home.getY(), home.getZ() + .5, .6), "villager could not navigate near its workstation");
+        helper.runAfterDelay(10, () -> {
+            try {
+                require(Math.abs(npc.getX() - startX) + Math.abs(npc.getZ() - startZ) > .1, "wandering villager did not move ticks=" + npc.tickCount + " noai=" + npc.isNoAi() + " pathDone=" + npc.getNavigation().isDone());
+                require(Attendants.inside(home, npc.getX(), npc.getY(), npc.getZ()), "wandering villager left its workstation radius");
+                helper.succeed();
+            } finally { level.setBlock(home, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3); npc.discard(); }
+        });
     }
 }

@@ -39,11 +39,17 @@ public final class Survey extends SavedData {
         ).apply(i, Room::new));
         public boolean contains(BlockPos pos) { return pos.getX() >= x && pos.getX() <= endX && pos.getY() >= y && pos.getY() <= endY && pos.getZ() >= z && pos.getZ() <= endZ; }
     }
-    public record Link(int x, int z, int endX, int endZ) {
+    public record Link(int x, int z, int endX, int endZ, int width, boolean explored) {
+        public Link(int x, int z, int endX, int endZ) { this(x, z, endX, endZ, 3, true); }
         public static final Codec<Link> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("x").forGetter(Link::x), Codec.INT.fieldOf("z").forGetter(Link::z),
-                Codec.INT.fieldOf("end_x").forGetter(Link::endX), Codec.INT.fieldOf("end_z").forGetter(Link::endZ)).apply(i, Link::new));
-        public Link { if (x != endX && z != endZ) throw new IllegalArgumentException("map connections must be orthogonal"); }
+                Codec.INT.fieldOf("end_x").forGetter(Link::endX), Codec.INT.fieldOf("end_z").forGetter(Link::endZ),
+                Codec.INT.optionalFieldOf("width", 3).forGetter(Link::width), Codec.BOOL.optionalFieldOf("explored", true).forGetter(Link::explored)).apply(i, Link::new));
+        public Link {
+            if (x != endX && z != endZ) throw new IllegalArgumentException("map connections must be orthogonal");
+            if (width == 0) width = 3;
+            if (width < 1 || width > 64) throw new IllegalArgumentException("invalid map doorway width");
+        }
     }
     public record Peer(UUID id, double x, double z, float yaw, int color) {
         public static final Codec<Peer> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -96,8 +102,13 @@ public final class Survey extends SavedData {
     }
 
     static List<Link> visibleLinks(List<Link> links, List<Room> rooms) {
-        return links.stream().filter(link -> rooms.stream().anyMatch(room -> room.containsXZ(link.x(), link.z()))
-                && rooms.stream().anyMatch(room -> room.containsXZ(link.endX(), link.endZ()))).toList();
+        var result = new ArrayList<Link>();
+        for (var link : links) {
+            boolean first = rooms.stream().anyMatch(room -> room.containsXZ(link.x(), link.z()));
+            boolean second = rooms.stream().anyMatch(room -> room.containsXZ(link.endX(), link.endZ()));
+            if (first || second) result.add(new Link(link.x(), link.z(), link.endX(), link.endZ(), link.width(), first && second));
+        }
+        return List.copyOf(result);
     }
 
     public static int peerColor(int index) {

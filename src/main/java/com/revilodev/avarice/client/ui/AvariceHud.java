@@ -39,6 +39,7 @@ public final class AvariceHud {
     private static LevelBar levelBar = new LevelBar();
     private static java.util.UUID barPlayer;
     private static long barFrame;
+    private static final CoinCount coinCount = new CoinCount();
     private AvariceHud() { }
 
     public static void renderOrVanilla(GuiLayer vanillaLayer, GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
@@ -98,8 +99,12 @@ public final class AvariceHud {
         long coins = com.revilodev.avarice.network.ClientDevelopmentState.current()
                 .filter(state -> state.playerId().equals(player.getUUID()))
                 .map(com.revilodev.avarice.network.ClientDevelopmentState.Snapshot::coins).orElse(0L);
+        coins = coinCount.value(player.getUUID(), coins, System.nanoTime());
         int row = 8;
-        if (coins > 0) { counter(graphics, font, "Coins: " + coins, row, 0xFFFFD56B); row += 18; }
+        if (coins > 0) {
+            String text = "Coins: " + coins;
+            CoinWallet.text(graphics, font, text, graphics.guiWidth() - font.width(text) - 8, row, 0xFFFFD56B); row += 18;
+        }
         int keys = com.revilodev.avarice.client.KeysClient.count();
         if (keys > 0 && com.revilodev.avarice.client.KeysClient.active() && player.level().dimension().equals(AvariceDimensions.DUNGEON)) {
             int x = counter(graphics, font, "Keys: " + keys, row, 0xFFFFD56B);

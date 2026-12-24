@@ -24,7 +24,7 @@ public final class KnowledgeBookBlock extends Block {
 
     @Override
     protected float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-        return player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem ? 1 : super.getDestroyProgress(state, player, level, pos);
+        return com.revilodev.avarice.inventory.Mining.tool(player, player.getMainHandItem()).getItem() instanceof com.revilodev.avarice.item.PaxelItem ? 1 : super.getDestroyProgress(state, player, level, pos);
     }
 
     @Override

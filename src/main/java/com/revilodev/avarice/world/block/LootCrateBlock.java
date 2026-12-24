@@ -58,7 +58,7 @@ public final class LootCrateBlock extends Block {
         if (!com.revilodev.avarice.dungeon.FloorKeys.mayOpen(level, pos, player)) return;
         var state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof LootCrateBlock)) return;
-        boolean paxel = player.getMainHandItem().getItem() instanceof com.revilodev.avarice.item.PaxelItem
+        boolean paxel = com.revilodev.avarice.inventory.Mining.tool(player, player.getMainHandItem()).getItem() instanceof com.revilodev.avarice.item.PaxelItem
                 || player.getMainHandItem().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.parse("c:tools/paxel")));
         if (paxel || state.getValue(HITS) == 2) { open(level, pos, state.getValue(RARITY), player); return; }
         if (state.getValue(SHAKE) != 0) return;

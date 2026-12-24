@@ -34,15 +34,21 @@ public final class MagnetItem extends TierItem {
         var filter = MagnetFilter.read(stack);
         (junk ? filter.toggleJunk() : filter.next()).write(stack);
     }
+    public static Component feedback(ItemStack stack) {
+        var filter = MagnetFilter.read(stack);
+        String rarity = filter.minimum().name().toLowerCase(java.util.Locale.ROOT);
+        return Component.literal(Character.toUpperCase(rarity.charAt(0)) + rarity.substring(1) + "+").withStyle(rarityColor(filter))
+                .append(Component.literal(" | Junk: ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(filter.ignoreJunk() ? "Ignore" : "Collect").withStyle(ChatFormatting.RED));
+    }
     @Override public net.minecraft.world.InteractionResult use(net.minecraft.world.level.Level level,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
         if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             configure(player.getItemInHand(hand), player.isShiftKeyDown());
             player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
-            var filter = MagnetFilter.read(player.getItemInHand(hand));
             serverPlayer.sendOverlayMessage(Component.literal("Magnet: ").withStyle(ChatFormatting.AQUA)
-                    .append(Component.literal(filter.summary()).withStyle(rarityColor(filter))));
+                    .append(feedback(player.getItemInHand(hand))));
         }
         return net.minecraft.world.InteractionResult.SUCCESS;
     }
@@ -60,10 +66,9 @@ public final class MagnetItem extends TierItem {
         String rarity = filter.minimum().name().toLowerCase(java.util.Locale.ROOT);
         rarity = Character.toUpperCase(rarity.charAt(0)) + rarity.substring(1);
         lines.accept(Component.literal("  Rarity: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(rarity + " and above").withStyle(rarityColor(filter))));
+                .append(Component.literal(rarity + "+").withStyle(rarityColor(filter))));
         lines.accept(Component.literal("  Junk: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(filter.ignoreJunk() ? "Ignored" : "Collected if rarity matches")
-                        .withStyle(filter.ignoreJunk() ? ChatFormatting.GREEN : ChatFormatting.YELLOW)));
+                .append(Component.literal(filter.ignoreJunk() ? "Ignore" : "Collect").withStyle(ChatFormatting.RED)));
         if (filter.minimum() != com.revilodev.avarice.loot.LootRarity.COMMON)
             lines.accept(Component.literal("  Lower rarities stay on the ground").withStyle(ChatFormatting.DARK_GRAY));
         lines.accept(Component.empty());
@@ -71,8 +76,6 @@ public final class MagnetItem extends TierItem {
                 .append(Component.literal("  Cycle rarity filter").withStyle(ChatFormatting.GRAY)));
         lines.accept(Component.literal("Shift + right-click").withStyle(ChatFormatting.YELLOW)
                 .append(Component.literal("  Toggle junk pickup").withStyle(ChatFormatting.GRAY)));
-        lines.accept(Component.literal("Equip in the magnet slot and enable pickup").withStyle(ChatFormatting.DARK_GRAY));
-        lines.accept(Component.literal("Cannot be extracted from the tower").withStyle(ChatFormatting.RED));
     }
 
     private static ChatFormatting rarityColor(MagnetFilter filter) {

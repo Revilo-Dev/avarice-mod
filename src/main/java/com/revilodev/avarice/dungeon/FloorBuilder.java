@@ -48,25 +48,53 @@ public final class FloorBuilder {
                 .map(entry -> entry.getValue().run()).distinct().forEach(run -> FloorKeys.clear(level, run));
         resetDrops.put(area.slot(), floorData.floors.entrySet().stream().filter(entry -> entry.getKey().startsWith(prefix))
                 .flatMap(entry -> entry.getValue().boxes().stream()).toList());
+        var cleared = new java.util.HashMap<String, State>();
+        var boxes = resetDrops.get(area.slot());
+        RoomTasks.cancel(level.getServer(), resetJob(area));
         for (var entry : floorData.floors.entrySet()) {
             if (!entry.getKey().startsWith(prefix)) continue;
             int floor = Integer.parseInt(entry.getKey().substring(prefix.length()));
             String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
             level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
                     entity -> entity.entityTags().contains(mobTag)).forEach(net.minecraft.world.entity.Entity::discard);
-            for (Box box : entry.getValue().boxes()) {
-                Selection selection = box.selection();
-                for (long index = 0; index < selection.volume(); index++) {
-                    BlockPos pos = selection.at(index);
-                    if (!level.getBlockState(pos).isAir()) {
-                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
-                    }
-                }
-            }
-            removeDrops(level, entry.getValue().boxes());
+            entry.setValue(new State(entry.getValue().run(), entry.getValue().boxes(), false, entry.getValue().links()));
+            cleared.put(entry.getKey(), entry.getValue());
         }
-        floorData.floors.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
         floorData.setDirty();
+        RoomTasks.enqueue(level.getServer(), resetJob(area), clear(level, boxes), () -> {
+            cleared.forEach((key, state) -> { if (floorData.floors.get(key) == state) floorData.floors.remove(key); });
+            removeDrops(level, boxes);
+            floorData.setDirty();
+        }, failure -> {
+            if (!failure.startsWith("Cancelled")) com.revilodev.avarice.Avarice.LOGGER.error("Dungeon reset interrupted for area {}: {}", area.slot(), failure);
+        });
+    }
+
+    private static UUID resetJob(DungeonArea area) { return new UUID(0x424544524F434BL, area.slot()); }
+    private static List<Box> clearing(List<Box> boxes) {
+        var result = new java.util.ArrayList<Box>();
+        for (var box : boxes.stream().sorted(java.util.Comparator.comparingLong((Box value) -> value.selection().volume()).reversed()).toList()) {
+            var selection = box.selection();
+            if (result.stream().noneMatch(existing -> existing.selection().contains(selection.min()) && existing.selection().contains(selection.max()))) result.add(box);
+        }
+        return List.copyOf(result);
+    }
+    private static RoomTasks.Step clear(ServerLevel level, List<Box> boxes) {
+        var regions = clearing(boxes).iterator();
+        return new RoomTasks.Step() {
+            private Selection current;
+            private long index;
+            @Override public boolean advance() {
+                if (current == null) {
+                    if (!regions.hasNext()) return true;
+                    current = regions.next().selection(); index = 0;
+                }
+                var pos = current.at(current.volume() - 1 - index++);
+                if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+                if (index == current.volume()) current = null;
+                return false;
+            }
+        };
     }
 
     private static void removeDrops(ServerLevel level, List<Box> boxes) {
@@ -104,9 +132,17 @@ public final class FloorBuilder {
             int radius = rules.floorRadius(floor);
             rules = rules.withTreasures(floor, (int)Math.round((DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.TREASURE_ROOMS)
                     - DungeonRunManager.get(server).cardBonus(run, DungeonDeck.CardType.TREASURE_ROOM_LOSS)) * 100));
-            var limits = new Selection(origin.offset(-radius, -48, -radius), origin.offset(radius, 200, radius));
+            int depth = Math.min(radius, DungeonAreaAllocator.FLOOR_SPACING / 2 - 2);
+            var limits = new Selection(origin.offset(-radius, -48, -depth), origin.offset(radius, 200, depth));
             var layout = RoomAssembler.plan(catalogue, rules, area.floorSpawn(floor), seed, limits, floor);
             var rooms = RoomAssembler.expand(layout, catalogue, limits);
+            var enclosure = new Bedrock(rooms, layout.links());
+            com.revilodev.avarice.room.RoomAuthoring.checkBounds(level, enclosure.bounds());
+            for (var entry : data.floors.entrySet()) {
+                if (entry.getKey().equals(key) || !entry.getValue().complete()) continue;
+                for (var box : entry.getValue().boxes()) if (intersects(enclosure.bounds(), box.selection()))
+                    throw new IllegalArgumentException("Bedrock enclosure overlaps existing floor " + entry.getKey() + "; start a new run to replace older floor spacing");
+            }
             var keyPlan = FloorKeys.plan(layout, rooms);
             var crateSites = new java.util.ArrayList<FloorKeys.Site>();
             var exit = layout.rooms().getLast();
@@ -117,7 +153,8 @@ public final class FloorBuilder {
                 throw new IllegalArgumentException("Exit structure " + RoomLibrary.key(exit.room()) + " requires a pre-built avarice:next_floor or avarice:dungeon_exit portal or an avarice:next_floor POI");
             }
             var writes = rooms.stream().map(piece -> RoomAssembler.blocks(level, piece)).iterator();
-            var current = rooms.stream().map(Box::of).toList();
+            var current = new java.util.ArrayList<>(rooms.stream().map(Box::of).toList());
+            current.add(Box.enclosure(enclosure.bounds()));
             var old = previous == null ? List.<Box>of() : previous.boxes();
             String mobTag = "avarice_floor_" + area.slot() + "_" + floor;
             var markers = RoomAssembler.runtimeMarkers(level, rooms, layout, seed, mobTag, floor, DungeonRunManager.get(level.getServer()).lootChance(run),
@@ -128,22 +165,25 @@ public final class FloorBuilder {
             var owned = java.util.stream.Stream.concat(old.stream(), current.stream()).distinct().toList();
             data.floors.put(key, new State(run, owned, false, List.of()));
             data.setDirty();
-            var clears = old.stream().map(Box::selection).iterator();
+            var clears = clearing(owned).stream().map(Box::selection).iterator();
+            var bedrock = enclosure.place(level);
             RoomTasks.enqueue(server, job, new RoomTasks.Step() {
                 private Selection clear;
                 private long index;
                 private RoomTasks.Step write;
                 private boolean removedOldMobs;
+                private boolean enclosed;
 
                 @Override public boolean advance() {
+                    if (RoomTasks.busy(server, resetJob(area))) return false;
                     if (clear == null && clears.hasNext()) {
                         clear = clears.next();
                         index = 0;
                     }
                     if (clear != null) {
-                        var pos = clear.at(index++);
+                        var pos = clear.at(clear.volume() - 1 - index++);
                         if (!level.getBlockState(pos).isAir()) {
-                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
                         }
                         if (index == clear.volume()) clear = null;
                         return false;
@@ -158,7 +198,10 @@ public final class FloorBuilder {
                         removedOldMobs = true;
                     }
                     if (write == null && writes.hasNext()) write = writes.next();
-                    if (write == null) return markers.advance();
+                    if (write == null) {
+                        if (!enclosed) { enclosed = bedrock.advance(); return false; }
+                        return markers.advance();
+                    }
                     if (write.advance()) write = null;
                     return false;
                 }
@@ -173,7 +216,7 @@ public final class FloorBuilder {
                             + " player spawn at " + spawn.toShortString() + " needs two air blocks above a floor");
                 }
                 FloorKeys.install(level, run, floor, keyPlan, crateSites, seed);
-                data.floors.put(key, new State(run, current, true, mapLinks(layout)));
+                data.floors.put(key, new State(run, List.copyOf(current), true, mapLinks(layout)));
                 data.setDirty();
                 com.revilodev.avarice.room.RoomCombat.register(level.getServer(), run, level, rooms, layout, mobTag, floor);
                 complete.run();
@@ -198,6 +241,11 @@ public final class FloorBuilder {
     }
 
     private static String key(DungeonArea area, int floor) { return area.slot() + "/" + floor; }
+    private static boolean intersects(Selection first, Selection second) {
+        var a = first.min(); var ae = first.max(); var b = second.min(); var be = second.max();
+        return a.getX() <= be.getX() && b.getX() <= ae.getX() && a.getY() <= be.getY() && b.getY() <= ae.getY()
+                && a.getZ() <= be.getZ() && b.getZ() <= ae.getZ();
+    }
 
     private static FloorData data(ServerLevel level) { return level.getDataStorage().computeIfAbsent(FloorData.TYPE); }
 
@@ -205,7 +253,7 @@ public final class FloorBuilder {
         return data(level).floors.entrySet().stream()
                 .filter(entry -> entry.getKey().endsWith("/" + floor) && entry.getValue().run().equals(run) && entry.getValue().complete())
                 .flatMap(entry -> entry.getValue().boxes().stream())
-                .filter(box -> !"mini".equals(box.kind()))
+                .filter(box -> !"mini".equals(box.kind()) && !"bedrock".equals(box.kind()))
                 .map(box -> new com.revilodev.avarice.knowledge.Survey.Room(box.x() + 1, box.y() + 1, box.z() + 1, box.endX() - 1, box.endY() - 1, box.endZ() - 1, box.kind() == null ? "common" : box.kind())).toList();
     }
 
@@ -217,12 +265,19 @@ public final class FloorBuilder {
         var links = new java.util.ArrayList<com.revilodev.avarice.knowledge.Survey.Link>();
         for (var connection : layout.links()) for (int i = 1; i < connection.path().size(); i++) {
             var from = connection.path().get(i - 1); var to = connection.path().get(i);
-            links.add(new com.revilodev.avarice.knowledge.Survey.Link(from.getX(), from.getZ(), to.getX(), to.getZ()));
+            int width = connection.from().room().definition().markers().stream()
+                    .filter(marker -> marker.type() == com.revilodev.avarice.room.RoomMarkerType.CONNECTION && connection.path().contains(connection.from().at(marker)))
+                    .mapToInt(com.revilodev.avarice.room.RoomMarker::openingWidth).findFirst().orElse(3);
+            links.add(new com.revilodev.avarice.knowledge.Survey.Link(from.getX(), from.getZ(), to.getX(), to.getZ(), width, true));
         }
         return List.copyOf(links);
     }
 
     private record Box(int x, int y, int z, int endX, int endY, int endZ, String kind) {
+        static Box enclosure(Selection selection) {
+            var min = selection.min(); var max = selection.max();
+            return new Box(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(), "bedrock");
+        }
         static Box of(RoomPlacement piece) {
             var pos = piece.origin().offset(-1, -1, -1);
             var end = piece.end().offset(1, 1, 1);

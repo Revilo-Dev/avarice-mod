@@ -26,7 +26,7 @@ public final class SummonScreen extends AbstractContainerScreen<SummonMenu> {
         extractBlurredBackground(g); super.extractBackground(g, mx, my, partial);
         UiTextures.panel(g, leftPos, topPos, imageWidth, imageHeight);
         g.text(font, title, leftPos + 12, topPos + 10, 0xFFE6CBFF, true);
-        g.text(font, "Coins: " + menu.wallet, leftPos + 12, topPos + 27, menu.wallet >= menu.cost ? 0xFFFFD36B : 0xFFFF7373, true);
+        CoinWallet.text(g, font, "Coins: " + menu.wallet, leftPos + 12, topPos + 27, menu.wallet >= menu.cost ? 0xFFFFD36B : 0xFFFF7373);
         if (menu.allies.isEmpty()) g.text(font, "No fallen allies ready to summon", leftPos + 12, topPos + 60, 0xFFB8B8C8, false);
         if (menu.allies.size() > 5) {
             int height = Math.max(12, 120 * 5 / menu.allies.size());

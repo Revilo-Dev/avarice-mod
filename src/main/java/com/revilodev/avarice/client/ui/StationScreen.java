@@ -13,6 +13,7 @@ import java.util.*;
 public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private int listOffset, gearOffset, detailOffset;
     private boolean draggingScroll;
+    private Button npcStatus;
     private final Spin current = new Spin(), result = new Spin();
     public StationScreen(StationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 360, 230); inventoryLabelY = titleLabelY = 10000;
@@ -24,6 +25,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private int listWidth() { return menu.kind < 2 ? 119 : 98; }
     @Override protected void init() {
         super.init();
+        npcStatus = addRenderableWidget(Button.builder(Component.literal("NPC: " + menu.npcStatus().label()), b -> send(6000))
+                .bounds(leftPos + 232, topPos + 6, 120, 18).build());
+        npcStatus.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("NPC status: Wander / Stationary / Off")));
         listOffset = Math.clamp(listOffset, 0, Math.max(0, menu.choices.size() - 7));
         gearOffset = Math.clamp(gearOffset, 0, Math.max(0, menu.targets.size() - (menu.kind < 2 ? 10 : 4)));
         int visible = menu.kind < 2 ? 10 : 4;
@@ -75,6 +79,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override public boolean mouseDragged(MouseButtonEvent event, double x, double y) { if (draggingScroll) { scrollTo(event.y()); return true; } return super.mouseDragged(event, x, y); }
     @Override public boolean mouseReleased(MouseButtonEvent event) { if (draggingScroll) { draggingScroll = false; return true; } return super.mouseReleased(event); }
     @Override public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        if (npcStatus != null) npcStatus.setMessage(Component.literal("NPC: " + menu.npcStatus().label()));
         extractBlurredBackground(g); super.extractBackground(g, mx, my, partial);
         UiTextures.panel(g, leftPos, topPos, imageWidth, imageHeight);
         g.text(font, title, leftPos + 8, topPos + 8, 0xFFF3D78A, true);

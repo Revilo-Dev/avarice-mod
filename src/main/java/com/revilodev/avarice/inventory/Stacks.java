@@ -16,6 +16,7 @@ public final class Stacks {
         return 64 * (ranks + 1);
     }
     public static void apply(Player player, ItemStack stack) {
+        if (stack.getItem() instanceof com.revilodev.avarice.item.HeartStone) com.revilodev.avarice.item.HeartStone.normalize(stack);
         if (stack.isEmpty() || stack.isDamageableItem() || stack.getItem() instanceof net.revilodev.runic.item.custom.RuneItem
                 || stack.getItem() instanceof com.revilodev.avarice.item.Pouch) return;
         int normal = stack.getItem().getDefaultInstance().getMaxStackSize();

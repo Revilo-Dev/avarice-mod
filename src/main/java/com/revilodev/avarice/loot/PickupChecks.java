@@ -41,9 +41,16 @@ public final class PickupChecks {
         };
         var pos = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(pos.getX(), pos.getY(), pos.getZ());
-        player.getInventory().setSelectedSlot(com.revilodev.avarice.inventory.AvariceInventoryMenu.PAXEL_SLOT);
+        player.getInventory().setSelectedSlot(com.revilodev.avarice.inventory.AvariceInventoryMenu.PRIMARY_SLOT);
+        var weapon = new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        player.getInventory().setItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PRIMARY_SLOT, weapon);
         player.getInventory().setItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PAXEL_SLOT, new ItemStack(AvariceItems.MANA_STEEL_PAXEL.get()));
         try {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            var tool = player.getInventory().getItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PAXEL_SLOT);
+            require(player.getDestroySpeed(level.getBlockState(pos), pos) > 1 && player.hasCorrectToolForDrops(level.getBlockState(pos), level, pos), "slotted paxel did not supply mining speed and harvest tier");
+            require(player.gameMode.destroyBlock(pos), "slotted paxel could not mine while holding a weapon");
+            require(tool.getDamageValue() > 0 && player.getMainHandItem() == weapon && weapon.getDamageValue() == 0, "mining damaged or replaced the held weapon");
             var coins = com.revilodev.avarice.currency.Coins.balance(player);
             level.setBlock(pos, AvariceBlocks.COIN_PILE.get().defaultBlockState(), 3);
             require(level.getBlockState(pos).getDestroyProgress(player, level, pos) >= 1, "coin pile is not instant with paxel");
@@ -54,6 +61,19 @@ public final class PickupChecks {
             int before = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1)).size();
             require(player.gameMode.destroyBlock(pos) && level.getBlockState(pos).isAir(), "paxel did not break book");
             require(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1)).size() == before + 1, "book break lost or duplicated knowledge");
+            tool.setDamageValue(tool.getMaxDamage() - 1);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            require(player.gameMode.destroyBlock(pos), "nearly broken paxel could not mine");
+            require(player.getInventory().getItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PAXEL_SLOT).isEmpty()
+                    && player.getMainHandItem() == weapon, "broken paxel removed the held weapon");
+            var heart = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("avarice:heart")));
+            var boundHeart = heart.copy();
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, boundHeart, tag -> {
+                var root = new net.minecraft.nbt.CompoundTag(); root.putBoolean("dungeon_bound", true); tag.put("avarice", root);
+            });
+            com.revilodev.avarice.inventory.Stacks.apply(player, heart);
+            com.revilodev.avarice.inventory.Stacks.apply(player, boundHeart);
+            require(ItemStack.isSameItemSameComponents(heart, boundHeart), "loadout heart stones still cannot stack with loot");
         } finally {
             level.removeBlock(pos, false);
             channel.finishAndReleaseAll();

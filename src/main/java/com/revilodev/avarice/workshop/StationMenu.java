@@ -27,16 +27,20 @@ public final class StationMenu extends AbstractContainerMenu {
     private final Map<String, Integer> costs = new LinkedHashMap<>();
     private final List<ItemStack> inputs = new ArrayList<>();
     private long coins;
+    private final net.minecraft.world.inventory.DataSlot npcStatus = net.minecraft.world.inventory.DataSlot.standalone();
 
     public StationMenu(int id, Inventory inventory, RegistryFriendlyByteBuf data) {
         super(AvariceMenus.STATION.get(), id);
         owner = null; pos = data.readBlockPos(); kind = data.readVarInt(); target = data.readVarInt(); selected = data.readVarInt();
+        addDataSlot(npcStatus);
         read(data, targets); read(data, choices);
         before = ItemStack.OPTIONAL_STREAM_CODEC.decode(data); after = ItemStack.OPTIONAL_STREAM_CODEC.decode(data); message = data.readUtf(8192);
     }
     private StationMenu(int id, ServerPlayer player, BlockPos pos, int kind, int target, int selected) {
         super(AvariceMenus.STATION.get(), id);
         this.owner = player; this.pos = pos; this.kind = kind; this.target = target; this.selected = selected;
+        addDataSlot(npcStatus);
+        npcStatus.set(player.level().getBlockState(pos).getValue(StationBlock.NPC_STATUS).ordinal());
         for (int i = 0; i < 42 + (kind == 2 ? com.revilodev.avarice.combat.Quiver.get(player).arrows(player.getUUID()).size() : 0); i++) {
             var item = equipped(i);
             if (kind == 3 && (i != 3 && i != 4 || !weapon(item))) continue;
@@ -151,12 +155,27 @@ public final class StationMenu extends AbstractContainerMenu {
                 && player.level().getBlockState(pos).getBlock() instanceof StationBlock block && block.kind == kind;
     }
     public int command(int button) { return revision * 8192 + button; }
+    public StationBlock.Mode npcStatus() { return StationBlock.Mode.values()[Math.clamp(npcStatus.get(), 0, StationBlock.Mode.values().length - 1)]; }
+    @Override public void broadcastChanges() {
+        if (owner != null && owner.level().getBlockState(pos).getBlock() instanceof StationBlock)
+            npcStatus.set(owner.level().getBlockState(pos).getValue(StationBlock.NPC_STATUS).ordinal());
+        super.broadcastChanges();
+    }
     @Override public boolean clickMenuButton(Player player, int command) {
         if (command < 0 || command / 8192 != revision) return false;
         return perform(player, command % 8192);
     }
     private boolean perform(Player player, int button) {
         if (owner == null || !stillValid(player)) return false;
+        if (button == 6000) {
+            var state = owner.level().getBlockState(pos);
+            var mode = state.getValue(StationBlock.NPC_STATUS).next();
+            owner.level().setBlock(pos, state.setValue(StationBlock.NPC_STATUS, mode), net.minecraft.world.level.block.Block.UPDATE_ALL);
+            npcStatus.set(mode.ordinal());
+            Attendants.ensure(owner.level(), pos, kind);
+            broadcastChanges();
+            return true;
+        }
         if (kind < 2 && button >= 4000 && button < 4000 + choices.size() && target >= 0) {
             if (target >= indices.size() || !ItemStack.matches(before, equipped(indices.get(target)))) { refresh(target, -1); return false; }
             var requested = inputs.get(button - 4000);

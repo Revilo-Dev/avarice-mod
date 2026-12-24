@@ -73,12 +73,8 @@ public final class SurveyClient {
         graphics.pose().translate(screenX, screenZ);
         graphics.pose().scale(scale, scale);
         graphics.pose().translate((float)(originX - centerX), (float)(originZ - centerZ));
-        for (var link : discovery.links()) {
-            graphics.fill(Math.min(link.x(), link.endX()) - originX - 1, Math.min(link.z(), link.endZ()) - originZ - 1,
-                    Math.max(link.x(), link.endX()) - originX + 2, Math.max(link.z(), link.endZ()) - originZ + 2, color(0xFF536F83));
-        }
         for (var room : discovery.rooms()) {
-            int x = room.x() - originX + 1, z = room.z() - originZ + 1, endX = Math.max(x + 1, room.endX() - originX), endZ = Math.max(z + 1, room.endZ() - originZ);
+            int x = room.x() - originX, z = room.z() - originZ, endX = Math.max(x + 1, room.endX() - originX + 1), endZ = Math.max(z + 1, room.endZ() - originZ + 1);
             if (endX - x > 2 && endZ - z > 2) {
                 graphics.fill(x, z, endX, z + 1, color(0xFF7890A0));
                 graphics.fill(x, endZ - 1, endX, endZ, color(0xFF7890A0));
@@ -87,6 +83,19 @@ public final class SurveyClient {
                 graphics.fill(x + 1, z + 1, endX - 1, endZ - 1,
                         color(room.contains(player.blockPosition()) ? 0xFF3C6674 : 0xFF293D4B));
             } else graphics.fill(x, z, endX, endZ, color(0xFF7890A0));
+        }
+        for (var link : discovery.links()) {
+            int x = Math.min(link.x(), link.endX()) - originX, z = Math.min(link.z(), link.endZ()) - originZ;
+            int endX = Math.max(link.x(), link.endX()) - originX + 1, endZ = Math.max(link.z(), link.endZ()) - originZ + 1;
+            int doorway = link.explored() ? 0xFFAA965E : 0xFF6A2028;
+            if (link.x() == link.endX()) {
+                x -= link.width() / 2; endX = x + link.width();
+                graphics.fill(x - 1, z, endX + 1, endZ, color(0xFF7890A0));
+            } else {
+                z -= link.width() / 2; endZ = z + link.width();
+                graphics.fill(x, z - 1, endX, endZ + 1, color(0xFF7890A0));
+            }
+            graphics.fill(x, z, endX, endZ, color(doorway));
         }
         for (var room : discovery.rooms()) {
             String icon = switch (room.kind()) {

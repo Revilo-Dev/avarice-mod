@@ -111,7 +111,7 @@ public final class DungeonWaveScreen extends AbstractContainerScreen<DungeonWave
         if (!loadout) {
             String wallet = "Coins: " + wallet();
             int shake = Math.round(shake());
-            graphics.text(font, wallet, width - 10 - font.width(wallet) + shake, 10, shakeStarted != 0 && System.nanoTime() - shakeStarted < 550_000_000L ? 0xFFFF7777 : 0xFFFFD56B, true);
+            CoinWallet.text(graphics, font, wallet, width - 10 - font.width(wallet) + shake, 10, shakeStarted != 0 && System.nanoTime() - shakeStarted < 550_000_000L ? 0xFFFF7777 : 0xFFFFD56B);
         }
     }
 

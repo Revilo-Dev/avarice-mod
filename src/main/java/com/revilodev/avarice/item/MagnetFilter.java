@@ -33,7 +33,7 @@ public record MagnetFilter(LootRarity minimum, boolean ignoreJunk) {
     public MagnetFilter toggleJunk() { return new MagnetFilter(minimum, !ignoreJunk); }
     public boolean accepts(LootRarity rarity, boolean junk) { return rarity.ordinal() >= minimum.ordinal() && (!ignoreJunk || !junk); }
     public boolean accepts(ItemStack stack) { return !stack.isEmpty() && accepts(rarity(stack), stack.is(JUNK)); }
-    public String summary() { return minimum.name().charAt(0) + minimum.name().substring(1).toLowerCase(Locale.ROOT) + "+ | Ignore junk: " + (ignoreJunk ? "On" : "Off"); }
+    public String summary() { return minimum.name().charAt(0) + minimum.name().substring(1).toLowerCase(Locale.ROOT) + "+ | Junk: " + (ignoreJunk ? "Ignore" : "Collect"); }
 
     public static LootRarity rarity(ItemStack stack) {
         var vanilla = LootRarity.vanilla(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));

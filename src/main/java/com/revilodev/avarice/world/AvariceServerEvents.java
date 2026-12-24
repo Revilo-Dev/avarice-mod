@@ -236,11 +236,13 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void entityJoinedLevel(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide()
-                && event.getEntity() instanceof Mob
-                && event.getLevel().dimension().equals(AvariceDimensions.ABYSS)) {
+        if (!event.getLevel().isClientSide() && blockMob(event.getEntity(), event.getLevel().dimension())) {
             event.setCanceled(true);
         }
+    }
+    public static boolean blockMob(net.minecraft.world.entity.Entity entity, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return entity instanceof Mob && dimension.equals(AvariceDimensions.ABYSS)
+                && !com.revilodev.avarice.workshop.Attendants.stationNpc(entity);
     }
 
     @SubscribeEvent
@@ -279,7 +281,7 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void selectRoomCorner(PlayerInteractEvent.LeftClickBlock event) {
-        if (!event.getEntity().isCreative() && AvariceInventorySlots.isWeapon(event.getEntity().getMainHandItem())) { event.setCanceled(true); return; }
+        if (!event.getEntity().isCreative() && !com.revilodev.avarice.inventory.Mining.equipped(event.getEntity()) && AvariceInventorySlots.isWeapon(event.getEntity().getMainHandItem())) { event.setCanceled(true); return; }
         if (event.getLevel() instanceof ServerLevel level && (com.revilodev.avarice.room.RoomCombat.locked(level, event.getPos()) || com.revilodev.avarice.dungeon.FloorKeys.locked(level, event.getPos())) && !event.getEntity().isCreative()) { event.setCanceled(true); return; }
         var block = event.getLevel().getBlockState(event.getPos()).getBlock();
         if (event.getEntity().level().dimension().equals(AvariceDimensions.DUNGEON) && !event.getEntity().isCreative()
@@ -302,7 +304,7 @@ public final class AvariceServerEvents {
 
     @SubscribeEvent
     public static void weaponBreaking(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
-        if (!event.getPlayer().isCreative() && AvariceInventorySlots.isWeapon(event.getPlayer().getMainHandItem())) event.setCanceled(true);
+        if (!event.getPlayer().isCreative() && !com.revilodev.avarice.inventory.Mining.equipped(event.getPlayer()) && AvariceInventorySlots.isWeapon(event.getPlayer().getMainHandItem())) event.setCanceled(true);
     }
 
     @SubscribeEvent

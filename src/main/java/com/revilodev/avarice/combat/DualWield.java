@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class DualWield {
     private static final String SAVED = "avarice_dual_offhand";
     private static final String COPY = "avarice_dual_copy";
+    private static final String CHARGED = "avarice_dual_charged";
 
     private DualWield() { }
 
@@ -27,7 +28,11 @@ public final class DualWield {
 
     public static boolean paired(ItemStack stack) {
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        return path.endsWith("_dagger") || path.endsWith("_sickle");
+        return path.endsWith("_dagger") || path.endsWith("_sickle") || crossbow(stack);
+    }
+
+    public static boolean crossbow(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("arsenal:dual_crossbow");
     }
 
     @SubscribeEvent
@@ -52,7 +57,19 @@ public final class DualWield {
             update(player);
             return;
         }
+        net.minecraft.world.item.component.ChargedProjectiles charged = null;
+        if (crossbow(main)) {
+            var ops = player.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+            var stored = main.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().get(CHARGED);
+            charged = copy(offhand) && offhand.is(main.getItem())
+                    ? offhand.getOrDefault(DataComponents.CHARGED_PROJECTILES, net.minecraft.world.item.component.ChargedProjectiles.EMPTY)
+                    : stored == null ? net.minecraft.world.item.component.ChargedProjectiles.EMPTY
+                    : net.minecraft.world.item.component.ChargedProjectiles.CODEC.parse(ops, stored).getOrThrow();
+            var encoded = charged.isEmpty() ? null : net.minecraft.world.item.component.ChargedProjectiles.CODEC.encodeStart(ops, charged).getOrThrow();
+            CustomData.update(DataComponents.CUSTOM_DATA, main, tag -> { if (encoded == null) tag.remove(CHARGED); else tag.put(CHARGED, encoded); });
+        }
         var duplicate = main.copyWithCount(1);
+        if (charged != null) duplicate.set(DataComponents.CHARGED_PROJECTILES, charged);
         CustomData.update(DataComponents.CUSTOM_DATA, duplicate, tag -> tag.putBoolean(COPY, true));
         if (!ItemStack.matches(offhand, duplicate)) player.setItemSlot(EquipmentSlot.OFFHAND, duplicate);
     }

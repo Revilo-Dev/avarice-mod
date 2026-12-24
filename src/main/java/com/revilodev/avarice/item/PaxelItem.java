@@ -46,6 +46,21 @@ public final class PaxelItem extends TierItem {
         return tier;
     }
 
+    @Override public boolean mineBlock(ItemStack stack, net.minecraft.world.level.Level level,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, LivingEntity owner) {
+        if (!(owner instanceof net.minecraft.server.level.ServerPlayer player)
+                || stack != player.getInventory().getItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PAXEL_SLOT)
+                || stack == player.getMainHandItem()) return super.mineBlock(stack, level, state, pos, owner);
+        var tool = stack.get(DataComponents.TOOL);
+        if (tool == null) return false;
+        if (state.getDestroySpeed(level, pos) != 0 && tool.damagePerBlock() > 0) {
+            stack.hurtAndBreak(tool.damagePerBlock(), player.level(), player,
+                    broken -> player.getInventory().setItem(com.revilodev.avarice.inventory.AvariceInventoryMenu.PAXEL_SLOT, ItemStack.EMPTY));
+            player.getInventory().setChanged();
+        }
+        return true;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (playerHasBlockingItemUseIntent(context)) {

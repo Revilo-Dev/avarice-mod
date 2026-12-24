@@ -81,14 +81,6 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
         drawEmptySlotSprite(graphics, BOOTS, 3, 8, 62);
         drawSlotIcon(graphics, OFFHAND, 41);
         drawSlotIcon(graphics, MAGNET, 40);
-        graphics.fill(leftPos + 79, topPos + 25, leftPos + 97, topPos + 43, 0xFF292D33);
-        graphics.fill(leftPos + 80, topPos + 26, leftPos + 96, topPos + 42, 0xFF171A20);
-        if (!menu.getSlot(31 + AvariceInventoryMenu.PAXEL_SLOT).hasItem()) {
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(leftPos + 80, topPos + 26);
-            graphics.fakeItem(new net.minecraft.world.item.ItemStack(com.revilodev.avarice.registry.AvariceItems.MANA_STEEL_PAXEL.get()), 0, 0);
-            graphics.pose().popMatrix();
-        }
         drawEmptySlotSprite(graphics, SWORD, 31 + AvariceInventoryMenu.SECONDARY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.SECONDARY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, SWORD, 31 + AvariceInventoryMenu.PRIMARY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.PRIMARY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
         drawEmptySlotSprite(graphics, ARTIFACT, 31 + AvariceInventoryMenu.UTILITY_SLOT, AvariceInventoryMenu.hotbarSlotX(AvariceInventoryMenu.UTILITY_SLOT), AvariceInventoryMenu.HOTBAR_SLOT_Y);
@@ -124,11 +116,8 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (configureMagnet(event)) return true;
         Slot slot = getSlotAt(event.x(), event.y());
-        if (event.button() == 1 && slot != null && menu.getCarried().isEmpty() && slot.getItem().getItem() instanceof com.revilodev.avarice.item.MagnetItem) {
-            if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 4096 + slot.index * 2 + (event.hasShiftDown() ? 1 : 0));
-            return true;
-        }
         if (event.button() == 0 && event.hasControlDown() && slot != null && slot.index < menu.trashIndex()
                 && slot.container == minecraft.player.getInventory() && slot.hasItem()) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
@@ -141,6 +130,14 @@ public final class InventoryOverrideScreen extends AbstractContainerScreen<Avari
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    public boolean configureMagnet(MouseButtonEvent event) {
+        if (event.button() != 1 || !menu.getCarried().isEmpty()) return false;
+        Slot slot = getSlotAt(event.x(), event.y());
+        if (slot == null || !(slot.getItem().getItem() instanceof com.revilodev.avarice.item.MagnetItem)) return false;
+        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 4096 + slot.index * 2 + (event.hasShiftDown() ? 1 : 0));
+        return true;
     }
 
     @Override

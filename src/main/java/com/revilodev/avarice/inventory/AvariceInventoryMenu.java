@@ -65,7 +65,7 @@ public final class AvariceInventoryMenu extends AbstractContainerMenu {
         if (!slot.isActive() || !(slot.getItem().getItem() instanceof com.revilodev.avarice.item.MagnetItem)) return false;
         var stack = slot.getItem().copy();
         com.revilodev.avarice.item.MagnetItem.configure(stack, (id - 4096) % 2 == 1);
-        serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(com.revilodev.avarice.item.MagnetFilter.read(stack).summary()));
+        serverPlayer.sendOverlayMessage(com.revilodev.avarice.item.MagnetItem.feedback(stack));
         slot.set(stack); slot.setChanged(); broadcastChanges();
         var data = PlayerDataStore.get(serverPlayer.level().getServer());
         com.revilodev.avarice.network.Network.sendPlayerData(serverPlayer, data.getOrCreate(player.getUUID()));

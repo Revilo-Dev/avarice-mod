@@ -24,9 +24,20 @@ final class SurveyTest {
         var first = new Survey.Room(0, 0, 0, 9, 6, 9);
         var second = new Survey.Room(10, 0, 0, 19, 6, 9);
         var link = new Survey.Link(9, 4, 10, 4);
-        assertTrue(Survey.visibleLinks(List.of(link), List.of(first)).isEmpty());
+        var frontier = Survey.visibleLinks(List.of(link), List.of(first));
+        assertEquals(1, frontier.size());
+        assertFalse(frontier.getFirst().explored());
+        assertEquals(link.width(), frontier.getFirst().width());
+        assertTrue(Survey.visibleLinks(List.of(link), List.of()).isEmpty());
         assertEquals(List.of(link), Survey.visibleLinks(List.of(link), List.of(first, second)));
         assertFalse(first.containsXZ(10, 4));
         assertThrows(IllegalArgumentException.class, () -> new Survey.Link(0, 0, 1, 1));
+    }
+    @Test void doorwayWidthsAndUnexploredStateSurviveNetworkEncoding() {
+        var link = new Survey.Link(9, 4, 10, 4, 5, false);
+        assertEquals(link, Survey.Link.CODEC.parse(JsonOps.INSTANCE, Survey.Link.CODEC.encodeStart(JsonOps.INSTANCE, link).getOrThrow()).getOrThrow());
+        var legacy = Survey.Link.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"x\":9,\"z\":4,\"end_x\":10,\"end_z\":4}")).getOrThrow();
+        assertEquals(3, legacy.width());
+        assertTrue(legacy.explored());
     }
 }

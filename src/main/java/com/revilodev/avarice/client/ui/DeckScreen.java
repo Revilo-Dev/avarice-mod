@@ -104,7 +104,14 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         if (dragging < 0) return super.mouseReleased(event);
         if (event.button() != 0) return false;
         moved |= Math.hypot(event.x() - pickupX, event.y() - pickupY) > 3;
-        if (!moved) return true;
+        if (!moved) {
+            setDragging(false);
+            if (fromHand) {
+                if (menu.deck().size() < menu.capacity()) send(4096 + 512 * 513 + dragging * 513 + menu.deck().size());
+            } else send(512 + dragging);
+            dragging = -1;
+            return true;
+        }
         return drop(event);
     }
     private boolean drop(MouseButtonEvent event) {
@@ -190,7 +197,7 @@ public final class DeckScreen extends AbstractContainerScreen<DeckMenu> {
         int top = Math.round(height + (panelY - height) * slide);
         UiTextures.panel(g, 4, top, width - 8, height - top + 4);
 
-        g.text(font, "DECK  " + menu.deck().size() + " / " + menu.capacity() + "   scroll to browse", 12, top + 8, 0xFFF3D78A, true);
+        g.text(font, "DECK  " + menu.deck().size() + " / " + menu.capacity() + "   click to add/remove   scroll to browse", 12, top + 8, 0xFFF3D78A, true);
         float dt = Math.min(.1f, (System.nanoTime() - frame) / 1_000_000_000f); frame = System.nanoTime();
         drawArea(g, true, handY, elapsed, dt);
         drawSlots(g, deckY + top - panelY);

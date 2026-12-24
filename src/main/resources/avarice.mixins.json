@@ -4,7 +4,10 @@
   "package": "com.revilodev.avarice.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "MiningMixin",
+    "MiningDropsMixin",
     "ProjectileAmmoMixin",
+    "DualCrossbowMixin",
     "ManualPickupMixin",
     "AbilityRankMixin",
     "AbilityTargetsMixin",
@@ -22,6 +25,7 @@
     "defaultRequire": 1
   },
   "client": [
+    "NameTagsMixin",
     "ArmorLayerMixin",
     "JeiScreenMixin"
   ]
